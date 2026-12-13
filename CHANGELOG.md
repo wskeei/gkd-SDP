@@ -16,6 +16,12 @@ All notable SwipeGap changes are documented here. The format follows
 - Handle unnamed Android profiles and a disconnected Shizuku task listener
   during cleanup. See the [selective upstream review](UPSTREAM.md#selective-backports).
 
+- Correct rejected accessibility gesture results and remove unnecessary waits
+  after leaving Android Recents.
+- Keep Android rotation settings on automation disconnect and preserve local
+  platform-app selection. Avoid labeling a snapshot with another app's activity
+  and omit known-empty folders from the diagnostic archive.
+
 ## [3.0.0] - 2026-12-13
 
 ### Changed

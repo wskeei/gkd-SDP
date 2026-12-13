@@ -181,7 +181,8 @@ fun String.isValidActivityId(): Boolean {
 
 object AppListString {
     fun decode(text: String): Set<String> {
-        return text.split('\n').filter { a -> a.isValidAppId() }.toHashSet()
+        // 系统包 android 没有分隔点；此例外只用于本地应用名单，不放宽订阅语法。
+        return text.lineSequence().filter { it == "android" || it.isValidAppId() }.toHashSet()
     }
 
     fun encode(set: Set<String>, append: Boolean = false): String {

@@ -209,7 +209,9 @@ object SnapshotExt {
             val (snapshot, screenResult) = coroutineScope {  // 快照数据+截图(图片 && 状态)
                 val d1 = async(Dispatchers.IO) {
                     val appId = rootNode.packageName.toString()
-                    var activityId = shizukuContextFlow.value.topCpn()?.className
+                    var activityId = shizukuContextFlow.value.topCpn()
+                        ?.takeIf { it.packageName == appId }
+                        ?.className
                     if (activityId == null) {
                         var topActivity = topActivityFlow.value
                         var i = 0L
