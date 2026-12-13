@@ -498,25 +498,8 @@ class A11yRuleEngine(val service: A11yCommonImpl) {
                 if (byEvent != null && queryEvents.isEmpty()) {
                     return
                 }
-                (if (queryEvents.size > 1) {
-                    val hasDiffItem = queryEvents.any { e ->
-                        queryEvents.any { e2 -> !e.sameAs(e2) }
-                    }
-                    if (hasDiffItem) {
-                        // 存在不同的事件节点, 全部丢弃使用 root 查询
-                        null
-                    } else {
-                        // type,appId,className 一致, 需要在 synchronized 外验证是否是同一节点
-                        arrayOf(
-                            queryEvents[queryEvents.size - 2],
-                            queryEvents.last(),
-                        )
-                    }
-                } else if (queryEvents.size == 1) {
-                    arrayOf(queryEvents.last())
-                } else {
-                    null
-                }).apply {
+                // Only compare immutable metadata here. Resolve and compare nodes outside the lock.
+                queryEvents.querySourceCandidates(A11yEvent::sameAs).also {
                     queryEvents.clear()
                 }
             }
