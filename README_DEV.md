@@ -327,6 +327,8 @@ Gradle is configured with `-Dfile.encoding=UTF-8` in [`gradle.properties`](gradl
 
 ## Build and Test
 
+The Gradle daemon reserves up to 512 MiB for JIT-compiled code to avoid
+exhausting the code cache during repeated Lint and R8 runs.
 Gradle build caching is enabled for reusable task outputs across builds.
 Keep the local cache when switching branches. To diagnose a cache issue,
 pass `--no-build-cache` through `bash scripts/verify-local.sh --gradlew` with
