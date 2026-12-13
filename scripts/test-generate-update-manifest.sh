@@ -52,7 +52,7 @@ manifest = json.loads(pathlib.Path(sys.argv[1]).read_text())
 apk = pathlib.Path(sys.argv[2]).read_bytes()
 assert manifest["versionCode"] == 99
 assert manifest["versionName"] == "2.1.0"
-assert manifest["downloadUrl"].endswith("/v2.1.0/app-release.apk")
+assert manifest["downloadUrl"] == "https://github.com/wskeei/SwipeGap/releases/download/v2.1.0/app-release.apk"
 assert manifest["fileSize"] == len(apk)
 assert manifest["sha256"] == hashlib.sha256(apk).hexdigest()
 assert 'quoted "reason"' in manifest["changelog"]

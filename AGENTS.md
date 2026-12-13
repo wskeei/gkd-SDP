@@ -37,13 +37,13 @@ SwipeGap 是基于上游 GKD 的非官方 Android fork。项目保留选择器�
 ## 仓库地图
 
 - `app/`：Android 主应用。
-  - `app/src/main/kotlin/io/github/wskeei/swipegap/a11y/`：无障碍运行时、前台应用协调和限制引擎。
-  - `app/src/main/kotlin/io/github/wskeei/swipegap/service/`：Android Service、前台服务和 Overlay。
-  - `app/src/main/kotlin/io/github/wskeei/swipegap/ui/`：Compose 页面、组件和 ViewModel。
-  - `app/src/main/kotlin/io/github/wskeei/swipegap/data/`：Room entity、DAO 和领域数据模型。
-  - `app/src/main/kotlin/io/github/wskeei/swipegap/db/`：Room 数据库与迁移。
-  - `app/src/main/kotlin/io/github/wskeei/swipegap/store/`：文件持久化的 StateFlow 设置。
-  - `app/src/main/kotlin/io/github/wskeei/swipegap/shizuku/`：Shizuku/Binder 特权能力。
+  - `app/src/main/kotlin/io/github/wskeei/SwipeGap/a11y/`：无障碍运行时、前台应用协调和限制引擎。
+  - `app/src/main/kotlin/io/github/wskeei/SwipeGap/service/`：Android Service、前台服务和 Overlay。
+  - `app/src/main/kotlin/io/github/wskeei/SwipeGap/ui/`：Compose 页面、组件和 ViewModel。
+  - `app/src/main/kotlin/io/github/wskeei/SwipeGap/data/`：Room entity、DAO 和领域数据模型。
+  - `app/src/main/kotlin/io/github/wskeei/SwipeGap/db/`：Room 数据库与迁移。
+  - `app/src/main/kotlin/io/github/wskeei/SwipeGap/store/`：文件持久化的 StateFlow 设置。
+  - `app/src/main/kotlin/io/github/wskeei/SwipeGap/shizuku/`：Shizuku/Binder 特权能力。
   - `app/src/test/`：JVM 单元与契约测试。
   - `app/schemas/`：必须进入版本控制的 Room schema 历史。
 - `selector/`：Kotlin Multiplatform 选择器解析和匹配逻辑。

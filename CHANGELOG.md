@@ -266,12 +266,12 @@ since that base rather than repeating upstream release notes.
   when the required service permission is disabled.
 - Added screenshot protection for the usage reason overlay.
 
-[Unreleased]: https://github.com/wskeei/swipegap/compare/v2.3.0...HEAD
-[2.3.0]: https://github.com/wskeei/swipegap/compare/v2.1.0...v2.3.0
-[2.1.0]: https://github.com/wskeei/swipegap/compare/v2.0.0-beta.6...v2.1.0
-[2.0.0-beta.6]: https://github.com/wskeei/swipegap/compare/v2.0.0-beta.5...v2.0.0-beta.6
-[2.0.0-beta.5]: https://github.com/wskeei/swipegap/compare/v2.0.0-beta.4...v2.0.0-beta.5
-[2.0.0-beta.4]: https://github.com/wskeei/swipegap/releases/tag/v2.0.0-beta.4
-[2.0.0-beta.3]: https://github.com/wskeei/swipegap/releases/tag/v2.0.0-beta.3
-[2.0.0-beta.2]: https://github.com/wskeei/swipegap/releases/tag/v2.0.0-beta.2
-[2.0.0-beta.1]: https://github.com/wskeei/swipegap/releases/tag/v2.0.0-beta.1
+[Unreleased]: https://github.com/wskeei/SwipeGap/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/wskeei/SwipeGap/compare/v2.1.0...v2.3.0
+[2.1.0]: https://github.com/wskeei/SwipeGap/compare/v2.0.0-beta.6...v2.1.0
+[2.0.0-beta.6]: https://github.com/wskeei/SwipeGap/compare/v2.0.0-beta.5...v2.0.0-beta.6
+[2.0.0-beta.5]: https://github.com/wskeei/SwipeGap/compare/v2.0.0-beta.4...v2.0.0-beta.5
+[2.0.0-beta.4]: https://github.com/wskeei/SwipeGap/releases/tag/v2.0.0-beta.4
+[2.0.0-beta.3]: https://github.com/wskeei/SwipeGap/releases/tag/v2.0.0-beta.3
+[2.0.0-beta.2]: https://github.com/wskeei/SwipeGap/releases/tag/v2.0.0-beta.2
+[2.0.0-beta.1]: https://github.com/wskeei/SwipeGap/releases/tag/v2.0.0-beta.1

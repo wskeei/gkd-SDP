@@ -72,4 +72,4 @@ Release signing secrets 只放在 GitHub `release` Environment：`GKD_STORE_FILE
 - 签名失败或证书指纹不一致：停止发布，检查 Environment 和离线 keystore，不得绕过验签。
 - GitHub API/Actions 暂时故障：保留待发布状态，恢复后从同一个已确认 commit 重新运行；不要移动已经公开的 tag。
 
-发布完成后独立运行 `sha256sum --check SHA256SUMS.txt`、`gh attestation verify <apk> --repo wskeei/swipegap`，并按 [`docs/testing/release-smoke-checklist.md`](testing/release-smoke-checklist.md) 做真机升级与应用内更新检查。
+发布完成后独立运行 `sha256sum --check SHA256SUMS.txt`、`gh attestation verify <apk> --repo wskeei/SwipeGap`，并按 [`docs/testing/release-smoke-checklist.md`](testing/release-smoke-checklist.md) 做真机升级与应用内更新检查。

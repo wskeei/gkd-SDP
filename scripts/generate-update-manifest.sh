@@ -92,7 +92,7 @@ fi
 [[ -n "${changelog//[[:space:]]/}" ]] || error "release notes for ${version_name} are empty"
 
 MANIFEST_CHANGELOG="$changelog" \
-MANIFEST_DOWNLOAD_URL="https://github.com/wskeei/swipegap/releases/download/${TAG}/${apk_name}" \
+MANIFEST_DOWNLOAD_URL="https://github.com/wskeei/SwipeGap/releases/download/${TAG}/${apk_name}" \
 MANIFEST_FILE_SIZE="$file_size" \
 MANIFEST_SHA256="$sha256" \
 MANIFEST_VERSION_CODE="$version_code" \

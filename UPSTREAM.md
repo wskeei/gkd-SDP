@@ -7,7 +7,7 @@ SwipeGap 是基于 [gkd-kit/gkd](https://github.com/gkd-kit/gkd) 的非官方 fo
 - Upstream repository: `https://github.com/gkd-kit/gkd`
 - Current recorded base: `v1.12.1`
 - Last base audit: `2026-08-02`
-- SwipeGap repository: `https://github.com/wskeei/swipegap`
+- SwipeGap repository: `https://github.com/wskeei/SwipeGap`
 - SwipeGap product versions use their own `v2.x` tags; upstream `v1.x` tags are historical references and must not be reused for SDP releases.
 - The product version source is [`gradle/version.properties`](gradle/version.properties); the release verifier enforces a matching `v${versionName}` tag and strictly increasing `versionCode` across SDP tags.
 

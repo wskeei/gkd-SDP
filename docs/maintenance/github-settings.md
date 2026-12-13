@@ -27,14 +27,14 @@
 ## 审计命令
 
 ```bash
-gh api repos/wskeei/swipegap \
+gh api repos/wskeei/SwipeGap \
   --jq '{has_issues,has_discussions,delete_branch_on_merge,security_and_analysis}'
-gh api repos/wskeei/swipegap/actions/permissions/workflow
-gh api repos/wskeei/swipegap/actions/permissions
-gh api repos/wskeei/swipegap/rulesets/20211725
-gh api repos/wskeei/swipegap/immutable-releases
-gh run list --repo wskeei/swipegap --limit 20
-gh release list --repo wskeei/swipegap --limit 20
+gh api repos/wskeei/SwipeGap/actions/permissions/workflow
+gh api repos/wskeei/SwipeGap/actions/permissions
+gh api repos/wskeei/SwipeGap/rulesets/20211725
+gh api repos/wskeei/SwipeGap/immutable-releases
+gh run list --repo wskeei/SwipeGap --limit 20
+gh release list --repo wskeei/SwipeGap --limit 20
 ```
 
 修改 required check 名称、workflow 权限或 release Environment 后，先在 PR 上验证，再更新 Ruleset；不要先写入一个尚不存在的 check，避免锁住 `main`。

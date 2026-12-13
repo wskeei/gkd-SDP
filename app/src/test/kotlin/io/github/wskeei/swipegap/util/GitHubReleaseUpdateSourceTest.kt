@@ -52,12 +52,12 @@ class GitHubReleaseUpdateSourceTest {
 
     @Test
     fun manifestParsingValidatesVersionTagDownloadSizeAndDigest() {
-        val apkUrl = "https://github.com/wskeei/swipegap/releases/download/v2.0.0-beta.1/swipegap-v2.0.0-beta.1.apk"
+        val apkUrl = "https://github.com/wskeei/SwipeGap/releases/download/v2.0.0-beta.1/swipegap-v2.0.0-beta.1.apk"
         val digest = "a".repeat(64)
         val release = release(
             tagName = "v2.0.0-beta.1",
             assets = listOf(
-                GitHubReleaseAsset("swipegap-update.json", 412, "https://github.com/wskeei/swipegap/releases/download/v2.0.0-beta.1/swipegap-update.json", null),
+                GitHubReleaseAsset("swipegap-update.json", 412, "https://github.com/wskeei/SwipeGap/releases/download/v2.0.0-beta.1/swipegap-update.json", null),
                 GitHubReleaseAsset("swipegap-v2.0.0-beta.1.apk", 1234, apkUrl, "sha256:$digest"),
             ),
             prerelease = true,
@@ -108,7 +108,7 @@ class GitHubReleaseUpdateSourceTest {
             versionCode = 93,
             versionName = "2.0.0-beta.1",
             changelog = "",
-            downloadUrl = "https://github.com/wskeei/swipegap/releases/download/v2.0.0-beta.1/app.apk",
+            downloadUrl = "https://github.com/wskeei/SwipeGap/releases/download/v2.0.0-beta.1/app.apk",
             fileSize = 1,
             sha256 = "a".repeat(64),
         )
@@ -133,7 +133,7 @@ class GitHubReleaseUpdateSourceTest {
             prerelease = true,
         )
         val insecure = manifestJson(
-            downloadUrl = "http://github.com/wskeei/swipegap/releases/download/v2.0.0-beta.1/swipegap-v2.0.0-beta.1.apk"
+            downloadUrl = "http://github.com/wskeei/SwipeGap/releases/download/v2.0.0-beta.1/swipegap-v2.0.0-beta.1.apk"
         )
         val wrongRepository = manifestJson(
             downloadUrl = "https://github.com/example/other/releases/download/v2.0.0-beta.1/swipegap-v2.0.0-beta.1.apk"
@@ -155,7 +155,7 @@ class GitHubReleaseUpdateSourceTest {
         return GitHubReleaseAsset(
             name = "swipegap-v$versionName.apk",
             size = 1234,
-            browserDownloadUrl = "https://github.com/wskeei/swipegap/releases/download/$tagName/swipegap-v$versionName.apk",
+            browserDownloadUrl = "https://github.com/wskeei/SwipeGap/releases/download/$tagName/swipegap-v$versionName.apk",
             digest = null,
         )
     }

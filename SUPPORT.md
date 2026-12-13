@@ -4,9 +4,9 @@ SwipeGap 是个人维护的开源项目，支持以公开、可复现和 best-ef
 
 ## 该去哪里提问
 
-- 使用问答、设备兼容性、规则讨论和还不确定是不是 bug 的问题：前往 [Discussions](https://github.com/wskeei/swipegap/discussions)。
-- 能稳定复现的应用 bug：提交 [Bug report](https://github.com/wskeei/swipegap/issues/new?template=bug_report.yml)。
-- 已经明确的改进建议：提交 [Feature request](https://github.com/wskeei/swipegap/issues/new?template=feature_request.yml)。
+- 使用问答、设备兼容性、规则讨论和还不确定是不是 bug 的问题：前往 [Discussions](https://github.com/wskeei/SwipeGap/discussions)。
+- 能稳定复现的应用 bug：提交 [Bug report](https://github.com/wskeei/SwipeGap/issues/new?template=bug_report.yml)。
+- 已经明确的改进建议：提交 [Feature request](https://github.com/wskeei/SwipeGap/issues/new?template=feature_request.yml)。
 - 未公开安全漏洞：阅读 [SECURITY.md](SECURITY.md)，使用私密报告，不要公开发 Issue。
 
 ## 提问前准备

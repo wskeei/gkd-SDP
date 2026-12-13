@@ -12,10 +12,10 @@ import kotlinx.serialization.json.Json
 import java.net.URI
 import java.net.URISyntaxException
 
-private const val RELEASE_API_URL = "https://api.github.com/repos/wskeei/swipegap/releases?per_page=100"
-private const val RELEASE_REPOSITORY_PATH = "/wskeei/swipegap/releases/download/"
+private const val RELEASE_API_URL = "https://api.github.com/repos/wskeei/SwipeGap/releases?per_page=100"
+private const val RELEASE_REPOSITORY_PATH = "/wskeei/SwipeGap/releases/download/"
 private const val RELEASE_HOST = "github.com"
-const val RELEASES_PAGE_URL = "https://github.com/wskeei/swipegap/releases"
+const val RELEASES_PAGE_URL = "https://github.com/wskeei/SwipeGap/releases"
 
 @Serializable
 data class GitHubRelease(
@@ -154,7 +154,7 @@ object GitHubReleaseUpdateSource {
         require(uri.scheme == "https") { "Release APK URL must use HTTPS" }
         require(uri.host == RELEASE_HOST) { "Release APK URL must use github.com" }
         require(releaseTag.isNotBlank() && uri.path.startsWith("$RELEASE_REPOSITORY_PATH$releaseTag/")) {
-            "Release APK URL must belong to wskeei/swipegap and its release tag"
+            "Release APK URL must belong to wskeei/SwipeGap and its release tag"
         }
         require(uri.path.endsWith(".apk")) { "Release download must be an APK" }
     }
@@ -166,7 +166,7 @@ object GitHubReleaseUpdateSource {
         require(uri.host == RELEASE_HOST) { "Release asset URL must use github.com" }
         val expectedPath = "$RELEASE_REPOSITORY_PATH$tagName/$assetName"
         require(uri.path == expectedPath) {
-            "Release asset URL must belong to wskeei/swipegap and its release tag"
+            "Release asset URL must belong to wskeei/SwipeGap and its release tag"
         }
         return url
     }

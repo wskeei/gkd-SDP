@@ -1,8 +1,8 @@
 # SwipeGap
 
-[![CI](https://github.com/wskeei/swipegap/actions/workflows/ci.yml/badge.svg)](https://github.com/wskeei/swipegap/actions/workflows/ci.yml)
-[![Nightly](https://github.com/wskeei/swipegap/actions/workflows/nightly.yml/badge.svg)](https://github.com/wskeei/swipegap/actions/workflows/nightly.yml)
-[![Latest release](https://img.shields.io/github/v/release/wskeei/swipegap?display_name=tag)](https://github.com/wskeei/swipegap/releases)
+[![CI](https://github.com/wskeei/SwipeGap/actions/workflows/ci.yml/badge.svg)](https://github.com/wskeei/SwipeGap/actions/workflows/ci.yml)
+[![Nightly](https://github.com/wskeei/SwipeGap/actions/workflows/nightly.yml/badge.svg)](https://github.com/wskeei/SwipeGap/actions/workflows/nightly.yml)
+[![Latest release](https://img.shields.io/github/v/release/wskeei/SwipeGap?display_name=tag)](https://github.com/wskeei/SwipeGap/releases)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
 
 **SwipeGap** 是一个开源 Android 数字自律工具，基于 [GKD](https://github.com/gkd-kit/gkd) 独立开发，原名 GKD-SDP。
@@ -164,7 +164,7 @@ Unix-like shell：
 - `compileSdk` / `targetSdk`: 37
 - Debug 应用名：`SwipeGap`
 
-Android 编译和 PR 质量检查以 [GitHub Actions](https://github.com/wskeei/swipegap/actions) 为准。正式版本和历史更新说明请查看 [Releases](https://github.com/wskeei/swipegap/releases)；`main` 上的 [Nightly 构建](https://github.com/wskeei/swipegap/actions/workflows/nightly.yml)仅保留 7 天，是短期测试构建，不等同于稳定版。
+Android 编译和 PR 质量检查以 [GitHub Actions](https://github.com/wskeei/SwipeGap/actions) 为准。正式版本和历史更新说明请查看 [Releases](https://github.com/wskeei/SwipeGap/releases)；`main` 上的 [Nightly 构建](https://github.com/wskeei/SwipeGap/actions/workflows/nightly.yml)仅保留 7 天，是短期测试构建，不等同于稳定版。
 
 版本号、更新说明和可验证安装包遵循 [`docs/releasing.md`](docs/releasing.md)。`v2.x` 是 SwipeGap 自有版本；上游 `v1.x` tag 只作为历史基线，不会覆盖本项目的 Release 历史。
 
@@ -178,8 +178,8 @@ Android 编译和 PR 质量检查以 [GitHub Actions](https://github.com/wskeei/
 
 ## 参与和反馈
 
-- 使用问答、设备兼容性和想法： [Discussions](https://github.com/wskeei/swipegap/discussions)
-- 可复现问题： [Issues](https://github.com/wskeei/swipegap/issues)
+- 使用问答、设备兼容性和想法： [Discussions](https://github.com/wskeei/SwipeGap/discussions)
+- 可复现问题： [Issues](https://github.com/wskeei/SwipeGap/issues)
 - 贡献代码： [CONTRIBUTING.md](CONTRIBUTING.md)
 - 安全问题： [SECURITY.md](SECURITY.md)
 - 隐私说明： [PRIVACY.md](PRIVACY.md)
