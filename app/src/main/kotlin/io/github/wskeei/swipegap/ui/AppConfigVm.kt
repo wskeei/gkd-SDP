@@ -13,7 +13,7 @@ import io.github.wskeei.swipegap.app
 import io.github.wskeei.swipegap.appScope
 import io.github.wskeei.swipegap.data.RawSubscription
 import io.github.wskeei.swipegap.data.SubsConfig
-import io.github.wskeei.swipegap.data.WechatChannels
+import io.github.wskeei.swipegap.data.WechatPreset
 import io.github.wskeei.swipegap.db.DbSet
 import io.github.wskeei.swipegap.store.storeFlow
 import io.github.wskeei.swipegap.ui.component.ShowGroupState
@@ -59,13 +59,13 @@ class AppConfigVm(val route: AppConfigRoute) : BaseViewModel() {
 
     val localEnabledFlow = appUsedSubsIdsFlow.mapNew { LOCAL_SUBS_ID in it }
 
-    fun installWechatChannels() {
-        if (route.appId != WechatChannels.APP_ID || !localEnabledFlow.value) return
+    fun installWechatPreset(preset: WechatPreset) {
+        if (route.appId != WechatPreset.APP_ID || !localEnabledFlow.value) return
         appScope.launchTry(Dispatchers.IO) {
-            val source = app.assets.open(WechatChannels.ASSET).bufferedReader().use { it.readText() }
+            val source = app.assets.open(preset.asset).bufferedReader().use { it.readText() }
             updateSubscription {
                 val local = checkNotNull(subsMapFlow.value[LOCAL_SUBS_ID]) { "本地订阅尚未加载" }
-                WechatChannels.install(local, source).takeUnless { it === local }
+                preset.install(local, source).takeUnless { it === local }
             }
         }
     }
@@ -178,8 +178,8 @@ class AppConfigVm(val route: AppConfigRoute) : BaseViewModel() {
             list.forEach { (entry, groups) ->
                 val newGroups = groups.filter { g ->
                     checkedSet.contains(Triple(entry.subsItem.id, g.groupType, g.key)) ||
-                        (route.appId == WechatChannels.APP_ID && entry.subsItem.id == LOCAL_SUBS_ID &&
-                            WechatChannels.isPreset(g))
+                        (route.appId == WechatPreset.APP_ID && entry.subsItem.id == LOCAL_SUBS_ID &&
+                            WechatPreset.entries.any { it.isPreset(g) })
                 }
                 if (newGroups.isNotEmpty()) {
                     newList.add(entry to newGroups)

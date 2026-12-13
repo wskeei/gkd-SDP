@@ -12,6 +12,7 @@ import io.github.wskeei.swipegap.service.A11yService
 import io.github.wskeei.swipegap.util.AndroidTarget
 import io.github.wskeei.swipegap.util.OnSimpleLife
 import io.github.wskeei.swipegap.util.mapState
+import li.songe.selector.PropInfo
 import li.songe.selector.initDefaultTypeInfo
 import kotlin.contracts.contract
 
@@ -87,7 +88,14 @@ fun AccessibilityNodeInfo.isExpired(expiryMillis: Long): Boolean {
     return (System.currentTimeMillis() - generatedTime) > expiryMillis
 }
 
-val typeInfo by lazy { initDefaultTypeInfo().globalType }
+val typeInfo by lazy {
+    val types = initDefaultTypeInfo()
+    val launch = PropInfo("wechatZhihuLaunch", types.booleanType)
+    types.nodeType.props += launch
+    types.contextType.props += launch
+    types.globalType.props += launch
+    types.globalType
+}
 
 val AccessibilityNodeInfo.compatChecked: Boolean?
     get() = if (AndroidTarget.BAKLAVA) {

@@ -2,6 +2,7 @@ package io.github.wskeei.swipegap.a11y
 
 import android.accessibilityservice.AccessibilityService
 import android.graphics.Bitmap
+import android.os.SystemClock
 import android.util.Log
 import android.view.Display
 import android.view.KeyEvent
@@ -11,8 +12,12 @@ import android.view.accessibility.AccessibilityWindowInfo
 import kotlinx.atomicfu.atomic
 import kotlinx.atomicfu.getAndUpdate
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -28,6 +33,7 @@ import io.github.wskeei.swipegap.data.ResolvedRule
 import io.github.wskeei.swipegap.data.RpcError
 import io.github.wskeei.swipegap.data.RuleStatus
 import io.github.wskeei.swipegap.data.SelfControlAttempt
+import io.github.wskeei.swipegap.data.WechatPreset
 import io.github.wskeei.swipegap.data.toSelectorRuleSnapshot
 import io.github.wskeei.swipegap.db.DbSet
 import io.github.wskeei.swipegap.isActivityVisible
@@ -42,7 +48,10 @@ import io.github.wskeei.swipegap.store.storeFlow
 import io.github.wskeei.swipegap.util.AndroidTarget
 import io.github.wskeei.swipegap.util.AutomatorModeOption
 import io.github.wskeei.swipegap.util.InterceptUtils
+import io.github.wskeei.swipegap.util.LOCAL_SUBS_ID
 import io.github.wskeei.swipegap.util.LogUtils
+import io.github.wskeei.swipegap.util.RuleSummary
+import io.github.wskeei.swipegap.util.ruleSummaryFlow
 import io.github.wskeei.swipegap.util.launchTry
 import io.github.wskeei.swipegap.util.runMainPost
 import io.github.wskeei.swipegap.util.showActionToast
@@ -77,6 +86,11 @@ class A11yRuleEngine(val service: A11yCommonImpl) {
         latestServiceMode.value = service.mode.value
         latestServiceTime.value = serviceTime
         runtimeOwner = sdpRuntimeFeatureCoordinator.attach(service)
+        zhihuLaunch.clear()
+        observeZhihuRechecks()
+        if (service is AccessibilityService) {
+            observeWechatClicks(service)
+        }
         if (storeFlow.value.enableBlockA11yAppList && !actualBlockA11yAppList.contains(topAppIdFlow.value)) {
             startQueryJob(byForced = true)
         }
@@ -91,6 +105,9 @@ class A11yRuleEngine(val service: A11yCommonImpl) {
     }
 
     fun onA11yDisconnected() {
+        zhihuRechecks?.cancel()
+        wechatObserver?.cancel()
+        zhihuLaunch.clear()
         runtimeOwner?.let { owner ->
             runtimeOwner = null
             sdpRuntimeFeatureCoordinator.detach(owner)
@@ -133,6 +150,116 @@ class A11yRuleEngine(val service: A11yCommonImpl) {
         val owner: SdpRuntimeFeatureCoordinator.RuntimeOwner,
     )
 
+    private val zhihuLaunch = WechatZhihuLaunch()
+
+    private var wechatObserver: Job? = null
+    private var zhihuRechecks: Job? = null
+
+    private fun observeZhihuRechecks() {
+        zhihuRechecks?.cancel()
+        zhihuRechecks = scope.launch(Dispatchers.IO) {
+            combine(activityRuleFlow, storeFlow) { activity, store ->
+                val top = activity.topActivity
+                if (store.enableMatch && top.appId == WechatPreset.APP_ID &&
+                    WechatZhihuLaunch.isMiniProgram(top.activityId)
+                ) {
+                    activity.activityRules.firstOrNull {
+                        it.subsItem.id == LOCAL_SUBS_ID && WechatPreset.Zhihu.isPreset(it.group)
+                    }?.let { top.activityId to it }
+                } else null
+            }.distinctUntilChanged().collectLatest { visit ->
+                if (visit == null) return@collectLatest
+                val (activityId, rule) = visit
+                fun current() = effective && storeFlow.value.enableMatch && isInteractive &&
+                    topActivityFlow.value.sameAs(WechatPreset.APP_ID, activityId) &&
+                    rule in activityRuleFlow.value.activityRules
+                // Allow the entry rule to act first. Recheck a late-loading or restored page.
+                delay(3_000)
+                var nextDelay = 27_000L
+                while (effective) {
+                    if (current() && rule.status == RuleStatus.StatusOk) {
+                        val confirmed = zhihuLaunch.checkWechatMenu(service, ::current)
+                        if (confirmed && current()) {
+                            startQueryJob(byDelayRule = rule)
+                        }
+                    }
+                    delay(nextDelay)
+                    nextDelay = 30_000L
+                }
+            }
+        }
+    }
+
+    private fun RuleSummary.hasZhihuPreset() = appIdToRules[WechatPreset.APP_ID].orEmpty().any {
+        it.subsItem.id == LOCAL_SUBS_ID && WechatPreset.Zhihu.isPreset(it.group)
+    }
+
+    // WeChat detaches the entry before the normal 100 ms event batch arrives.
+    // Keep the service defaults elsewhere. UiAutomation already delivers immediately.
+    private fun observeWechatClicks(accessibility: AccessibilityService) {
+        wechatObserver?.cancel()
+        val defaults = accessibility.serviceInfo ?: return
+        val defaultTimeout = defaults.notificationTimeout
+        val defaultEvents = defaults.eventTypes
+        wechatObserver = scope.launch {
+            combine(topActivityFlow, ruleSummaryFlow, storeFlow) { top, summary, store ->
+                store.enableMatch && top.appId == WechatPreset.APP_ID && summary.hasZhihuPreset()
+            }.distinctUntilChanged().collect { enabled ->
+                zhihuLaunch.clear()
+                val info = accessibility.serviceInfo ?: return@collect
+                val events = if (enabled) defaultEvents or AccessibilityEvent.TYPE_VIEW_CLICKED else defaultEvents
+                val timeout = if (enabled) 0L else defaultTimeout
+                if (info.eventTypes == events && info.notificationTimeout == timeout) return@collect
+                info.eventTypes = events
+                info.notificationTimeout = timeout
+                accessibility.serviceInfo = info
+            }
+        }
+    }
+
+    internal fun isZhihuWindow(node: AccessibilityNodeInfo): Boolean =
+        node.packageName?.toString() == WechatPreset.APP_ID &&
+            zhihuLaunch.matches(SystemClock.uptimeMillis(), node.windowId)
+
+    private fun trackWechatLaunch(event: AccessibilityEvent) {
+        if (event.eventType != AccessibilityEvent.TYPE_VIEW_CLICKED && event.eventType != STATE_CHANGED) return
+        if (event.packageName?.toString() != WechatPreset.APP_ID ||
+            (AndroidTarget.TIRAMISU && event.displayId != Display.DEFAULT_DISPLAY)
+        ) {
+            zhihuLaunch.clear()
+            return
+        }
+        if (event.eventType == STATE_CHANGED) {
+            zhihuLaunch.window(event.eventTime, event.className.toString(), event.windowId)
+            return
+        }
+        zhihuLaunch.clear()
+        if (event.className?.toString() != "android.widget.RelativeLayout") return
+        if (!storeFlow.value.enableMatch || !ruleSummaryFlow.value.hasZhihuPreset()) return
+        if (event.text.none { it.toString() == "知乎" }) return
+        try {
+            val entry = if (AndroidTarget.TIRAMISU) {
+                event.getSource(
+                    AccessibilityNodeInfo.FLAG_PREFETCH_DESCENDANTS_BREADTH_FIRST or
+                        AccessibilityNodeInfo.FLAG_PREFETCH_UNINTERRUPTIBLE
+                )
+            } else {
+                event.source
+            } ?: return
+            val first = entry.getChild(0) ?: return
+            val layout = first.getVid()?.toString() ?: return
+            val title = when (layout) {
+                "h75" -> entry.getChild(1)
+                "mem" -> first.getChild(1)?.getChild(0)?.getChild(0)?.getChild(0)
+                else -> null
+            } ?: return
+            zhihuLaunch.click(event.eventTime, layout, title.getVid().toString(), title.text.toString())
+        } catch (_: IllegalStateException) {
+            // A detached accessibility node cannot establish the mini program's identity.
+            zhihuLaunch.clear()
+        }
+    }
+
     private var lastContentEventTime = 0L
     private var lastEventTime = 0L
     private val eventDeque = ArrayDeque<QueuedA11yEvent>()
@@ -140,7 +267,11 @@ class A11yRuleEngine(val service: A11yCommonImpl) {
         if (!effective) return
         val eventOwner = runtimeOwner ?: return
         if (!sdpRuntimeFeatureCoordinator.isCurrent(eventOwner)) return
-        event?.let { value -> sdpRuntimeFeatureCoordinator.onAccessibilityEvent(eventOwner, value) }
+        if (event != null) {
+            trackWechatLaunch(event)
+            if (event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED) return
+            sdpRuntimeFeatureCoordinator.onAccessibilityEvent(eventOwner, event)
+        }
         if (!event.isUseful()) return
         if (!sdpRuntimeFeatureCoordinator.isCurrent(eventOwner)) return
         // 拒绝副屏无障碍事件
