@@ -6,6 +6,11 @@ All notable GKD-SDP changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Add an opt-in WeChat Channels preset to the WeChat app configuration page.
+  The local subscription keeps the rule and its existing enable/disable settings.
+
 ### Security
 
 - Upgrade Kotlin to `2.4.21` (with KSP `2.3.14`) and raise Gradle security

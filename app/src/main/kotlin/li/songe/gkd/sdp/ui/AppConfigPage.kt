@@ -43,6 +43,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.serialization.Serializable
 import li.songe.gkd.sdp.data.ActionLog
 import li.songe.gkd.sdp.data.RawSubscription
+import li.songe.gkd.sdp.data.WechatChannels
 import li.songe.gkd.sdp.store.storeFlow
 import li.songe.gkd.sdp.ui.component.AnimatedBooleanContent
 import li.songe.gkd.sdp.ui.component.AnimationFloatingActionButton
@@ -56,6 +57,7 @@ import li.songe.gkd.sdp.ui.component.PerfIcon
 import li.songe.gkd.sdp.ui.component.PerfIconButton
 import li.songe.gkd.sdp.ui.component.PerfTopAppBar
 import li.songe.gkd.sdp.ui.component.RuleGroupCard
+import li.songe.gkd.sdp.ui.component.TextSwitch
 import li.songe.gkd.sdp.ui.component.animateListItem
 import li.songe.gkd.sdp.ui.component.toGroupState
 import li.songe.gkd.sdp.ui.component.useListScrollState
@@ -281,11 +283,30 @@ fun AppConfigPage(route: AppConfigRoute) {
         val categoryConfigs by vm.categoryConfigsFlow.collectAsState()
         val appSubsConfigs by vm.appSubsConfigsFlow.collectAsState()
         val subsPairs by vm.subsPairsFlow.collectAsState()
+        val showPreset = appId == WechatChannels.APP_ID && !firstLoading && !isSelectedMode &&
+            subsPairs.none { (entry, groups) ->
+                entry.subsItem.id == LOCAL_SUBS_ID && groups.any(WechatChannels::isPreset)
+            }
         LazyColumn(
             modifier = Modifier.scaffoldPadding(contentPadding),
             state = listState,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
+            if (showPreset) {
+                item("wechat-channels") {
+                    val enabled by vm.localEnabledFlow.collectAsState()
+                    if (enabled) {
+                        TextSwitch(
+                            title = WechatChannels.GROUP_NAME,
+                            subtitle = "开启后添加到本地订阅，自动退出视频号并关闭直播",
+                            checked = false,
+                            onCheckedChange = { vm.installWechatChannels() },
+                        )
+                    } else {
+                        Text("视频号自动屏蔽需先启用本地订阅及其中的微信规则", Modifier.padding(16.dp))
+                    }
+                }
+            }
             subsPairs.forEach { (entry, groups) ->
                 val subsId = entry.subsItem.id
                 stickyHeader(entry.subsItem.id) {
@@ -377,7 +398,7 @@ fun AppConfigPage(route: AppConfigRoute) {
             }
             item(ListPlaceholder.KEY, ListPlaceholder.TYPE) {
                 Spacer(modifier = Modifier.height(EmptyHeight))
-                if (groupSize == 0 && !firstLoading) {
+                if (groupSize == 0 && !firstLoading && !showPreset) {
                     EmptyText(text = if (vm.showDisabledRuleFlow.collectAsState().value) "暂无数据" else "暂无数据，或修改筛选")
                 }
             }
