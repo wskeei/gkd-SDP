@@ -1,5 +1,6 @@
 package io.github.wskeei.swipegap.a11y
 
+import android.os.SystemClock
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,7 +19,6 @@ import io.github.wskeei.swipegap.util.AppBlockerDecision
 import io.github.wskeei.swipegap.util.AppBlockerDecisionPolicy
 import io.github.wskeei.swipegap.util.LogUtils
 import io.github.wskeei.swipegap.util.SelfControlElapsedPolicy
-import java.util.concurrent.ConcurrentHashMap
 import java.time.LocalDateTime
 
 object AppBlockerEngine {
@@ -30,9 +30,7 @@ object AppBlockerEngine {
     private val cachedRules: List<BlockTimeRule> get() = cachedSnapshot.rules
     private val cachedGroups: List<AppGroup> get() = cachedSnapshot.groups
 
-    // 冷却时间缓存，防止重复触发
-    private val cooldownMap = ConcurrentHashMap<String, Long>()
-    private const val COOLDOWN_MS = 2000L  // 2秒冷却时间
+    private val cooldown = AppBlockerCooldown(SystemClock::elapsedRealtime)
 
     // 是否启用应用拦截引擎
     val enabledFlow = MutableStateFlow(true)
@@ -105,22 +103,21 @@ object AppBlockerEngine {
         owner: SdpRuntimeFeatureCoordinator.RuntimeOwner? = null,
     ) {
         LogUtils.d("$TAG: onAppChanged called for $packageName, enabled=${enabledFlow.value}")
-        
+
+        if (owner != null && !sdpRuntimeFeatureCoordinator.isCurrent(owner)) return
+        // 即使新应用由专注模式接管或引擎暂时关闭，也已离开上一次访问。
+        val visit = cooldown.onForeground(packageName)
         if (!enabledFlow.value) {
             LogUtils.d("$TAG: App blocker disabled, skipping")
             return
         }
-        if (owner != null && !sdpRuntimeFeatureCoordinator.isCurrent(owner)) return
         if (FocusModeEngine.isActiveFlow.value &&
             !FocusModeEngine.currentWhitelistFlow.value.contains(packageName)
         ) {
             return
         }
 
-        // 检查冷却时间
-        val now = System.currentTimeMillis()
-        val lastTriggerTime = cooldownMap[packageName] ?: 0L
-        if (now - lastTriggerTime < COOLDOWN_MS) {
+        if (visit == null) {
             LogUtils.d("$TAG: Cooldown active for $packageName")
             return
         }
@@ -157,7 +154,7 @@ object AppBlockerEngine {
             if (result == OverlayLaunchResult.Accepted &&
                 (owner == null || sdpRuntimeFeatureCoordinator.isCurrent(owner))
             ) {
-                cooldownMap[packageName] = now
+                cooldown.onLaunchAccepted(visit)
             }
         }
     }
@@ -212,7 +209,7 @@ object AppBlockerEngine {
      * 清除冷却时间缓存
      */
     fun clearCooldown() {
-        cooldownMap.clear()
+        cooldown.clear()
         sdpRuntimeFeatureCoordinator.invalidateCurrentApp("app-blocker-overlay-mount-failed")
     }
 }

@@ -21,6 +21,8 @@ All notable SwipeGap changes are documented here. The format follows
 
 ### Fixed
 
+- Recheck app blocking on a confirmed return to the same app, even within
+  two seconds of the previous interception.
 - Keep the app blocker visible if Android rejects the Home action. Retry
   without recording another interception, or return to the launcher manually.
 - Restore installation history CSV export using the configured file provider.
