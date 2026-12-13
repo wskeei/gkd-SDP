@@ -29,16 +29,20 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.LifecycleService
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import io.github.wskeei.swipegap.a11y.A11yRuleEngine
 import io.github.wskeei.swipegap.a11y.AppBlockerEngine
+import io.github.wskeei.swipegap.a11y.launcherAppId
+import io.github.wskeei.swipegap.a11y.topActivityFlow
 import io.github.wskeei.swipegap.appScope
 import io.github.wskeei.swipegap.util.LogUtils
 import io.github.wskeei.swipegap.data.SelfControlAttempt
@@ -188,6 +192,14 @@ class AppBlockerOverlayService : LifecycleService(), SavedStateRegistryOwner {
     ): Boolean {
         if (view != null) return false
 
+        val exit = AppBlockerExit(
+            scope = lifecycleScope,
+            blockedApp = blockedApp,
+            foregroundApps = topActivityFlow.map { it.appId },
+            launcherApp = { launcherAppId },
+            performHome = { A11yRuleEngine.performActionHome() },
+            dismiss = { stopSelf() },
+        )
         view = ComposeView(this).apply {
             setViewTreeLifecycleOwner(this@AppBlockerOverlayService)
             setViewTreeSavedStateRegistryOwner(this@AppBlockerOverlayService)
@@ -205,10 +217,7 @@ class AppBlockerOverlayService : LifecycleService(), SavedStateRegistryOwner {
                         selectedWindow = selectedWindow,
                         onWindowSelected = { selectedWindow = it },
                         source = source,
-                        onExit = {
-                            A11yRuleEngine.performActionHome()
-                            stopSelf()
-                        }
+                        onExit = exit::request,
                     )
                 }
             }
@@ -286,16 +295,18 @@ fun AppBlockerInterceptScreen(
         SelfControlInsightWindowPolicy.Window.LAST_24_HOURS,
     onWindowSelected: (SelfControlInsightWindowPolicy.Window) -> Unit = {},
     source: InterceptionSourcePresentation = InterceptionSourcePresentation.unknown(),
-    onExit: () -> Unit
+    onExit: () -> Boolean,
 ) {
     var timeLeft by remember { mutableIntStateOf(10) }
+    var homeRejected by remember { mutableStateOf(false) }
+    val requestExit = { homeRejected = !onExit() }
 
     LaunchedEffect(Unit) {
         while (timeLeft > 0) {
             delay(1000)
             timeLeft--
         }
-        onExit()
+        requestExit()
     }
 
     Surface(
@@ -337,10 +348,10 @@ fun AppBlockerInterceptScreen(
             Spacer(modifier = Modifier.height(48.dp))
 
             Button(
-                onClick = onExit,
+                onClick = requestExit,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("算了（退出）${timeLeft}s")
+                Text(if (homeRejected) "返回桌面失败，点此重试或手动回桌面" else "算了（退出）${timeLeft}s")
             }
         }
     }

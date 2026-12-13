@@ -59,12 +59,12 @@ plus CodeQL where applicable:
 
 Within `app`, the most important directories are:
 
-- [`app/src/main/kotlin/io/github/wskeei/SwipeGap/a11y`](app/src/main/kotlin/io/github/wskeei/SwipeGap/a11y): accessibility runtime, activity tracking, rule engines, feature hooks
-- [`app/src/main/kotlin/io/github/wskeei/SwipeGap/service`](app/src/main/kotlin/io/github/wskeei/SwipeGap/service): Android services, overlays, background loops
-- [`app/src/main/kotlin/io/github/wskeei/SwipeGap/ui`](app/src/main/kotlin/io/github/wskeei/SwipeGap/ui): Compose pages and view models
-- [`app/src/main/kotlin/io/github/wskeei/SwipeGap/data`](app/src/main/kotlin/io/github/wskeei/SwipeGap/data): Room entities, DAOs, DTOs, rule models
-- [`app/src/main/kotlin/io/github/wskeei/SwipeGap/store`](app/src/main/kotlin/io/github/wskeei/SwipeGap/store): file-backed settings/state flows
-- [`app/src/main/kotlin/io/github/wskeei/SwipeGap/shizuku`](app/src/main/kotlin/io/github/wskeei/SwipeGap/shizuku): privileged helpers and binder wrappers
+- [`app/src/main/kotlin/io/github/wskeei/swipegap/a11y`](app/src/main/kotlin/io/github/wskeei/swipegap/a11y): accessibility runtime, activity tracking, rule engines, feature hooks
+- [`app/src/main/kotlin/io/github/wskeei/swipegap/service`](app/src/main/kotlin/io/github/wskeei/swipegap/service): Android services, overlays, background loops
+- [`app/src/main/kotlin/io/github/wskeei/swipegap/ui`](app/src/main/kotlin/io/github/wskeei/swipegap/ui): Compose pages and view models
+- [`app/src/main/kotlin/io/github/wskeei/swipegap/data`](app/src/main/kotlin/io/github/wskeei/swipegap/data): Room entities, DAOs, DTOs, rule models
+- [`app/src/main/kotlin/io/github/wskeei/swipegap/store`](app/src/main/kotlin/io/github/wskeei/swipegap/store): file-backed settings/state flows
+- [`app/src/main/kotlin/io/github/wskeei/swipegap/shizuku`](app/src/main/kotlin/io/github/wskeei/swipegap/shizuku): privileged helpers and binder wrappers
 - [`app/src/test`](app/src/test): JVM unit tests
 - [`app/schemas`](app/schemas): exported Room schemas
 
@@ -74,7 +74,7 @@ The runtime model is easier to reason about if you separate it into four layers.
 
 ### 1. App bootstrap
 
-[`app/src/main/kotlin/io/github/wskeei/SwipeGap/App.kt`](app/src/main/kotlin/io/github/wskeei/SwipeGap/App.kt) is the process entry point. On startup it initializes:
+[`app/src/main/kotlin/io/github/wskeei/swipegap/App.kt`](app/src/main/kotlin/io/github/wskeei/swipegap/App.kt) is the process entry point. On startup it initializes:
 
 - file-backed store flows
 - notification channels
@@ -83,17 +83,17 @@ The runtime model is easier to reason about if you separate it into four layers.
 - auto re-enable loop
 - accessibility whitelist / cleanup helpers
 
-[`app/src/main/kotlin/io/github/wskeei/SwipeGap/MainActivity.kt`](app/src/main/kotlin/io/github/wskeei/SwipeGap/MainActivity.kt) hosts the Compose app and also calls `syncFixState()`, which refreshes permissions, service state, top-app state, and Shizuku-backed capabilities.
+[`app/src/main/kotlin/io/github/wskeei/swipegap/MainActivity.kt`](app/src/main/kotlin/io/github/wskeei/swipegap/MainActivity.kt) hosts the Compose app and also calls `syncFixState()`, which refreshes permissions, service state, top-app state, and Shizuku-backed capabilities.
 
 ### 2. Accessibility and activity tracking
 
-[`app/src/main/kotlin/io/github/wskeei/SwipeGap/service/A11yService.kt`](app/src/main/kotlin/io/github/wskeei/SwipeGap/service/A11yService.kt) is the main accessibility service base class.
+[`app/src/main/kotlin/io/github/wskeei/swipegap/service/A11yService.kt`](app/src/main/kotlin/io/github/wskeei/swipegap/service/A11yService.kt) is the main accessibility service base class.
 
 At runtime:
 
 1. Accessibility events enter `A11yService`.
-2. [`A11yRuleEngine`](app/src/main/kotlin/io/github/wskeei/SwipeGap/a11y/A11yRuleEngine.kt) consumes relevant events, keeps `topActivityFlow` in sync, queries the node tree, and executes upstream-style selector actions.
-3. [`SdpRuntimeFeatureCoordinator`](app/src/main/kotlin/io/github/wskeei/SwipeGap/a11y/SdpRuntimeFeatureCoordinator.kt) is the single process-wide entry point for digital self-discipline features. Both `A11yService` and `AutomationService` attach their `A11yCommonImpl` owner through `A11yRuleEngine`; do not add feature hooks only to `A11yService`.
+2. [`A11yRuleEngine`](app/src/main/kotlin/io/github/wskeei/swipegap/a11y/A11yRuleEngine.kt) consumes relevant events, keeps `topActivityFlow` in sync, queries the node tree, and executes upstream-style selector actions.
+3. [`SdpRuntimeFeatureCoordinator`](app/src/main/kotlin/io/github/wskeei/swipegap/a11y/SdpRuntimeFeatureCoordinator.kt) is the single process-wide entry point for digital self-discipline features. Both `A11yService` and `AutomationService` attach their `A11yCommonImpl` owner through `A11yRuleEngine`; do not add feature hooks only to `A11yService`.
 
 `A11yFeat.kt` remains for upstream/common event watchers (screenshots, subscription refresh, volume and screen state). It is not a second foreground-app collector.
 
@@ -109,10 +109,10 @@ If you touch app-change logic, test both with and without Shizuku enabled.
 
 There are multiple engines, and they do not all trigger the same way.
 
-- [`A11yRuleEngine`](app/src/main/kotlin/io/github/wskeei/SwipeGap/a11y/A11yRuleEngine.kt): upstream selector/subscription matching and action execution
-- [`FocusModeEngine`](app/src/main/kotlin/io/github/wskeei/SwipeGap/a11y/FocusModeEngine.kt): reacts to foreground app changes and shows a full-screen focus overlay for non-whitelisted apps while a focus session or scheduled focus rule is active
-- [`AppBlockerEngine`](app/src/main/kotlin/io/github/wskeei/SwipeGap/a11y/AppBlockerEngine.kt): reacts to foreground app changes and blocks configured apps/groups during active time windows
-- [`UrlBlockerEngine`](app/src/main/kotlin/io/github/wskeei/SwipeGap/a11y/UrlBlockerEngine.kt): reacts to accessibility events inside supported browsers, reads the address bar, matches URL rules, optionally redirects, then may show an intercept overlay
+- [`A11yRuleEngine`](app/src/main/kotlin/io/github/wskeei/swipegap/a11y/A11yRuleEngine.kt): upstream selector/subscription matching and action execution
+- [`FocusModeEngine`](app/src/main/kotlin/io/github/wskeei/swipegap/a11y/FocusModeEngine.kt): reacts to foreground app changes and shows a full-screen focus overlay for non-whitelisted apps while a focus session or scheduled focus rule is active
+- [`AppBlockerEngine`](app/src/main/kotlin/io/github/wskeei/swipegap/a11y/AppBlockerEngine.kt): reacts to foreground app changes and blocks configured apps/groups during active time windows
+- [`UrlBlockerEngine`](app/src/main/kotlin/io/github/wskeei/swipegap/a11y/UrlBlockerEngine.kt): reacts to accessibility events inside supported browsers, reads the address bar, matches URL rules, optionally redirects, then may show an intercept overlay
 
 This split matters. Not every restriction is a selector rule, and not every disable/enable action goes through the subscription system.
 
@@ -122,17 +122,23 @@ Interventions are surfaced through Android services rather than only Compose scr
 
 Common examples:
 
-- [`FocusOverlayService`](app/src/main/kotlin/io/github/wskeei/SwipeGap/service/FocusOverlayService.kt)
-- [`AppBlockerOverlayService`](app/src/main/kotlin/io/github/wskeei/SwipeGap/service/AppBlockerOverlayService.kt)
-- [`InterceptOverlayService`](app/src/main/kotlin/io/github/wskeei/SwipeGap/service/InterceptOverlayService.kt)
-- [`StatusService`](app/src/main/kotlin/io/github/wskeei/SwipeGap/service/StatusService.kt)
-- [`AutoReenableEnforcer`](app/src/main/kotlin/io/github/wskeei/SwipeGap/service/AutoReenableEnforcer.kt)
+- [`FocusOverlayService`](app/src/main/kotlin/io/github/wskeei/swipegap/service/FocusOverlayService.kt)
+- [`AppBlockerOverlayService`](app/src/main/kotlin/io/github/wskeei/swipegap/service/AppBlockerOverlayService.kt)
+- [`InterceptOverlayService`](app/src/main/kotlin/io/github/wskeei/swipegap/service/InterceptOverlayService.kt)
+- [`StatusService`](app/src/main/kotlin/io/github/wskeei/swipegap/service/StatusService.kt)
+- [`AutoReenableEnforcer`](app/src/main/kotlin/io/github/wskeei/swipegap/service/AutoReenableEnforcer.kt)
 
 The app manifest is large because many behaviors are service-driven. See [`app/src/main/AndroidManifest.xml`](app/src/main/AndroidManifest.xml) before changing permissions or background behavior.
 
-All self-control overlay starts/stops go through [`SelfControlOverlayLauncher`](app/src/main/kotlin/io/github/wskeei/SwipeGap/a11y/SelfControlOverlayLauncher.kt). It checks `Settings.canDrawOverlays`, classifies service-start failures, and callers only commit cooldown state after an `Accepted` result. The overlay services still guard their final `WindowManager.addView` call because a start request can be accepted while a ROM later rejects the window.
+All self-control overlay starts/stops go through [`SelfControlOverlayLauncher`](app/src/main/kotlin/io/github/wskeei/swipegap/a11y/SelfControlOverlayLauncher.kt). It checks `Settings.canDrawOverlays`, classifies service-start failures, and callers only commit cooldown state after an `Accepted` result. The overlay services still guard their final `WindowManager.addView` call because a start request can be accepted while a ROM later rejects the window.
 
-System navigation from self-control overlays uses [`A11yRuleEngine.performActionHome`](app/src/main/kotlin/io/github/wskeei/SwipeGap/a11y/A11yRuleEngine.kt), which injects `KEYCODE_HOME` through Shizuku when possible and falls back to `GLOBAL_ACTION_HOME`. `SafeInputManager.key()` must return the actual down/up injection result; do not treat a non-null manager as success.
+System navigation from self-control overlays uses [`A11yRuleEngine.performActionHome`](app/src/main/kotlin/io/github/wskeei/swipegap/a11y/A11yRuleEngine.kt), which injects `KEYCODE_HOME` through Shizuku when possible and falls back to `GLOBAL_ACTION_HOME`. `SafeInputManager.key()` must return the actual down/up injection result; do not treat a non-null manager as success.
+
+For App Blocker, a rejected Home request keeps the overlay mounted. Both the
+button and timer share one exit handler. A retry can succeed, or a fresh
+foreground event for the configured launcher can confirm manual Home. The
+observer lives only as long as the service; a cached launcher value does not
+confirm an exit. Test this on devices with and without Shizuku.
 
 ### Digital Self-Discipline / Usage Guard
 
@@ -255,7 +261,7 @@ This project uses both Room and file-backed state. Do not assume all toggles bel
 
 ### Room
 
-The main Room database is defined in [`app/src/main/kotlin/io/github/wskeei/SwipeGap/db/AppDb.kt`](app/src/main/kotlin/io/github/wskeei/SwipeGap/db/AppDb.kt) and stored under the app external files directory at `db/gkd.db`.
+The main Room database is defined in [`app/src/main/kotlin/io/github/wskeei/swipegap/db/AppDb.kt`](app/src/main/kotlin/io/github/wskeei/swipegap/db/AppDb.kt) and stored under the app external files directory at `db/gkd.db`.
 
 High-level table groups:
 
@@ -278,16 +284,16 @@ The legacy tables have no active DAO.
 
 ### File-backed store
 
-[`app/src/main/kotlin/io/github/wskeei/SwipeGap/store/StorageExt.kt`](app/src/main/kotlin/io/github/wskeei/SwipeGap/store/StorageExt.kt) implements persistent `MutableStateFlow`s backed by JSON/TXT files.
+[`app/src/main/kotlin/io/github/wskeei/swipegap/store/StorageExt.kt`](app/src/main/kotlin/io/github/wskeei/swipegap/store/StorageExt.kt) implements persistent `MutableStateFlow`s backed by JSON/TXT files.
 
 Key points:
 
-- `SettingsStore` lives in [`app/src/main/kotlin/io/github/wskeei/SwipeGap/store/SettingsStore.kt`](app/src/main/kotlin/io/github/wskeei/SwipeGap/store/SettingsStore.kt)
+- `SettingsStore` lives in [`app/src/main/kotlin/io/github/wskeei/swipegap/store/SettingsStore.kt`](app/src/main/kotlin/io/github/wskeei/swipegap/store/SettingsStore.kt)
 - atomic writes use a temp file + move
 - not every setting belongs in Room
 - `privateStoreFolder` is separate from the regular external `store` folder
 
-Filesystem locations are defined in [`app/src/main/kotlin/io/github/wskeei/SwipeGap/util/FolderExt.kt`](app/src/main/kotlin/io/github/wskeei/SwipeGap/util/FolderExt.kt):
+Filesystem locations are defined in [`app/src/main/kotlin/io/github/wskeei/swipegap/util/FolderExt.kt`](app/src/main/kotlin/io/github/wskeei/swipegap/util/FolderExt.kt):
 
 - `db/`
 - `store/`
@@ -319,7 +325,7 @@ If you change disable behavior, audit all related entry points instead of patchi
 
 ### Browser support is partly data-driven
 
-URL blocking depends on `BrowserConfig.urlBarId`. Built-in browser definitions are seeded in [`app/src/main/kotlin/io/github/wskeei/SwipeGap/data/BrowserConfig.kt`](app/src/main/kotlin/io/github/wskeei/SwipeGap/data/BrowserConfig.kt). If a browser cannot expose its address bar consistently, URL blocking will degrade.
+URL blocking depends on `BrowserConfig.urlBarId`. Built-in browser definitions are seeded in [`app/src/main/kotlin/io/github/wskeei/swipegap/data/BrowserConfig.kt`](app/src/main/kotlin/io/github/wskeei/swipegap/data/BrowserConfig.kt). If a browser cannot expose its address bar consistently, URL blocking will degrade.
 
 ### Accessibility code is timing-sensitive
 
@@ -343,7 +349,8 @@ pass `--no-build-cache` through `bash scripts/verify-local.sh --gradlew` with
 the affected tasks. The dependency audit collects all seven reports in one
 Gradle invocation and rejects missing or duplicate task sections.
 
-Prefer running builds, unit tests, and lint **locally** during development so you do not have to push intermediate commits and wait on GitHub Actions. Once all changes pass local verification, push the branch / open a PR and let GitHub Actions (`ci.yml` for PRs, `nightly.yml` for scheduled/manual runs) serve as the final authoritative merge gate.
+Iterate locally and run `--full` before opening a PR. The PR checks in GitHub
+Actions are the final merge gate; Nightly builds are not a substitute.
 
 Use [`scripts/verify-local.sh`](scripts/verify-local.sh) as the unified local entrypoint. It auto-detects JDK 21 (including Homebrew `openjdk@21` and `JAVA_HOME`) and the Android SDK (`ANDROID_HOME`, `ANDROID_SDK_ROOT`, `local.properties`, or standard macOS/Linux SDK paths):
 
@@ -361,7 +368,23 @@ bash scripts/verify-local.sh --gradlew :app:testGkdDebugUnitTest
 bash scripts/verify-local.sh --full
 ```
 
-If a machine genuinely lacks JDK 21 or the Android SDK, fall back to source inspection, Python/shell tests, and `git diff --check`, then verify in GitHub Actions with `gh pr checks --watch`.
+Only if JDK 21 or the Android SDK is unavailable, or a required dependency
+cannot be downloaded, review the affected code and run these offline checks:
+
+```bash
+git diff --check
+git diff --cached --check
+python3 -m unittest discover -s scripts/tests -p 'test_*.py' -v
+bash scripts/test-verify-release-metadata.sh
+bash scripts/test-generate-update-manifest.sh
+```
+
+The Python suite checks relative Markdown links in the root, maintenance,
+testing, migration and release guides without fetching external URLs or
+auditing historical plans. Report skipped checks and their cause in the PR.
+Do not treat a test failure as a missing toolchain. Wait for `quality`,
+`build`, `dependency-review` and applicable CodeQL checks before merging
+(`gh pr checks --watch`).
 
 Formal SwipeGap versions are maintained separately from the upstream GKD base. The source of truth is [`gradle/version.properties`](gradle/version.properties), and [`scripts/verify-release-metadata.sh`](scripts/verify-release-metadata.sh) checks tag, changelog, and `versionCode` rules. Do not add hard-coded version values to workflows or documentation; see [`docs/releasing.md`](docs/releasing.md) for the release procedure.
 
@@ -395,17 +418,17 @@ If you are new to the codebase, read in this order:
 
 1. [`app/build.gradle.kts`](app/build.gradle.kts)
 2. [`app/src/main/AndroidManifest.xml`](app/src/main/AndroidManifest.xml)
-3. [`app/src/main/kotlin/io/github/wskeei/SwipeGap/App.kt`](app/src/main/kotlin/io/github/wskeei/SwipeGap/App.kt)
-4. [`app/src/main/kotlin/io/github/wskeei/SwipeGap/MainActivity.kt`](app/src/main/kotlin/io/github/wskeei/SwipeGap/MainActivity.kt)
-5. [`app/src/main/kotlin/io/github/wskeei/SwipeGap/a11y/A11yState.kt`](app/src/main/kotlin/io/github/wskeei/SwipeGap/a11y/A11yState.kt)
-6. [`app/src/main/kotlin/io/github/wskeei/SwipeGap/a11y/SdpRuntimeFeatureCoordinator.kt`](app/src/main/kotlin/io/github/wskeei/SwipeGap/a11y/SdpRuntimeFeatureCoordinator.kt)
-7. [`app/src/main/kotlin/io/github/wskeei/SwipeGap/a11y/A11yRuleEngine.kt`](app/src/main/kotlin/io/github/wskeei/SwipeGap/a11y/A11yRuleEngine.kt)
-8. [`app/src/main/kotlin/io/github/wskeei/SwipeGap/db/AppDb.kt`](app/src/main/kotlin/io/github/wskeei/SwipeGap/db/AppDb.kt)
-9. [`app/src/main/kotlin/io/github/wskeei/SwipeGap/store/SettingsStore.kt`](app/src/main/kotlin/io/github/wskeei/SwipeGap/store/SettingsStore.kt)
+3. [`app/src/main/kotlin/io/github/wskeei/swipegap/App.kt`](app/src/main/kotlin/io/github/wskeei/swipegap/App.kt)
+4. [`app/src/main/kotlin/io/github/wskeei/swipegap/MainActivity.kt`](app/src/main/kotlin/io/github/wskeei/swipegap/MainActivity.kt)
+5. [`app/src/main/kotlin/io/github/wskeei/swipegap/a11y/A11yState.kt`](app/src/main/kotlin/io/github/wskeei/swipegap/a11y/A11yState.kt)
+6. [`app/src/main/kotlin/io/github/wskeei/swipegap/a11y/SdpRuntimeFeatureCoordinator.kt`](app/src/main/kotlin/io/github/wskeei/swipegap/a11y/SdpRuntimeFeatureCoordinator.kt)
+7. [`app/src/main/kotlin/io/github/wskeei/swipegap/a11y/A11yRuleEngine.kt`](app/src/main/kotlin/io/github/wskeei/swipegap/a11y/A11yRuleEngine.kt)
+8. [`app/src/main/kotlin/io/github/wskeei/swipegap/db/AppDb.kt`](app/src/main/kotlin/io/github/wskeei/swipegap/db/AppDb.kt)
+9. [`app/src/main/kotlin/io/github/wskeei/swipegap/store/SettingsStore.kt`](app/src/main/kotlin/io/github/wskeei/swipegap/store/SettingsStore.kt)
 10. domain engines:
-    - [`app/src/main/kotlin/io/github/wskeei/SwipeGap/a11y/FocusModeEngine.kt`](app/src/main/kotlin/io/github/wskeei/SwipeGap/a11y/FocusModeEngine.kt)
-    - [`app/src/main/kotlin/io/github/wskeei/SwipeGap/a11y/AppBlockerEngine.kt`](app/src/main/kotlin/io/github/wskeei/SwipeGap/a11y/AppBlockerEngine.kt)
-    - [`app/src/main/kotlin/io/github/wskeei/SwipeGap/a11y/UrlBlockerEngine.kt`](app/src/main/kotlin/io/github/wskeei/SwipeGap/a11y/UrlBlockerEngine.kt)
+    - [`app/src/main/kotlin/io/github/wskeei/swipegap/a11y/FocusModeEngine.kt`](app/src/main/kotlin/io/github/wskeei/swipegap/a11y/FocusModeEngine.kt)
+    - [`app/src/main/kotlin/io/github/wskeei/swipegap/a11y/AppBlockerEngine.kt`](app/src/main/kotlin/io/github/wskeei/swipegap/a11y/AppBlockerEngine.kt)
+    - [`app/src/main/kotlin/io/github/wskeei/swipegap/a11y/UrlBlockerEngine.kt`](app/src/main/kotlin/io/github/wskeei/swipegap/a11y/UrlBlockerEngine.kt)
 
 Then move to the view models for the feature you want to change.
 

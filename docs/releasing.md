@@ -1,6 +1,8 @@
 # SwipeGap Release Guide
 
-本文描述 SwipeGap 的版本化发布流程。Android 编译的权威结果来自 GitHub Actions；本地不需要执行完整 Gradle 构建。
+发布 PR 前运行 `bash scripts/verify-local.sh --full`。仅在缺少 JDK 21、Android SDK 或网络阻断必要依赖下载时，
+按 [开发指南](../README_DEV.md#build-and-test) 执行离线检查，并在 PR 中说明未执行项和原因。
+无论本地环境如何，合并前的 GitHub Actions 检查和打标签前的 main CI 都必须通过。
 
 ## Version policy
 
