@@ -11,9 +11,6 @@ All notable SwipeGap changes are documented here. The format follows
 - Add an optional WeChat preset that closes the Zhihu mini program after a
   verified launch from search or recent mini programs. For missed launches,
   recheck the home screen and verify both name and publisher in WeChat’s menu.
-
-### Added
-
 - Add a dedicated "分析" bottom navigation tab displaying Today, 7-day, and
   30-day rhythm analytics: intercept/request bar charts, period-over-period
   trend lines (usage ratio, unused gap, and intercept interval), and breakdown
