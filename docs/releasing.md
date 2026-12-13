@@ -30,7 +30,6 @@ The first SwipeGap release uses a new Android application ID and a distinct
 `swipegap-update.json` asset. Do not rename historical assets or publish the new
 APK under the old `update.json` channel. Before the first public SwipeGap
 release, use a new MAJOR tag and a strictly higher Android version code.
-See the [migration guide](migrating-to-swipegap.md).
 
 ## 每次发版怎么定版本
 
@@ -43,7 +42,7 @@ See the [migration guide](migrating-to-swipegap.md).
 
 | 待发变更 | 版本迭代示例 |
 | --- | --- |
-| GKD-SDP 换新 Android application ID，不能覆盖安装 | `2.3.0 → 3.0.0`（`versionCode: 105 → 106`） |
+| 更换 Android application ID，不能覆盖安装 | `2.3.0 → 3.0.0`（`versionCode: 105 → 106`） |
 | 只修复快速重进时漏拦，保持兼容 | `3.0.0 → 3.0.1` |
 | 兼容地增加可选拦截规则 | `3.0.0 → 3.1.0` |
 | 再次引入无法兼容的安装、数据或更新变化 | `3.0.0 → 4.0.0` |

@@ -47,7 +47,6 @@ class DocumentationLinksTest(unittest.TestCase):
             *ROOT.glob("docs/maintenance/*.md"),
             *ROOT.glob("docs/testing/*.md"),
             ROOT / "docs/releasing.md",
-            ROOT / "docs/migrating-to-swipegap.md",
         ]
         broken = []
         for doc in sorted(documents):

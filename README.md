@@ -5,24 +5,17 @@
 [![Latest release](https://img.shields.io/github/v/release/wskeei/SwipeGap?display_name=tag)](https://github.com/wskeei/SwipeGap/releases)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
 
-**SwipeGap** 是一个开源 Android 数字自律工具，基于 [GKD](https://github.com/gkd-kit/gkd) 独立开发，原名 GKD-SDP。
+**SwipeGap** 是一个开源 Android 专注工具：保留你需要的应用，在下意识点开、继续刷之前，给自己留一点停顿。
 
 > Keep the apps. Break the scroll.
 
-从旧版迁移前，请先阅读 [迁移指南](docs/migrating-to-swipegap.md)。新应用不能覆盖旧版，也不会自动继承数据或系统授权。
+[下载正式版 APK](https://github.com/wskeei/SwipeGap/releases/latest) · [反馈问题](https://github.com/wskeei/SwipeGap/issues)
 
-本项目保留了 GKD 的高级选择器、订阅规则、无障碍运行时和快照能力，并在此基础上加入一组面向“减少冲动使用手机”的二开功能。它不是上游 GKD 的官方版本，也不再只是一个自动点击工具。
+## 设计理念
 
-## 项目定位
-
-GKD 原本擅长通过选择器和订阅规则，在指定界面自动点击控件、跳过流程、执行快捷操作。`SwipeGap` 在这个运行时之上增加了自律干预层：
-
-- 在打开受控应用前，让用户先说明理由并申请有限使用时长。
-- 在专注、应用拦截、URL 拦截等场景中主动阻断分心入口。
-- 在规则被关闭后，通过自动重开和锁定机制降低“临时放纵”变成永久关闭的概率。
-- 通过申请记录和复盘视图，把使用行为从流水账转成可分析的模式。
-
-简单说，它的目标不是帮你更快地使用手机，而是让每一次“我要打开它”都变得更清醒。
+- **限制分心入口，不替你决定删掉哪个应用。** 用应用、应用组、网页规则或可选的微信视频号预设，按需要管理访问范围。
+- **让需要的使用有明确的开始和结束。** 可以设置专注时段，也可以为受控应用选一个使用时长，把“顺手点开”变成一次有意识的选择。
+- **复盘不是打分。** 在设备上查看使用申请与拦截的节律，了解哪些时间和场景最容易打断专注，再调整规则。
 
 ## 主要功能
 
@@ -99,28 +92,9 @@ GKD 原本擅长通过选择器和订阅规则，在指定界面自动点击控�
 - 可恢复规则或拦截相关状态。
 - 适合避免“只关一下”变成长期失效。
 
-### GKD 原有能力
+### 选择器和订阅
 
-本 fork 仍保留上游 GKD 的核心能力：
-
-- 高级选择器。
-- 订阅规则。
-- 快照捕获与审查。
-- 自动点击和快捷操作。
-- 触发记录、界面日志、调试服务等开发能力。
-
-## 与上游 GKD 的关系
-
-本项目是二次开发版本，基础能力来自上游 GKD：
-
-- 上游项目：[gkd-kit/gkd](https://github.com/gkd-kit/gkd)
-- 选择器文档：[gkd.li/guide/selector](https://gkd.li/guide/selector)
-- 订阅规则文档：[gkd.li/guide/subscription](https://gkd.li/guide/subscription)
-
-由于 fork 历史原因，仓库中仍可能存在 `gkd`、`subs`、`match`、上游链接、原始文案等命名和痕迹。开发时请根据上下文区分：
-
-- 上游自动化/选择器系统。
-- 本 fork 新增的数字自律系统。
+用选择器描述页面和控件，用订阅组织规则。快照和触发记录可帮助排查规则是否匹配；进阶用法参见[选择器文档](https://gkd.li/guide/selector)和[订阅规则文档](https://gkd.li/guide/subscription)。
 
 ## 技术栈
 
@@ -166,7 +140,7 @@ Unix-like shell：
 
 Android 编译和 PR 质量检查以 [GitHub Actions](https://github.com/wskeei/SwipeGap/actions) 为准。正式版本和历史更新说明请查看 [Releases](https://github.com/wskeei/SwipeGap/releases)；`main` 上的 [Nightly 构建](https://github.com/wskeei/SwipeGap/actions/workflows/nightly.yml)仅保留 7 天，是短期测试构建，不等同于稳定版。
 
-版本号、更新说明和可验证安装包遵循 [`docs/releasing.md`](docs/releasing.md)。`v2.x` 是 SwipeGap 自有版本；上游 `v1.x` tag 只作为历史基线，不会覆盖本项目的 Release 历史。
+版本号、更新说明和可验证安装包遵循 [`docs/releasing.md`](docs/releasing.md)。
 
 ## 开发说明
 
@@ -194,4 +168,4 @@ GPL-3.0 的使用、修改和再分发权利与义务以许可证正文为准。
 
 ## 致谢
 
-感谢 [GKD](https://github.com/gkd-kit/gkd) 原项目及其生态提供的选择器、订阅规则和无障碍自动化基础。本项目的二开能力建立在这些基础之上。
+SwipeGap 使用源自 [GKD](https://github.com/gkd-kit/gkd) 的选择器、订阅和无障碍自动化组件。感谢上游维护者与贡献者。项目保留相应的版权声明与 GPL-3.0 许可。
