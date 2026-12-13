@@ -327,6 +327,12 @@ Gradle is configured with `-Dfile.encoding=UTF-8` in [`gradle.properties`](gradl
 
 ## Build and Test
 
+Gradle build caching is enabled for reusable task outputs across builds.
+Keep the local cache when switching branches. To diagnose a cache issue,
+pass `--no-build-cache` through `bash scripts/verify-local.sh --gradlew` with
+the affected tasks. The dependency audit collects all seven reports in one
+Gradle invocation and rejects missing or duplicate task sections.
+
 Prefer running builds, unit tests, and lint **locally** during development so you do not have to push intermediate commits and wait on GitHub Actions. Once all changes pass local verification, push the branch / open a PR and let GitHub Actions (`ci.yml` for PRs, `nightly.yml` for scheduled/manual runs) serve as the final authoritative merge gate.
 
 Use [`scripts/verify-local.sh`](scripts/verify-local.sh) as the unified local entrypoint. It auto-detects JDK 21 (including Homebrew `openjdk@21` and `JAVA_HOME`) and the Android SDK (`ANDROID_HOME`, `ANDROID_SDK_ROOT`, `local.properties`, or standard macOS/Linux SDK paths):

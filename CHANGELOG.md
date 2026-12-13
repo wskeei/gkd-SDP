@@ -20,6 +20,8 @@ All notable GKD-SDP changes are documented here. The format follows
 
 ### Maintenance
 
+- Index app group membership and direct rules when the configuration changes.
+- Enable Gradle build caching and generate all seven dependency reports in one run.
 - Remove the unused WeChat contact picker, collection overlay, fetcher and DAO.
   Existing databases retain their contact table and legacy focus columns.
 - Share weekly schedule evaluation across focus and blocking rules, and reuse

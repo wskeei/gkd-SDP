@@ -109,10 +109,17 @@ class SecurityDependencyReportTests(unittest.TestCase):
             "counter = pathlib.Path('.fake-gradle-counter')\n"
             "count = int(counter.read_text()) + 1 if counter.exists() else 1\n"
             "counter.write_text(str(count))\n"
-            "if os.environ.get('FAIL_AT') == str(count):\n"
-            "    raise SystemExit(17)\n"
-            "print('com.android.tools.build:gradle:9.3.0')\n"
-            "print('io.netty:netty-codec:4.1.136.Final')\n",
+            "tasks = [arg for arg in sys.argv[1:] if arg.startswith(':')]\n"
+            "for index, task in enumerate(tasks, 1):\n"
+            "    if os.environ.get('FAIL_AT') == str(index):\n"
+            "        raise SystemExit(17)\n"
+            "    if os.environ.get('SKIP_AT') == str(index):\n"
+            "        continue\n"
+            "    repeats = 2 if os.environ.get('DUPLICATE_AT') == str(index) else 1\n"
+            "    for _ in range(repeats):\n"
+            "        print('> Task', task)\n"
+            "        print('com.android.tools.build:gradle:9.3.0')\n"
+            "        print('io.netty:netty-codec:4.1.136.Final')\n",
             encoding="utf-8",
         )
         fake_gradle.chmod(fake_gradle.stat().st_mode | stat.S_IXUSR)
@@ -133,15 +140,37 @@ class SecurityDependencyReportTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertTrue(report.is_file())
             report_text = report.read_text(encoding="utf-8")
+            self.assertEqual((directory / ".fake-gradle-counter").read_text(), "1")
             self.assertEqual(report_text.count("SECURITY_DEPENDENCY_SECTION="), 7)
+            self.assertCountEqual(
+                [line for line in report_text.splitlines() if line.startswith("SECURITY_DEPENDENCY_SECTION=")],
+                [
+                    "SECURITY_DEPENDENCY_SECTION=root-build-environment",
+                    "SECURITY_DEPENDENCY_SECTION=app-build-environment",
+                    "SECURITY_DEPENDENCY_SECTION=hidden-api-build-environment",
+                    "SECURITY_DEPENDENCY_SECTION=selector-build-environment",
+                    "SECURITY_DEPENDENCY_SECTION=app-dependencies",
+                    "SECURITY_DEPENDENCY_SECTION=hidden-api-dependencies",
+                    "SECURITY_DEPENDENCY_SECTION=selector-dependencies",
+                ],
+            )
             self.assertTrue(report_text.rstrip().endswith("SECURITY_DEPENDENCY_REPORT_COMPLETE=1"))
 
     def test_generator_does_not_write_completion_marker_after_gradle_failure(self) -> None:
+        self.check_incomplete_report("FAIL_AT")
+
+    def test_generator_rejects_missing_task_even_if_gradle_succeeds(self) -> None:
+        self.check_incomplete_report("SKIP_AT")
+
+    def test_generator_rejects_duplicate_task_even_if_gradle_succeeds(self) -> None:
+        self.check_incomplete_report("DUPLICATE_AT")
+
+    def check_incomplete_report(self, variable: str) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             directory = Path(temporary_directory)
             self.write_fake_gradlew(directory)
             environment = os.environ.copy()
-            environment["FAIL_AT"] = "3"
+            environment[variable] = "3"
             result = subprocess.run(
                 ["bash", str(GENERATOR)],
                 cwd=directory,
