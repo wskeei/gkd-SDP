@@ -26,6 +26,7 @@ SwipeGap 是基于 [gkd-kit/gkd](https://github.com/gkd-kit/gkd) 的非官方 fo
 | 自动化旋转 | [42c6b4ba](https://github.com/gkd-kit/gkd/commit/42c6b4ba79c93efac36e53ead4946d30f005c83c) 二刺螈 | 连接和断开不读取或恢复过时的旋转锁定状态；不改截图。 |
 | 最近任务切换 | [8bb6dc4d](https://github.com/gkd-kit/gkd/commit/8bb6dc4d23f9e4d9ded599a9192009ce658679cb) 二刺螈 | 只修复已切出最近任务仍额外等待，不引入规则引擎重构。 |
 | 快照归属 | [e83a6683](https://github.com/gkd-kit/gkd/commit/e83a66830b29e38b5112d0b966e00b78eb12da51) 二刺螈 | 仅接收同包的任务 Activity；异包仍走原有回退。 |
+| 全局规则页面范围 | [a1603664](https://github.com/gkd-kit/gkd/commit/a16036644cd761dd8306ef93f9abb0783a4dc9d8)、[0571a916](https://github.com/gkd-kit/gkd/commit/0571a916726f040f17a1c5999be47a8635cb5bed) 二刺螈 | 修正活动页前缀匹配方向，并在手动启用和普通范围下保留订阅排除；不改个人精确排除或协议。 |
 
 不引入桌面端、模块与包名重构、Room 3、存储迁移、上游发布链或新权限。R8 所需的 hidden API 编译依赖在本项目中已有。涉及前台识别、系统窗口读取、截图与特权服务重构的改动，需要先在两种运行模式下验证拦截、隐私和恢复行为，不能单独套用上游补丁。
 

@@ -71,27 +71,24 @@ class GlobalRule(
         if (activityId != null && excludeData.activityIds.contains(appId to activityId)) {
             return false
         }
-        if (excludeData.includeAppIds.contains(appId)) {
-            activityId ?: return true
-            val app = enableApps[appId] ?: return true
-            // 规则自带页面的禁用
-            return !app.excludeActivityIds.any { e -> e.startsWith(activityId) }
-        }
-
-        // 范围比较
         val app = enableApps[appId]
-        if (app != null) { // 规则自定义启用
-            activityId ?: return true
-            return app.activityIds.isEmpty() || app.activityIds.any { e -> e.startsWith(activityId) }
-        } else {
-            if (!matchLauncher && appId == launcherAppId) {
-                return false
-            }
-            if (!matchSystemApp && systemAppsFlow.value.contains(appId)) {
-                return false
-            }
-            return matchAnyApp
+        // 订阅页面按前缀匹配；手动开启应用也不能绕过订阅排除的页面。
+        if (activityId != null && app != null && app.excludeActivityIds.any { activityId.startsWith(it) }) {
+            return false
         }
+        if (excludeData.includeAppIds.contains(appId)) return true
+
+        if (app != null) {
+            activityId ?: return true
+            return app.activityIds.isEmpty() || app.activityIds.any { activityId.startsWith(it) }
+        }
+        if (!matchLauncher && appId == launcherAppId) {
+            return false
+        }
+        if (!matchSystemApp && systemAppsFlow.value.contains(appId)) {
+            return false
+        }
+        return matchAnyApp
     }
 
 }
