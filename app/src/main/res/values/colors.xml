@@ -2,6 +2,10 @@
 <resources>
     <color name="better_white">#FCFCFC</color>
     <color name="better_black">#111111</color>
-    <color name="ic_launcher_background_tint">@color/better_white</color>
-    <color name="ic_launcher_foreground_tint">@color/better_black</color>
+    <color name="ic_launcher_background_tint">#0B3438</color>
+    <color name="swipegap_mint">#50E4BC</color>
+    <color name="swipegap_snow">#F7FFFC</color>
+    <color name="swipegap_splash_surface">#F6FBFA</color>
+    <color name="swipegap_splash_accent">#007D67</color>
+    <color name="swipegap_splash_ink">@color/ic_launcher_background_tint</color>
 </resources>

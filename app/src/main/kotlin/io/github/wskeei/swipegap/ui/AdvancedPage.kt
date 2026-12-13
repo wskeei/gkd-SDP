@@ -83,7 +83,7 @@ import io.github.wskeei.swipegap.ui.style.iconTextSize
 import io.github.wskeei.swipegap.ui.style.itemPadding
 import io.github.wskeei.swipegap.ui.style.titleItemPadding
 import io.github.wskeei.swipegap.util.AndroidTarget
-import io.github.wskeei.swipegap.util.ShortUrlSet
+import io.github.wskeei.swipegap.util.ProjectLinks
 import io.github.wskeei.swipegap.util.appInfoMapFlow
 import io.github.wskeei.swipegap.util.launchAsFn
 import io.github.wskeei.swipegap.util.throttle
@@ -211,7 +211,7 @@ fun AdvancedPage() {
                         imageVector = PerfIcon.HelpOutline,
                         onClick = throttle {
                             showCaptureScreenshotDlg = false
-                            mainVm.navigateWebPage(ShortUrlSet.URL15)
+                            mainVm.openUrl(ProjectLinks.SNAPSHOTS)
                         },
                     )
                 }
@@ -349,7 +349,7 @@ fun AdvancedPage() {
                 subtitle = "提升权限优化体验",
                 suffix = "了解更多",
                 suffixUnderline = true,
-                onSuffixClick = { mainVm.navigateWebPage(ShortUrlSet.URL14) },
+                onSuffixClick = { mainVm.openUrl(ProjectLinks.SHIZUKU) },
                 checked = store.enableShizuku,
                 suffixIcon = {
                     if (updateBinderMutex.state.collectAsState().value) {
@@ -570,20 +570,6 @@ fun AdvancedPage() {
                     storeFlow.value = store.copy(
                         showSaveSnapshotToast = it
                     )
-                }
-            )
-
-            SettingItem(
-                title = "Github Cookie",
-                subtitle = "生成快照/日志链接",
-                suffix = "获取教程",
-                suffixUnderline = true,
-                onSuffixClick = {
-                    mainVm.navigateWebPage(ShortUrlSet.URL1)
-                },
-                imageVector = PerfIcon.Edit,
-                onClick = {
-                    mainVm.showEditCookieDlgFlow.value = true
                 }
             )
 

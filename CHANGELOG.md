@@ -28,6 +28,13 @@ All notable SwipeGap changes are documented here. The format follows
 - Resolve human-readable app names for app-blocker interceptions and merge
   historical package-name labels across Home and Analytics breakdowns.
 
+- Use original SwipeGap artwork on launch, on the Android launcher and in the
+  app. Route built-in help to SwipeGap documentation and keep old internal
+  shortcut formats readable without generating new ones.
+- Share and save snapshots and diagnostics as local files instead of uploading
+  them to an upstream short-link service. The HTTP service home page is now a
+  connection guide; its existing API remains available to compatible clients.
+
 ### Fixed
 
 - Preserve selected app rules and their scope links across subscriptions and

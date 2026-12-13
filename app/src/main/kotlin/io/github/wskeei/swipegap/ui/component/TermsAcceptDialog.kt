@@ -20,8 +20,9 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withLink
 import io.github.wskeei.swipegap.MainActivity
+import io.github.wskeei.swipegap.R
 import io.github.wskeei.swipegap.ui.share.LocalMainViewModel
-import io.github.wskeei.swipegap.util.ShortUrlSet
+import io.github.wskeei.swipegap.util.ProjectLinks
 import io.github.wskeei.swipegap.util.throttle
 
 
@@ -42,10 +43,10 @@ fun TermsAcceptDialog() {
                 Text(
                     modifier = modifier,
                     text = buildAnnotatedString {
-                        append("感谢使用 GKD！您需要阅读并同意「")
+                        append("欢迎使用 ${context.getString(R.string.app_name)}！请阅读并同意「")
                         withLink(
                             LinkAnnotation.Url(
-                                ShortUrlSet.URL12,
+                                ProjectLinks.TERMS,
                                 linkStyles
                             )
                         ) {
@@ -54,20 +55,20 @@ fun TermsAcceptDialog() {
                         append("」和「")
                         withLink(
                             LinkAnnotation.Url(
-                                ShortUrlSet.URL11,
+                                ProjectLinks.PRIVACY,
                                 linkStyles
                             )
                         ) {
                             append("隐私政策")
                         }
-                        append("」才能继续使用, 请仔细阅读相关内容")
+                        append("」后再继续。")
                     },
                 )
             },
             "关于无障碍" to @Composable {
                 Text(
                     modifier = modifier,
-                    text = "GKD 请求使用系统「无障碍 API」获取屏幕信息, 以此基于用户自定义订阅规则执行自动化操作",
+                    text = context.getString(R.string.a11y_desc),
                 )
             }
         )
