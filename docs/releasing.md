@@ -36,7 +36,7 @@ release, use a new MAJOR tag and a strictly higher Android version code.
 1. **从上一个正式版算起。** 从 GitHub Releases 找最新的公开稳定版，比较该 tag 与候选提交的全部变更，不只看最后一个 PR。只实现一个修复或合并一个 PR，不代表必须发版。
 2. **按影响最大的一项进位。** 不能覆盖安装、旧配置或更新渠道不再兼容：升主版本，后两位归零。兼容地增加用户可见能力：升次版本，补丁位归零。只有兼容修复、性能、安全或工程维护：升补丁版本。不因改动行数多、依赖升级或改名本身而升主版本，先判断兼容性。有疑问时先验证旧版安装和数据迁移。
 3. **Android 安装序号独立递增。** `gradle/version.properties` 是唯一版本来源。每个新正式版的 `versionCode` 默认取所有历史发布标签（含历史预发布、已打标签但构建失败的版本）中最大值 + 1，且必须大于 `upstreamVersionCode`；若上游值更高，取两者最大值 + 1。不把 `3.1.0` 编码成 `310`，不复用或回退序号。未同步上游时，不改两项上游元数据。
-4. **在发布 PR 中落地，不在打 tag 时临时改。** 一次改 `versionName`、`versionCode`、`CHANGELOG.md` 的版本和日期，将本次发布的条目从 `[Unreleased]` 移入正式版，并保留空的 `[Unreleased]`。合并前验证元数据、PR CI，合并后等 main CI 通过，再在验过的提交上打与 `versionName` 一致的 annotated tag。标签已推送就不移动；只遇到临时构建故障时原样重跑，需要改代码时用新的补丁版本及更大的序号。
+4. **在发布 PR 中落地，不在打 tag 时临时改。** 一次改 `versionName`、`versionCode`、`CHANGELOG.md` 的版本和日期，将本次发布的条目从 `[Unreleased]` 移入正式版，并保留空的 `[Unreleased]`。合并前验证元数据、PR CI，合并后保持 main 不变，直到自动发布流程建立与 `versionName` 一致的 annotated tag。标签已推送就不移动；只遇到临时构建故障时原样重跑，需要改代码时用新的补丁版本及更大的序号。
 
 以当前版本线为例：
 
@@ -54,15 +54,15 @@ release, use a new MAJOR tag and a strictly higher Android version code.
         ↓
 PR CI + dependency review + CodeQL
         ↓
-合并 main，等待 main CI
+合并 main，等待同一提交的 main CI + CodeQL
         ↓
-在已验证的 main 提交创建 annotated `vX.Y.Z` tag
+Actions 在已验证的 main 提交创建 annotated `vX.Y.Z` tag
         ↓
 Release workflow：测试、Lint、签名、验签、checksum、attestation
         ↓
 Draft Release：上传 APK/swipegap-update.json/SHA256SUMS
         ↓
-人工检查后发布不可变 Release
+回下载核对资产、SHA-256 和构建证明后自动发布
 ```
 
 正式发布不强推 tag、不覆盖已发布资产、不把 main 的每次提交写成 Release。Tag 必须与 `versionName` 完全匹配，稳定 SemVer 和 `versionCode` 都必须相对历史版本单调递增；若已发布版本有问题，创建下一个稳定 PATCH 版本，并在旧版本说明中标注已知问题。发布工作流发现同名 Release 已存在时会停止，不覆盖历史资产。
@@ -73,7 +73,15 @@ Release signing secrets 只放在 GitHub `release` Environment：`GKD_STORE_FILE
 
 维护者还要在 `release` Environment/repository variable 中设置 `RELEASE_CERT_SHA256`，并从可信本机记录证书指纹。工作流把 keystore 解码到 `$RUNNER_TEMP`，通过 `ORG_GRADLE_PROJECT_*` 仅向当前 Gradle 进程提供配置，完成后无论成功失败都会清理临时文件。证书指纹必须与 `RELEASE_CERT_SHA256` 对照；指纹变化必须停止发布并调查。维护者应在本地加密保存至少两份离线 keystore 副本，记录 alias、创建日期和指纹，不记录密码到仓库。
 
-手动触发 `Release` workflow 时必须选择受保护的 `main` ref，默认 `publish=false`：它仍会签名、验签并上传 7 天 Artifact，但不会创建 Release。真实 tag 或明确 `publish=true` 的手动运行只会创建并上传稳定 Draft Release；维护者检查三项资产、notes、checksum 和 attestation 后，再在 GitHub UI 或 `gh release edit <tag> --draft=false --prerelease=false --latest` 手动发布。只有已有的、与 `versionName` 匹配的稳定 tag 才允许手动发布；正常发布应将 annotated `vX.Y.Z` tag 推送到 `main` 的已合并提交。来自 feature branch 的手动运行会被 job 条件跳过，避免把签名 Environment 暴露给未合并代码。
+手动触发 `Release` workflow 时必须选择受保护的 `main` ref，默认 `publish=false`：它仍会签名、验签并上传 7 天 Artifact，但不会创建 Release。真实 tag 或明确 `publish=true` 的手动运行只会创建并上传稳定 Draft Release；维护者检查三项资产、notes、checksum 和 attestation 后，再在 GitHub UI 或 `gh release edit <tag> --draft=false --prerelease=false --latest` 手动发布。只有已有的、与 `versionName` 匹配的稳定 tag 才允许手动发布；常规发布见下方自动流程；来自 feature branch 的运行不会接触签名 Environment。手动发布用于明确的应急/恢复场景。
+
+## 自动发布规则
+
+借鉴 [Release Please 的发布 PR 模式](https://github.com/googleapis/release-please/blob/main/docs/design.md)和 [Homebrew 的发布前门槛](https://github.com/Homebrew/brew/blob/main/docs/Releases.md)：发布意图由版本变更明确表达，CI 负责执行，不因每次合并或提交标题自动发布。普通 PR 只进 main；需要正式发版时，按上文填写版本号、递增 Android 安装序号、整理本次更新日志，单独提交发布 PR。Nightly 和普通测试构建不是正式版。
+
+自动流程只监听本仓库 main 的 CI 和 CodeQL 成功事件，且两套检查必须对同一提交全绿。只有这个提交相对第一父提交变更了稳定的 `versionName`，且仍为 main 顶端，才创建首次出现的 annotated tag。不要在发版 PR 合并以后、自动标签产生以前合并下一批 PR。GitHub Actions 用 `GITHUB_TOKEN` 建标签，因此显式触发签名工作流，不依赖 tag push 触发。签名、证书指纹和包信息校验不变；上传草稿后回下载、比对三项资产、验证校验和及 APK 证明，才发布并标记为 Latest。签名期间可以合并普通变更，但新版本切版会阻止旧候选自动公开。
+
+已有 tag 不重打、不移动；如果打 tag 后派发失败，可从对应 tag 手动派发 `Release`，填写 `tag=vX.Y.Z`、`publish=true`、`automatic=true`，仅可针对已通过 main CI 的同一提交。如果签名构建留下草稿，先排查失败，核对它确实未公开，再按下文处理，不能盲目覆盖。若尚未打 tag 就有更新提交抢先进入 main，等待 main 重新全绿后，由维护者按手动发版流程处理；不允许自动给失去验证的提交补标签。
 
 ## Release notes
 

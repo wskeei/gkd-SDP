@@ -1,0 +1,88 @@
+name: Automatic Release
+
+on:
+  workflow_run:
+    workflows: [CI, "CodeQL Java/Kotlin"]
+    branches: [main]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: automatic-release-main
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: >-
+      ${{ github.repository == 'wskeei/SwipeGap' &&
+          github.event.workflow_run.event == 'push' &&
+          github.event.workflow_run.head_branch == 'main' &&
+          github.event.workflow_run.head_repository.full_name == github.repository &&
+          github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+      sha: ${{ steps.plan.outputs.sha }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require a version bump and successful push checks
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          tag="$(bash scripts/plan-auto-release.sh "$CANDIDATE")"
+          [[ -n "$tag" ]] || exit 0
+          # The second completion event sees the first workflow's final result.
+          for workflow in ci.yml codeql-java-kotlin.yml; do
+            state="$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs" \
+              -f branch=main -f event=push -f head_sha="$CANDIDATE" -F per_page=1 \
+              --jq '.workflow_runs[0] | [.status, .conclusion] | join(":")')"
+            if [[ "$state" != "completed:success" ]]; then
+              echo "$workflow has not passed for $CANDIDATE ($state)."
+              exit 0
+            fi
+          done
+          printf 'tag=%s\nsha=%s\n' "$tag" "$CANDIDATE" >> "$GITHUB_OUTPUT"
+
+  tag-and-dispatch:
+    needs: plan
+    if: ${{ needs.plan.outputs.tag != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Create a new annotated tag and dispatch the signed release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          CANDIDATE: ${{ needs.plan.outputs.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          [[ "$CANDIDATE" =~ ^[0-9a-f]{40}$ ]]
+          current="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          if [[ "$current" != "$CANDIDATE" ]]; then
+            echo 'main advanced after verification; refusing to tag a stale candidate.'
+            exit 1
+          fi
+          object="$(gh api --method POST "repos/$GITHUB_REPOSITORY/git/tags" \
+            -f tag="$TAG" -f message="SwipeGap $TAG" -f object="$CANDIDATE" -f type=commit --jq .sha)"
+          # POST (not PATCH) fails if the name already exists; never move a tag.
+          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$object"
+          # GITHUB_TOKEN tag writes do not trigger push workflows. Dispatch explicitly.
+          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG" \
+            -f tag="$TAG" -f publish=true -f automatic=true
