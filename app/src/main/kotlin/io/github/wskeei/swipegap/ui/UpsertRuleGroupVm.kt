@@ -6,6 +6,9 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import io.github.wskeei.swipegap.data.RawSubscription
+import io.github.wskeei.swipegap.data.RuleGroupKeys
+import io.github.wskeei.swipegap.data.fillRuleGroupKeys
+import io.github.wskeei.swipegap.data.prepareAppGroupsForAppend
 import io.github.wskeei.swipegap.ui.style.clearJson5TransformationCache
 import io.github.wskeei.swipegap.util.LogUtils
 import io.github.wskeei.swipegap.util.subsMapFlow
@@ -58,30 +61,16 @@ class UpsertRuleGroupVm(val route: UpsertRuleGroupRoute) : ViewModel() {
             toast("规则无变动")
             return
         }
-        var jsonObject = runCatching { Json5.parseToJson5Element(text) }.run {
+        val parsed = runCatching { Json5.parseToJson5Element(text) }.run {
             if (isFailure) {
                 error("非法格式\n${exceptionOrNull()?.message}")
             }
             getOrThrow()
         }
-        if (jsonObject !is JsonObject) {
+        if (parsed !is JsonObject) {
             error("规则应为对象格式")
         }
-        // 自动填充 key
-        if (jsonObject["name"] != null && jsonObject["key"] == null) {
-            jsonObject = JsonObject(jsonObject + mapOf("key" to JsonPrimitive(groupKey ?: 0)))
-        }
-        if (jsonObject["id"] is JsonPrimitive && jsonObject["groups"] is JsonArray) {
-            val groups = jsonObject["groups"] as JsonArray
-            val newGroups = groups.map {
-                if (it is JsonObject && it["name"] != null && it["key"] == null) {
-                    JsonObject(it + mapOf("key" to JsonPrimitive(groupKey ?: 0)))
-                } else {
-                    it
-                }
-            }
-            jsonObject = JsonObject(mapOf("groups" to JsonArray(newGroups)) + jsonObject)
-        }
+        val jsonObject = parsed.fillRuleGroupKeys(groupKey ?: 0)
 
         if (jsonObject == initialGroup?.cacheJsonObject) {
             toast("规则无变动")
@@ -146,7 +135,7 @@ class UpsertRuleGroupVm(val route: UpsertRuleGroupRoute) : ViewModel() {
             updateSubscription(newSubs)
         } else {
             if (isAddAnyApp) {
-                var newApp = try {
+                val parsedApp = try {
                     RawSubscription.parseApp(jsonObject).apply {
                         if (groups.isEmpty()) {
                             error("至少输入一个规则")
@@ -156,23 +145,10 @@ class UpsertRuleGroupVm(val route: UpsertRuleGroupRoute) : ViewModel() {
                     LogUtils.d(e)
                     error("非法规则\n${e.message}")
                 }
-                val oldApp = subs.apps.find { it.id == newApp.id }
-                if (oldApp != null) {
-                    newApp.groups.forEach { g ->
-                        checkGroupKeyName(oldApp.groups, g)
-                    }
-                    // 自动修正 key 与原来不重复
-                    val usedKeys = oldApp.groups.map { it.key }.toHashSet()
-                    newApp = newApp.copy(groups = newApp.groups.map { g ->
-                        if (g.key in usedKeys) {
-                            g.copy(key = usedKeys.max() + 1).also {
-                                usedKeys.add(it.key)
-                            }
-                        } else {
-                            g
-                        }
-                    })
-                }
+                val existing = subs.getAppGroups(parsedApp.id)
+                val newApp = parsedApp.copy(
+                    groups = prepareAppGroupsForAppend(existing, parsedApp.groups),
+                )
                 val newSubs = subs.copy(apps = subs.apps.toMutableList().apply {
                     val i = indexOfFirst { a -> a.id == newApp.id }
                     if (i >= 0) {
@@ -188,7 +164,7 @@ class UpsertRuleGroupVm(val route: UpsertRuleGroupRoute) : ViewModel() {
                 updateSubscription(newSubs)
             } else if (appId != null) {
                 // add specified app group
-                var newGroups = try {
+                val incoming = try {
                     if (jsonObject["groups"] is JsonArray) {
                         val id = jsonObject["id"] ?: error("缺少id")
                         if (!(id is JsonPrimitive && id.isString && id.content == appId)) {
@@ -207,21 +183,8 @@ class UpsertRuleGroupVm(val route: UpsertRuleGroupRoute) : ViewModel() {
                     error("非法规则\n${e.message}")
                 }
                 val oldApp = subs.getApp(appId)
-                newGroups.forEach { g ->
-                    checkGroupKeyName(oldApp.groups, g)
-                    g.errorDesc?.let { error(it) }
-                }
-                // 自动修正 key 与原来不重复
-                val usedKeys = oldApp.groups.map { it.key }.toHashSet()
-                newGroups = newGroups.map { g ->
-                    if (g.key in usedKeys) {
-                        g.copy(key = usedKeys.max() + 1).also {
-                            usedKeys.add(it.key)
-                        }
-                    } else {
-                        g
-                    }
-                }
+                val newGroups = prepareAppGroupsForAppend(oldApp.groups, incoming)
+                newGroups.forEach { it.errorDesc?.let(::error) }
                 val newSubs = subs.copy(apps = subs.apps.toMutableList().apply {
                     val newApp = oldApp.copy(groups = oldApp.groups + newGroups)
                     val i = indexOfFirst { a -> a.id == newApp.id }
@@ -245,7 +208,7 @@ class UpsertRuleGroupVm(val route: UpsertRuleGroupRoute) : ViewModel() {
                 }
                 checkGroupKeyName(subs.globalGroups, newGroup)
                 if (subs.globalGroups.any { it.key == newGroup.key }) {
-                    newGroup = newGroup.copy(key = subs.globalGroups.maxOf { it.key } + 1)
+                    newGroup = newGroup.copy(key = RuleGroupKeys(subs.globalGroups).assign(newGroup.key))
                 }
                 updateSubscription(
                     subs.copy(

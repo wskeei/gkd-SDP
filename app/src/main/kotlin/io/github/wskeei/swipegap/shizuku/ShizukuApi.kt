@@ -4,6 +4,7 @@ package io.github.wskeei.swipegap.shizuku
 import android.app.ActivityManager
 import android.content.ComponentName
 import android.content.pm.PackageManager
+import android.os.DeadObjectException
 import androidx.annotation.WorkerThread
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -84,10 +85,14 @@ class ShizukuContext(
     val ok get() = this !== defaultShizukuContext
     fun destroy() {
         serviceWrapper?.destroy()
-        if (activityTaskManager != null) {
-            activityTaskManager.unregisterDefault()
-        } else {
-            activityManager?.unregisterDefault()
+        try {
+            if (activityTaskManager != null) {
+                activityTaskManager.unregisterDefault()
+            } else {
+                activityManager?.unregisterDefault()
+            }
+        } catch (_: DeadObjectException) {
+            // A dead Binder has no listener to remove. Let the caller clear the local context.
         }
     }
 
