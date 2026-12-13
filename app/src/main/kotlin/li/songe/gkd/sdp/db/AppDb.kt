@@ -136,7 +136,6 @@ abstract class AppDb : RoomDatabase() {
     abstract fun appGroupDao(): AppGroup.AppGroupDao
     abstract fun blockTimeRuleDao(): BlockTimeRule.BlockTimeRuleDao
     abstract fun appBlockerLockDao(): AppBlockerLock.AppBlockerLockDao
-    abstract fun wechatContactDao(): WechatContact.WechatContactDao
     abstract fun appInstallLogDao(): AppInstallLog.AppInstallLogDao
     abstract fun monitoredAppDao(): MonitoredApp.MonitoredAppDao
     abstract fun urlRuleGroupDao(): UrlRuleGroup.UrlRuleGroupDao
@@ -241,7 +240,6 @@ object DbSet {
     val appGroupDao get() = db.appGroupDao()
     val blockTimeRuleDao get() = db.blockTimeRuleDao()
     val appBlockerLockDao get() = db.appBlockerLockDao()
-    val wechatContactDao get() = db.wechatContactDao()
     val appInstallLogDao get() = db.appInstallLogDao()
     val monitoredAppDao get() = db.monitoredAppDao()
     val urlRuleGroupDao get() = db.urlRuleGroupDao()
