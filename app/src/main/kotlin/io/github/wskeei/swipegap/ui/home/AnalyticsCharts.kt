@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -41,9 +42,14 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -68,10 +74,10 @@ internal data class AnalyticsPalette(
 )
 
 @Composable
-internal fun rememberAnalyticsPalette(): AnalyticsPalette {
+internal fun rememberAnalyticsPalette(rhythm: Boolean = false): AnalyticsPalette {
     val isDark = LocalDarkTheme.current
     val cs = MaterialTheme.colorScheme
-    return remember(isDark, cs) {
+    return remember(isDark, cs, rhythm) {
         val blue = if (isDark) Color(0xFF60A5FA) else Color(0xFF2563EB)
         val indigo = if (isDark) Color(0xFFA78BFA) else Color(0xFF7C3AED)
         val green = if (isDark) Color(0xFF34D399) else Color(0xFF059669)
@@ -79,19 +85,21 @@ internal fun rememberAnalyticsPalette(): AnalyticsPalette {
         val amber = if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
         val neutral = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B)
 
+        val mint = if (isDark) Color(0xFF67E8CD) else Color(0xFF00675E)
+        val copper = if (isDark) Color(0xFFFFBE82) else Color(0xFF974615)
         AnalyticsPalette(
-            intercept = indigo,
-            request = blue,
-            resist = green,
-            ratio = blue,
+            intercept = if (rhythm) mint else indigo,
+            request = if (rhythm) copper else blue,
+            resist = if (rhythm) mint else green,
+            ratio = if (rhythm) copper else blue,
             warning = amber,
             gridLine = cs.outlineVariant.copy(alpha = if (isDark) 0.45f else 0.55f),
             sliceColors = mapOf(
-                HomeDashboardPolicy.SliceAccent.Primary to blue,
+                HomeDashboardPolicy.SliceAccent.Primary to if (rhythm) mint else blue,
                 HomeDashboardPolicy.SliceAccent.Violet to indigo,
-                HomeDashboardPolicy.SliceAccent.Secondary to green,
+                HomeDashboardPolicy.SliceAccent.Secondary to if (rhythm) blue else green,
                 HomeDashboardPolicy.SliceAccent.Tertiary to coral,
-                HomeDashboardPolicy.SliceAccent.Amber to amber,
+                HomeDashboardPolicy.SliceAccent.Amber to if (rhythm) copper else amber,
                 HomeDashboardPolicy.SliceAccent.Neutral to neutral,
             ),
         )
@@ -135,16 +143,11 @@ internal fun RhythmGroupedBarChart(
                 ChartLegendDot(color = palette.intercept, label = "拦截")
                 ChartLegendDot(color = palette.request, label = "申请")
             }
-            val selectedCol = columns.getOrNull(selectedIndex)
-            if (selectedCol != null && hasAnyData) {
-                Text(
-                    text = "${selectedCol.label}  拦 ${selectedCol.interceptCount} · 申 ${selectedCol.requestCount}",
-                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                )
-            }
+            Text(
+                text = "单位：次",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
         if (!hasAnyData) {
@@ -155,7 +158,20 @@ internal fun RhythmGroupedBarChart(
             return@Column
         }
 
-        val highlightTrack = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+        if (LocalDensity.current.fontScale > 1.3f) {
+            // Long axis labels cannot fit into seven slots at 200% type.
+            columns.forEach { column ->
+                Column(modifier = Modifier.semantics(mergeDescendants = true) {}) {
+                    Text(text = column.fullLabel, style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        text = "拦截 ${column.interceptCount} 次 · 申请 ${column.requestCount} 次",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+            return@Column
+        }
+        val highlightTrack = palette.intercept.copy(alpha = 0.09f)
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -164,8 +180,8 @@ internal fun RhythmGroupedBarChart(
             // Left Y-axis numeric ticks
             Column(
                 modifier = Modifier
-                    .width(28.dp)
-                    .height(168.dp)
+                    .width(if (yTickTop > 999) 44.dp else 28.dp)
+                    .height(148.dp)
                     .padding(vertical = 4.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.End,
@@ -195,7 +211,7 @@ internal fun RhythmGroupedBarChart(
                 Canvas(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(168.dp)
+                        .height(148.dp)
                         .semantics { contentDescription = semanticSummary }
                         .pointerInput(columns) {
                             detectTapGestures { offset ->
@@ -249,7 +265,7 @@ internal fun RhythmGroupedBarChart(
                     if (columns.isEmpty()) return@Canvas
 
                     val slotW = size.width / columns.size
-                    val barW = (slotW * 0.28f).coerceIn(7.dp.toPx(), 16.dp.toPx())
+                    val barW = (slotW * 0.28f).coerceAtMost(16.dp.toPx())
                     val gap = (barW * 0.25f).coerceAtLeast(2.dp.toPx())
                     val corner = CornerRadius(4.dp.toPx(), 4.dp.toPx())
 
@@ -301,7 +317,7 @@ internal fun RhythmGroupedBarChart(
                                     contentDescription = textRows.getOrElse(idx) { col.fullLabel }
                                 }
                                 .clickable { selectedIndex = idx }
-                                .padding(vertical = 3.dp),
+                                .heightIn(min = 42.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
@@ -309,7 +325,7 @@ internal fun RhythmGroupedBarChart(
                                 style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                                 color = if (isSelected) {
-                                    MaterialTheme.colorScheme.primary
+                                    palette.intercept
                                 } else {
                                     MaterialTheme.colorScheme.onSurfaceVariant
                                 },
@@ -374,33 +390,31 @@ internal fun RhythmLineTrendChart(
         mutableIntStateOf(presentation.points.lastIndex)
     }
     var detailsExpanded by remember(presentation) { mutableStateOf(false) }
+    val largeText = LocalDensity.current.fontScale > 1.3f
 
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            TrendSummaryCell(
-                label = "本期平均",
-                value = presentation.currentAverageText,
-                accent = accentColor,
-                modifier = Modifier.weight(1f),
-            )
-            TrendSummaryCell(
-                label = "上一周期",
-                value = presentation.previousAverageText,
-                accent = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f),
-            )
-            TrendSummaryCell(
-                label = "周期变化",
-                value = presentation.deltaText,
-                accent = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.weight(1f),
-            )
+        val summary = listOf(
+            Triple("本期平均", presentation.currentAverageText, accentColor),
+            Triple("上一周期", presentation.previousAverageText, MaterialTheme.colorScheme.onSurface),
+            Triple("周期变化", presentation.deltaText, MaterialTheme.colorScheme.primary),
+        )
+        if (largeText) {
+            for ((label, value, accent) in summary) {
+                Text(
+                    text = "$label · $value",
+                    color = accent,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        } else {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for ((label, value, accent) in summary) {
+                    TrendSummaryCell(label, value, accent, Modifier.weight(1f))
+                }
+            }
         }
 
         Text(
@@ -420,24 +434,13 @@ internal fun RhythmLineTrendChart(
         val minValue = presentation.points.minOf { it.value }
         val maxValue = presentation.points.maxOf { it.value }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "最高 ${DigitalSelfDisciplineReviewPresentation.formatTrendValue(maxValue, presentation.metric)}",
-                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
-            Text(
-                text = "最低 ${DigitalSelfDisciplineReviewPresentation.formatTrendValue(minValue, presentation.metric)}",
-                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
-        }
+        val high = DigitalSelfDisciplineReviewPresentation.formatTrendValue(maxValue, presentation.metric)
+        val low = DigitalSelfDisciplineReviewPresentation.formatTrendValue(minValue, presentation.metric)
+        Text(
+            text = "最低 $low · 最高 $high",
+            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
 
         val selectedPt = presentation.points.getOrNull(selectedPointIndex)
         if (selectedPt != null) {
@@ -466,7 +469,20 @@ internal fun RhythmLineTrendChart(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(156.dp)
-                .semantics { contentDescription = presentation.semanticSummary }
+                .semantics {
+                    contentDescription = presentation.semanticSummary
+                    stateDescription = presentation.textRows.getOrNull(selectedPointIndex).orEmpty()
+                    if (presentation.points.size > 1) {
+                        val last = presentation.points.lastIndex
+                        progressBarRangeInfo = ProgressBarRangeInfo(
+                            selectedPointIndex.toFloat(), 0f..last.toFloat(), last - 1,
+                        )
+                        setProgress { value ->
+                            selectedPointIndex = value.roundToInt().coerceIn(0, last)
+                            true
+                        }
+                    }
+                }
                 .pointerInput(presentation.points) {
                     detectTapGestures { offset ->
                         if (presentation.points.size > 1) {
@@ -570,7 +586,7 @@ internal fun RhythmLineTrendChart(
         }
 
         val labels = DigitalSelfDisciplineReviewPresentation
-            .xAxisLabels(presentation.points, maxLabels = 4)
+            .xAxisLabels(presentation.points, maxLabels = if (largeText) 2 else 4)
             .map(::compactTrendAxisLabel)
         Row(
             modifier = Modifier
@@ -630,105 +646,103 @@ internal fun BreakdownDonutSection(
     var selectedKey by remember(slices) { mutableStateOf(slices.firstOrNull()?.key) }
     val selectedSlice = slices.firstOrNull { it.key == selectedKey } ?: slices.firstOrNull()
     val totalCount = slices.sumOf { it.count }
+    val largeText = LocalDensity.current.fontScale > 1.3f
 
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        if (slices.isEmpty()) {
+        if (selectedSlice == null) {
             EmptyChartBox(text = emptyText, semantic = semanticSummary)
             return@Column
         }
 
-        // Top summary: Clean 2D flat donut on left + Selected highlight stats on right
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            Box(
+        // Use the same values as a text summary when the ring would crowd them.
+        if (largeText) {
+            Text(
+                text = "共 $totalCount 次 · ${selectedSlice.label} ${selectedSlice.shareText}",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        } else {
+            Row(
                 modifier = Modifier
-                    .size(124.dp)
-                    .semantics { contentDescription = semanticSummary },
-                contentAlignment = Alignment.Center,
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(18.dp),
             ) {
-                Canvas(modifier = Modifier.matchParentSize()) {
-                    val strokeW = 14.dp.toPx()
-                    val diameter = min(size.width, size.height) - strokeW
-                    val topLeft = Offset((size.width - diameter) / 2f, (size.height - diameter) / 2f)
-                    val arcSize = Size(diameter, diameter)
-                    var startAngle = -90f
+                Box(
+                    modifier = Modifier
+                        .size(124.dp)
+                        .semantics { contentDescription = semanticSummary },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Canvas(modifier = Modifier.matchParentSize()) {
+                        val strokeW = 14.dp.toPx()
+                        val diameter = min(size.width, size.height) - strokeW
+                        val topLeft = Offset((size.width - diameter) / 2f, (size.height - diameter) / 2f)
+                        val arcSize = Size(diameter, diameter)
+                        var startAngle = -90f
 
-                    slices.forEach { slice ->
-                        val sweep = slice.share.coerceIn(0f, 1f) * 360f
-                        val isSelected = slice.key == selectedSlice?.key
-                        val color = palette.sliceColors[slice.accent] ?: palette.request
-                        drawArc(
-                            color = if (isSelected) color else color.copy(alpha = 0.72f),
-                            startAngle = startAngle,
-                            sweepAngle = sweep,
-                            useCenter = false,
-                            topLeft = topLeft,
-                            size = arcSize,
-                            style = Stroke(
-                                width = if (isSelected) strokeW + 2.dp.toPx() else strokeW,
-                                cap = StrokeCap.Butt,
-                            ),
+                        slices.forEach { slice ->
+                            val sweep = slice.share.coerceIn(0f, 1f) * 360f
+                            val isSelected = slice.key == selectedSlice.key
+                            val color = palette.sliceColors[slice.accent] ?: palette.request
+                            drawArc(
+                                color = if (isSelected) color else color.copy(alpha = 0.72f),
+                                startAngle = startAngle,
+                                sweepAngle = sweep,
+                                useCenter = false,
+                                topLeft = topLeft,
+                                size = arcSize,
+                                style = Stroke(
+                                    width = if (isSelected) strokeW + 2.dp.toPx() else strokeW,
+                                    cap = StrokeCap.Butt,
+                                ),
+                            )
+                            startAngle += sweep
+                        }
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "$totalCount",
+                            style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                            fontWeight = FontWeight.Bold,
                         )
-                        startAngle += sweep
+                        Text(
+                            text = "总次数",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
                     Text(
-                        text = "$totalCount",
-                        style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = "总次数",
+                        text = "当前聚焦",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                }
-            }
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = "当前聚焦",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = selectedSlice?.label ?: "—",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (selectedSlice != null) {
-                    val sliceColor = palette.sliceColors[selectedSlice.accent] ?: palette.request
-                    Row(
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Text(
-                            text = selectedSlice.shareText,
-                            style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
-                            fontWeight = FontWeight.Bold,
-                            color = sliceColor,
-                        )
-                        Text(
-                            text = "${selectedSlice.count} 次",
-                            style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(bottom = 3.dp),
-                        )
-                    }
+                    Text(
+                        text = selectedSlice.label,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = selectedSlice.shareText,
+                        style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = "${selectedSlice.count} 次",
+                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }
@@ -736,7 +750,7 @@ internal fun BreakdownDonutSection(
         // Ranked horizontal bars
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             slices.forEach { slice ->
-                val isSelected = slice.key == selectedSlice?.key
+                val isSelected = slice.key == selectedSlice.key
                 val sliceColor = palette.sliceColors[slice.accent] ?: palette.request
                 Surface(
                     shape = RoundedCornerShape(12.dp),
@@ -778,7 +792,11 @@ internal fun BreakdownDonutSection(
                             Text(
                                 text = "${slice.count} 次 · ${slice.shareText}",
                                 style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                                color = if (isSelected) sliceColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = if (isSelected) {
+                                    MaterialTheme.colorScheme.onSurface
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
                                 maxLines = 1,
                                 softWrap = false,
                             )
@@ -813,7 +831,7 @@ private fun EmptyChartBox(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(112.dp)
+            .heightIn(min = 112.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .semantics { contentDescription = semantic }
@@ -869,7 +887,6 @@ private fun TrendSummaryCell(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
             )
             Text(
                 text = value,

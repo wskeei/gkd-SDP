@@ -1,6 +1,7 @@
 package io.github.wskeei.swipegap.ui.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27,8 +28,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,8 +40,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -125,12 +128,18 @@ internal fun AnalyticsDashboard(
     onBreakdown: (BreakdownTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val palette = rememberAnalyticsPalette()
+    val palette = rememberAnalyticsPalette(rhythm = true)
+    var heroMetric by rememberSaveable { mutableStateOf<ReviewMetric?>(null) }
+    fun selectMetric(metric: ReviewMetric) {
+        heroMetric = metric
+        onTrend(metric)
+    }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         AnalyticsPicker(Range.entries, range, { it.label }, onRange)
         // The filter and database result arrive on separate flows. Never relabel stale data.
         val current = snapshot.takeIf { it.range == range }
-        RhythmHero(range, current)
+        RhythmHero(range, current, heroMetric, ::selectMetric)
+        if (current?.isEmpty == true) AnalyticsExampleEntry()
         if (current != null && !current.isEmpty) {
             val m = current.heroMetrics
             if (m.requestCount > 0 || m.interceptCount > 0) {
@@ -163,7 +172,7 @@ internal fun AnalyticsDashboard(
                             ReviewMetric.USAGE_GAP -> "未使用间隔"
                             ReviewMetric.INTERCEPT_INTERVAL -> "拦截间隔"
                         }
-                    }, onTrend)
+                    }, ::selectMetric)
                     RhythmLineTrendChart(
                         presentation = current.trendFor(trend),
                         accentColor = when (trend) {
@@ -220,7 +229,7 @@ internal fun AnalyticsDashboard(
             }
         }
         Text(
-            text = "统计仅在本机生成。未记录的间隔不计作 0，也不用于评分。",
+            text = "统计仅在本机生成。缺失的间隔不计作 0。",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 4.dp),
@@ -230,10 +239,20 @@ internal fun AnalyticsDashboard(
 }
 
 @Composable
-private fun RhythmHero(range: Range, snapshot: HomeDashboardSnapshot?) {
-    val focus = remember(snapshot, range) {
-        snapshot?.focus() ?: AnalyticsFocus("${range.label} · 节律观察", "读取中", "正在更新本机记录")
+private fun RhythmHero(
+    range: Range,
+    snapshot: HomeDashboardSnapshot?,
+    metric: ReviewMetric?,
+    onMetric: (ReviewMetric) -> Unit,
+) {
+    val options = remember(snapshot, range) {
+        snapshot?.focusOptions() ?: listOf(
+            AnalyticsFocus("${range.label} · 节律观察", "读取中", "正在更新本机记录"),
+        )
     }
+    val selected = options.indexOfFirst { it.metric == metric }.coerceAtLeast(0)
+    val focus = options[selected]
+    val next = if (options.size > 1) options[(selected + 1) % options.size] else null
     val dark = LocalDarkTheme.current
     val muted = Color(0xFFC3DDD9)
     val mint = Color(0xFF89F6D3)
@@ -248,51 +267,82 @@ private fun RhythmHero(range: Range, snapshot: HomeDashboardSnapshot?) {
             .background(gradient),
     ) {
         val largeText = LocalDensity.current.fontScale > 1.3f || maxWidth < 290.dp
-        val orbitSize = if (largeText) 0.dp else (maxWidth * 0.4f).coerceAtMost(166.dp)
-        if (!largeText) {
-            AnalyticsOrbit(
-                range = range,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 8.dp, end = 8.dp)
-                    .size(orbitSize),
+        val orbitSize = if (largeText) 0.dp else (maxWidth * 0.40f).coerceAtMost(166.dp)
+        val rotate = if (next?.metric != null) {
+            Modifier.clickable(
+                role = Role.Button,
+                onClickLabel = "改看${next.label}",
+                onClick = { onMetric(next.metric) },
             )
+        } else {
+            Modifier.semantics(mergeDescendants = true) {}
         }
-        Column(modifier = Modifier.padding(horizontal = 20.dp)) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(end = (orbitSize - 12.dp).coerceAtLeast(0.dp))
-                    .heightIn(min = (orbitSize + 16.dp).coerceAtLeast(144.dp))
-                    .padding(vertical = 18.dp)
-                    .semantics(mergeDescendants = true) {},
-                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
-            ) {
-                Text(focus.label, style = MaterialTheme.typography.labelLarge, color = muted)
-                Text(
-                    text = buildAnnotatedString {
-                        for (c in focus.value) {
-                            if (c.isDigit() || !focus.value.any(Char::isDigit)) append(c)
-                            else withStyle(SpanStyle(fontSize = 16.sp)) { append(c) }
+        Column {
+            Box(modifier = Modifier.fillMaxWidth().then(rotate)) {
+                if (!largeText) {
+                    AnalyticsOrbit(
+                        range = range,
+                        metric = focus.metric,
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .padding(end = 8.dp)
+                            .size(orbitSize),
+                    )
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 20.dp, end = orbitSize + 12.dp)
+                        .heightIn(min = (orbitSize + 16.dp).coerceAtLeast(144.dp))
+                        .padding(vertical = 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+                ) {
+                    Text(focus.label, style = MaterialTheme.typography.labelLarge, color = muted)
+                    Text(
+                        text = buildAnnotatedString {
+                            val numeric = focus.value.any(Char::isDigit)
+                            for (c in focus.value) {
+                                if (!numeric || c.isDigit() || c == '.') append(c)
+                                else withStyle(SpanStyle(fontSize = 16.sp)) { append(c) }
+                            }
+                        },
+                        color = Color.White,
+                        style = MaterialTheme.typography.headlineLarge.copy(fontFeatureSettings = "tnum"),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(focus.context, style = MaterialTheme.typography.bodyMedium, color = mint)
+                    if (next != null) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            options.indices.forEach { i ->
+                                Spacer(
+                                    modifier = Modifier
+                                        .size(width = if (i == selected) 16.dp else 5.dp, height = 5.dp)
+                                        .background(if (i == selected) mint else Color(0xFF62928D), CircleShape),
+                                )
+                            }
+                            Text("点按切换", style = MaterialTheme.typography.labelSmall, color = muted)
                         }
-                    },
-                    color = Color.White,
-                    style = MaterialTheme.typography.headlineLarge.copy(fontFeatureSettings = "tnum"),
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(focus.context, style = MaterialTheme.typography.bodyMedium, color = mint)
+                    }
+                }
             }
             if (snapshot != null && !snapshot.isEmpty) {
                 val m = snapshot.heroMetrics
-                HorizontalDivider(color = Color(0x3349ECCA))
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                    color = Color(0x3349ECCA),
+                )
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.Bottom,
                 ) {
                     listOf(
                         "拦截" to m.interceptCount,
-                        "使用申请" to m.requestCount,
-                        "放弃打开" to m.resistedCount,
+                        "申请" to m.requestCount,
+                        "放弃" to m.resistedCount,
                     ).forEach { (label, count) ->
                         Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
                             Text(label, style = MaterialTheme.typography.labelMedium, color = muted)
@@ -309,7 +359,7 @@ private fun RhythmHero(range: Range, snapshot: HomeDashboardSnapshot?) {
                         text = summary,
                         style = MaterialTheme.typography.bodySmall,
                         color = mint,
-                        modifier = Modifier.padding(bottom = 16.dp),
+                        modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
                     )
                 }
             }
@@ -326,12 +376,14 @@ private fun <T> AnalyticsPicker(
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(16.dp)
+    val compact = LocalDensity.current.fontScale > 1.3f
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .selectableGroup()
             .background(colors.surfaceContainerHighest, shape)
             .padding(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         choices.forEach { choice ->
             val active = selected == choice
@@ -346,7 +398,7 @@ private fun <T> AnalyticsPicker(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = label(choice),
+                    text = if (compact) label(choice).replace(" ", "") else label(choice),
                     color = if (active) colors.onSurface else colors.onSurfaceVariant,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,

@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import io.github.wskeei.swipegap.util.DigitalSelfDisciplineReviewPolicy.Range
+import io.github.wskeei.swipegap.util.DigitalSelfDisciplineReviewPolicy.ReviewMetric
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -26,21 +27,26 @@ import kotlin.math.sin
  * Compose's duration scale also gives a static end frame with system animations disabled.
  */
 @Composable
-internal fun AnalyticsOrbit(range: Range, modifier: Modifier = Modifier) {
+internal fun AnalyticsOrbit(range: Range, metric: ReviewMetric?, modifier: Modifier = Modifier) {
     val rotation = remember { Animatable(-32f) }
-    LaunchedEffect(range) {
+    LaunchedEffect(range, metric) {
         val target = when (range) {
             Range.Today -> -6f
             Range.SevenDays -> 14f
             Range.ThirtyDays -> 36f
         }
-        rotation.animateTo(target, tween(durationMillis = 520))
+        val phase = when (metric) {
+            ReviewMetric.INTERCEPT_INTERVAL -> 48f
+            ReviewMetric.USAGE_RATIO -> -43f
+            else -> 0f
+        }
+        rotation.animateTo(target + phase, tween(durationMillis = 480))
     }
     Spacer(
         modifier = modifier
             .graphicsLayer {
                 rotationZ = rotation.value
-                rotationY = rotation.value * 0.4f
+                rotationY = rotation.value * 0.30f
             }
             .drawWithCache {
                 val radius = size.minDimension / 2f
@@ -78,18 +84,17 @@ private fun orbitStrips(center: Offset, radius: Float): List<OrbitStrip> {
     val count = 144
     val points = List(count) { i ->
         val t = (2 * PI * i / count).toFloat()
-        val ring = 1.86f + cos(3 * t)
-        val x = ring * cos(2 * t - 0.6f)
-        val y = ring * sin(2 * t - 0.6f)
-        val z = sin(3 * t)
-        // Tilt 21° around X; positive depth faces the viewer.
-        val depth = y * 0.36f + z * 0.933f
-        val scale = radius * 0.265f / (1f - depth * 0.07f)
-        OrbitPoint(center + Offset(x, y * 0.933f - z * 0.36f) * scale, depth)
+        val x = sin(t) + 2f * sin(2f * t)
+        val y = cos(t) - 2f * cos(2f * t)
+        val z = -sin(3f * t)
+        // Tilt 12° around X; positive depth faces the viewer.
+        val depth = y * 0.208f + z * 0.978f
+        val scale = radius * 0.234f / (1f - depth * 0.068f)
+        OrbitPoint(center + Offset(x, y * 0.978f - z * 0.208f) * scale, depth)
     }
     val edges = List(count) { i ->
         val direction = points[(i + 1) % count].xy - points[(i + count - 1) % count].xy
-        val width = radius * (0.118f + 0.018f * points[i].depth)
+        val width = radius * (0.132f + 0.026f * points[i].depth)
         Offset(-direction.y, direction.x) * (width / direction.getDistance().coerceAtLeast(0.001f))
     }
     return List(count) { i ->
@@ -98,13 +103,13 @@ private fun orbitStrips(center: Offset, radius: Float): List<OrbitStrip> {
         val b = points[j]
         val depth = (a.depth + b.depth) * 0.5f
         val edge = edges[i]
-        val light = (0.52f + depth * 0.25f - edge.y / radius * 1.2f).coerceIn(0f, 1f)
-        val rim = lerp(Color(0xFF247573), Color(0xFFE7FFF8), light)
-        val body = lerp(Color(0xFF084041), Color(0xFF43F1C9), light)
-        val shadow = lerp(Color(0xFF051C32), Color(0xFF098588), light)
+        val light = (0.54f + depth * 0.36f - edge.y / radius * 0.95f).coerceIn(0f, 1f)
+        val rim = lerp(Color(0xFF76A6A5), Color(0xFFFFFFFF), light)
+        val body = lerp(Color(0xFF0D4B59), Color(0xFF59FFD1), light)
+        val shadow = lerp(Color(0xFF031128), Color(0xFF0B6585), light)
         val paint = Brush.linearGradient(
-            0f to rim, 0.12f to body, 0.31f to rim, 0.37f to body,
-            0.79f to shadow, 0.92f to body, 1f to rim,
+            0f to rim, 0.06f to body, 0.16f to rim, 0.21f to body,
+            0.7f to shadow, 0.88f to body, 0.94f to shadow, 1f to rim,
             start = a.xy - edge,
             end = a.xy + edge,
         )
