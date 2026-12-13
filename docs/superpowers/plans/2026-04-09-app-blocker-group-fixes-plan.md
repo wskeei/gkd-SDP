@@ -14,29 +14,29 @@
 
 1. **Rule-sheet bounce root cause**
 
-`app/src/main/kotlin/li/songe/gkd/sdp/ui/AppBlockerPage.kt` currently renders `RuleEditorSheet` with `ModalBottomSheet` plus a nested `LazyColumn`, but the sheet state uses bare `rememberModalBottomSheetState(skipPartiallyExpanded = true)` and never gates sheet dragging based on inner scroll position. That means an upward swipe at the top of the content is handed to the sheet itself, which produces the visible vertical bounce. The repo already has the intended pattern in `app/src/main/kotlin/li/songe/gkd/sdp/ui/component/SubsSheet.kt`.
+`app/src/main/kotlin/io/github/wskeei/swipegap/ui/AppBlockerPage.kt` currently renders `RuleEditorSheet` with `ModalBottomSheet` plus a nested `LazyColumn`, but the sheet state uses bare `rememberModalBottomSheetState(skipPartiallyExpanded = true)` and never gates sheet dragging based on inner scroll position. That means an upward swipe at the top of the content is handed to the sheet itself, which produces the visible vertical bounce. The repo already has the intended pattern in `app/src/main/kotlin/io/github/wskeei/swipegap/ui/component/SubsSheet.kt`.
 
 2. **Existing-group app expansion root cause**
 
 The current group editor is replacement-oriented, not append-oriented:
 
-- `app/src/main/kotlin/li/songe/gkd/sdp/ui/AppBlockerVm.kt` only keeps one `groupApps` list and exposes `removeAppFromGroup(...)`.
-- `app/src/main/kotlin/li/songe/gkd/sdp/ui/AppBlockerPage.kt` makes every selected app chip removable in `GroupEditorSheet`.
-- `app/src/main/kotlin/li/songe/gkd/sdp/ui/component/AppPickerDialog.kt` toggles existing selections on and off, so existing members can be removed and there is no dedicated “只新增、不删减” flow for already-created groups.
+- `app/src/main/kotlin/io/github/wskeei/swipegap/ui/AppBlockerVm.kt` only keeps one `groupApps` list and exposes `removeAppFromGroup(...)`.
+- `app/src/main/kotlin/io/github/wskeei/swipegap/ui/AppBlockerPage.kt` makes every selected app chip removable in `GroupEditorSheet`.
+- `app/src/main/kotlin/io/github/wskeei/swipegap/ui/component/AppPickerDialog.kt` toggles existing selections on and off, so existing members can be removed and there is no dedicated “只新增、不删减” flow for already-created groups.
 
 The implementation must change the editor interaction model, not the database schema.
 
 ## File Map
 
 **Create:**
-- `app/src/main/kotlin/li/songe/gkd/sdp/ui/AppBlockerEditorPolicy.kt`
-- `app/src/test/kotlin/li/songe/gkd/sdp/ui/AppBlockerEditorPolicyTest.kt`
-- `app/src/test/kotlin/li/songe/gkd/sdp/ui/AppBlockerVmGroupEditorTest.kt`
+- `app/src/main/kotlin/io/github/wskeei/swipegap/ui/AppBlockerEditorPolicy.kt`
+- `app/src/test/kotlin/io/github/wskeei/swipegap/ui/AppBlockerEditorPolicyTest.kt`
+- `app/src/test/kotlin/io/github/wskeei/swipegap/ui/AppBlockerVmGroupEditorTest.kt`
 
 **Modify:**
-- `app/src/main/kotlin/li/songe/gkd/sdp/ui/AppBlockerVm.kt`
-- `app/src/main/kotlin/li/songe/gkd/sdp/ui/AppBlockerPage.kt`
-- `app/src/main/kotlin/li/songe/gkd/sdp/ui/component/AppPickerDialog.kt`
+- `app/src/main/kotlin/io/github/wskeei/swipegap/ui/AppBlockerVm.kt`
+- `app/src/main/kotlin/io/github/wskeei/swipegap/ui/AppBlockerPage.kt`
+- `app/src/main/kotlin/io/github/wskeei/swipegap/ui/component/AppPickerDialog.kt`
 
 **Responsibilities:**
 - `AppBlockerEditorPolicy.kt`: pure append-only app merge rules plus scroll-top drag gating for `ModalBottomSheet`.
@@ -47,21 +47,21 @@ The implementation must change the editor interaction model, not the database sc
 - `AppPickerDialog.kt`: supports excluding already-added apps and custom labels so the dialog can be reused for append-only selection without breaking current call sites.
 
 **No schema changes planned:**
-- `app/src/main/kotlin/li/songe/gkd/sdp/data/AppGroup.kt`
-- `app/src/main/kotlin/li/songe/gkd/sdp/db/AppDb.kt`
+- `app/src/main/kotlin/io/github/wskeei/swipegap/data/AppGroup.kt`
+- `app/src/main/kotlin/io/github/wskeei/swipegap/db/AppDb.kt`
 
 ---
 
 ### Task 1: Lock the editor policy with pure tests first
 
 **Files:**
-- Create: `app/src/test/kotlin/li/songe/gkd/sdp/ui/AppBlockerEditorPolicyTest.kt`
-- Create: `app/src/main/kotlin/li/songe/gkd/sdp/ui/AppBlockerEditorPolicy.kt`
+- Create: `app/src/test/kotlin/io/github/wskeei/swipegap/ui/AppBlockerEditorPolicyTest.kt`
+- Create: `app/src/main/kotlin/io/github/wskeei/swipegap/ui/AppBlockerEditorPolicy.kt`
 
 - [ ] **Step 1: Write the failing tests for append-only merging and sheet drag gating**
 
 ```kotlin
-package li.songe.gkd.sdp.ui
+package io.github.wskeei.swipegap.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -120,14 +120,14 @@ class AppBlockerEditorPolicyTest {
 
 - [ ] **Step 2: Run the new test target and confirm it fails because the policy does not exist yet**
 
-Run: `.\gradlew.bat :app:testGkdDebugUnitTest --tests "li.songe.gkd.sdp.ui.AppBlockerEditorPolicyTest"`
+Run: `.\gradlew.bat :app:testGkdDebugUnitTest --tests "io.github.wskeei.swipegap.ui.AppBlockerEditorPolicyTest"`
 
 Expected: FAIL with compilation errors such as `Unresolved reference: AppBlockerEditorPolicy`.
 
 - [ ] **Step 3: Add the minimal pure policy implementation**
 
 ```kotlin
-package li.songe.gkd.sdp.ui
+package io.github.wskeei.swipegap.ui
 
 object AppBlockerEditorPolicy {
     fun resolveGroupApps(
@@ -154,28 +154,28 @@ object AppBlockerEditorPolicy {
 
 - [ ] **Step 4: Re-run the policy test target and confirm it passes**
 
-Run: `.\gradlew.bat :app:testGkdDebugUnitTest --tests "li.songe.gkd.sdp.ui.AppBlockerEditorPolicyTest"`
+Run: `.\gradlew.bat :app:testGkdDebugUnitTest --tests "io.github.wskeei.swipegap.ui.AppBlockerEditorPolicyTest"`
 
 Expected: PASS and `BUILD SUCCESSFUL`.
 
 - [ ] **Step 5: Commit the pure policy layer**
 
 ```bash
-git add app/src/main/kotlin/li/songe/gkd/sdp/ui/AppBlockerEditorPolicy.kt app/src/test/kotlin/li/songe/gkd/sdp/ui/AppBlockerEditorPolicyTest.kt
+git add app/src/main/kotlin/io/github/wskeei/swipegap/ui/AppBlockerEditorPolicy.kt app/src/test/kotlin/io/github/wskeei/swipegap/ui/AppBlockerEditorPolicyTest.kt
 git commit -m "test: lock app blocker editor policy"
 ```
 
 ### Task 2: Add VM support for create/edit/append group flows
 
 **Files:**
-- Create: `app/src/test/kotlin/li/songe/gkd/sdp/ui/AppBlockerVmGroupEditorTest.kt`
-- Modify: `app/src/main/kotlin/li/songe/gkd/sdp/ui/AppBlockerVm.kt`
-- Modify: `app/src/main/kotlin/li/songe/gkd/sdp/ui/AppBlockerEditorPolicy.kt`
+- Create: `app/src/test/kotlin/io/github/wskeei/swipegap/ui/AppBlockerVmGroupEditorTest.kt`
+- Modify: `app/src/main/kotlin/io/github/wskeei/swipegap/ui/AppBlockerVm.kt`
+- Modify: `app/src/main/kotlin/io/github/wskeei/swipegap/ui/AppBlockerEditorPolicy.kt`
 
 - [ ] **Step 1: Write the failing tests for VM picker configuration**
 
 ```kotlin
-package li.songe.gkd.sdp.ui
+package io.github.wskeei.swipegap.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -207,7 +207,7 @@ class AppBlockerVmGroupEditorTest {
 
 - [ ] **Step 2: Run the VM test target and confirm it fails until the new editor mode API exists**
 
-Run: `.\gradlew.bat :app:testGkdDebugUnitTest --tests "li.songe.gkd.sdp.ui.AppBlockerVmGroupEditorTest"`
+Run: `.\gradlew.bat :app:testGkdDebugUnitTest --tests "io.github.wskeei.swipegap.ui.AppBlockerVmGroupEditorTest"`
 
 Expected: FAIL with compilation errors such as `Unresolved reference: GroupEditorMode` or `Unresolved reference: buildGroupPickerConfig`.
 
@@ -278,23 +278,23 @@ class AppBlockerVm : BaseViewModel() {
 
 - [ ] **Step 4: Re-run the VM test target and confirm it passes**
 
-Run: `.\gradlew.bat :app:testGkdDebugUnitTest --tests "li.songe.gkd.sdp.ui.AppBlockerVmGroupEditorTest"`
+Run: `.\gradlew.bat :app:testGkdDebugUnitTest --tests "io.github.wskeei.swipegap.ui.AppBlockerVmGroupEditorTest"`
 
 Expected: PASS and `BUILD SUCCESSFUL`.
 
 - [ ] **Step 5: Commit the VM state changes**
 
 ```bash
-git add app/src/main/kotlin/li/songe/gkd/sdp/ui/AppBlockerVm.kt app/src/test/kotlin/li/songe/gkd/sdp/ui/AppBlockerVmGroupEditorTest.kt
+git add app/src/main/kotlin/io/github/wskeei/swipegap/ui/AppBlockerVm.kt app/src/test/kotlin/io/github/wskeei/swipegap/ui/AppBlockerVmGroupEditorTest.kt
 git commit -m "feat: add app blocker group editor modes"
 ```
 
 ### Task 3: Expose a visible append-only `添加应用` flow in the UI
 
 **Files:**
-- Modify: `app/src/main/kotlin/li/songe/gkd/sdp/ui/AppBlockerPage.kt`
-- Modify: `app/src/main/kotlin/li/songe/gkd/sdp/ui/component/AppPickerDialog.kt`
-- Modify: `app/src/main/kotlin/li/songe/gkd/sdp/ui/AppBlockerVm.kt`
+- Modify: `app/src/main/kotlin/io/github/wskeei/swipegap/ui/AppBlockerPage.kt`
+- Modify: `app/src/main/kotlin/io/github/wskeei/swipegap/ui/component/AppPickerDialog.kt`
+- Modify: `app/src/main/kotlin/io/github/wskeei/swipegap/ui/AppBlockerVm.kt`
 
 - [ ] **Step 1: Extend `AppPickerDialog` so append-only callers can exclude existing group members**
 
@@ -621,21 +621,21 @@ private fun GroupEditorSheet(
 
 - [ ] **Step 4: Compile the module and run the focused unit tests**
 
-Run: `.\gradlew.bat :app:compileGkdDebugKotlin :app:testGkdDebugUnitTest --tests "li.songe.gkd.sdp.ui.AppBlockerEditorPolicyTest" --tests "li.songe.gkd.sdp.ui.AppBlockerVmGroupEditorTest"`
+Run: `.\gradlew.bat :app:compileGkdDebugKotlin :app:testGkdDebugUnitTest --tests "io.github.wskeei.swipegap.ui.AppBlockerEditorPolicyTest" --tests "io.github.wskeei.swipegap.ui.AppBlockerVmGroupEditorTest"`
 
 Expected: `BUILD SUCCESSFUL`.
 
 - [ ] **Step 5: Commit the append-only group UI flow**
 
 ```bash
-git add app/src/main/kotlin/li/songe/gkd/sdp/ui/AppBlockerPage.kt app/src/main/kotlin/li/songe/gkd/sdp/ui/AppBlockerVm.kt app/src/main/kotlin/li/songe/gkd/sdp/ui/component/AppPickerDialog.kt
+git add app/src/main/kotlin/io/github/wskeei/swipegap/ui/AppBlockerPage.kt app/src/main/kotlin/io/github/wskeei/swipegap/ui/AppBlockerVm.kt app/src/main/kotlin/io/github/wskeei/swipegap/ui/component/AppPickerDialog.kt
 git commit -m "feat: add append-only app blocker group app flow"
 ```
 
 ### Task 4: Stop the rule sheet from bouncing when the content is already at the top
 
 **Files:**
-- Modify: `app/src/main/kotlin/li/songe/gkd/sdp/ui/AppBlockerPage.kt`
+- Modify: `app/src/main/kotlin/io/github/wskeei/swipegap/ui/AppBlockerPage.kt`
 
 - [ ] **Step 1: Apply scroll-aware `ModalBottomSheet` state to `RuleEditorSheet`**
 
@@ -780,7 +780,7 @@ private fun GroupEditorSheet(
 
 - [ ] **Step 3: Build the debug variant and run the focused unit tests again**
 
-Run: `.\gradlew.bat :app:compileGkdDebugKotlin :app:testGkdDebugUnitTest --tests "li.songe.gkd.sdp.ui.AppBlockerEditorPolicyTest" --tests "li.songe.gkd.sdp.ui.AppBlockerVmGroupEditorTest"`
+Run: `.\gradlew.bat :app:compileGkdDebugKotlin :app:testGkdDebugUnitTest --tests "io.github.wskeei.swipegap.ui.AppBlockerEditorPolicyTest" --tests "io.github.wskeei.swipegap.ui.AppBlockerVmGroupEditorTest"`
 
 Expected: `BUILD SUCCESSFUL`.
 
@@ -799,7 +799,7 @@ Expected: `BUILD SUCCESSFUL`.
 - [ ] **Step 5: Commit the sheet interaction fix**
 
 ```bash
-git add app/src/main/kotlin/li/songe/gkd/sdp/ui/AppBlockerPage.kt
+git add app/src/main/kotlin/io/github/wskeei/swipegap/ui/AppBlockerPage.kt
 git commit -m "fix: stabilize app blocker sheets"
 ```
 

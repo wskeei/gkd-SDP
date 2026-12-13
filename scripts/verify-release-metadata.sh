@@ -10,7 +10,7 @@ usage() {
 Usage: verify-release-metadata.sh [--tag <tag> | --no-tag]
 
 Validate gradle/version.properties, the matching CHANGELOG section, and
-stable SemVer/versionCode monotonicity across GKD-SDP v2+ tags. With no option,
+stable SemVer/versionCode monotonicity across SwipeGap v2+ tags. With no option,
 an exact tag on the current commit is validated when one exists. `--no-tag`
 validates release metadata without requiring an exact tag.
 EOF

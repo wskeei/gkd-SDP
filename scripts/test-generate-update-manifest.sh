@@ -3,7 +3,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 GENERATE_SCRIPT="${SCRIPT_DIR}/generate-update-manifest.sh"
-TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/gkd-sdp-update-manifest.XXXXXX")"
+TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/swipegap-update-manifest.XXXXXX")"
 mkdir -p "$TEST_ROOT/gradle"
 git -C "$TEST_ROOT" init -q
 git -C "$TEST_ROOT" config user.email test@example.invalid
@@ -40,9 +40,9 @@ printf 'apk bytes with a checksum\n' > "$TEST_ROOT/app-release.apk"
 RELEASE_ROOT="$TEST_ROOT" "$GENERATE_SCRIPT" \
     --apk "$TEST_ROOT/app-release.apk" \
     --tag v2.1.0 \
-    --output "$TEST_ROOT/update.json"
+    --output "$TEST_ROOT/swipegap-update.json"
 
-python3 - "$TEST_ROOT/update.json" "$TEST_ROOT/app-release.apk" <<'PY'
+python3 - "$TEST_ROOT/swipegap-update.json" "$TEST_ROOT/app-release.apk" <<'PY'
 import hashlib
 import json
 import pathlib

@@ -1,4 +1,4 @@
-# GKD-SDP Agent Guide
+# SwipeGap Agent Guide
 
 本文件是本仓库编码代理的根级操作手册，适用于整个目录树。它补充
 `README.md`、`README_DEV.md` 和贡献文档，不替代这些文档。若以后某个子目录
@@ -7,7 +7,7 @@
 
 ## 项目目标与边界
 
-GKD-SDP 是基于上游 GKD 的非官方 Android fork。项目保留选择器、订阅规则、
+SwipeGap 是基于上游 GKD 的非官方 Android fork。项目保留选择器、订阅规则、
 无障碍运行时和快照能力，同时增加使用申请、专注模式、应用/URL 拦截、自动重开、
 锁定保护、无障碍守护和数字自律复盘。
 
@@ -37,13 +37,13 @@ GKD-SDP 是基于上游 GKD 的非官方 Android fork。项目保留选择器、
 ## 仓库地图
 
 - `app/`：Android 主应用。
-  - `app/src/main/kotlin/li/songe/gkd/sdp/a11y/`：无障碍运行时、前台应用协调和限制引擎。
-  - `app/src/main/kotlin/li/songe/gkd/sdp/service/`：Android Service、前台服务和 Overlay。
-  - `app/src/main/kotlin/li/songe/gkd/sdp/ui/`：Compose 页面、组件和 ViewModel。
-  - `app/src/main/kotlin/li/songe/gkd/sdp/data/`：Room entity、DAO 和领域数据模型。
-  - `app/src/main/kotlin/li/songe/gkd/sdp/db/`：Room 数据库与迁移。
-  - `app/src/main/kotlin/li/songe/gkd/sdp/store/`：文件持久化的 StateFlow 设置。
-  - `app/src/main/kotlin/li/songe/gkd/sdp/shizuku/`：Shizuku/Binder 特权能力。
+  - `app/src/main/kotlin/io/github/wskeei/swipegap/a11y/`：无障碍运行时、前台应用协调和限制引擎。
+  - `app/src/main/kotlin/io/github/wskeei/swipegap/service/`：Android Service、前台服务和 Overlay。
+  - `app/src/main/kotlin/io/github/wskeei/swipegap/ui/`：Compose 页面、组件和 ViewModel。
+  - `app/src/main/kotlin/io/github/wskeei/swipegap/data/`：Room entity、DAO 和领域数据模型。
+  - `app/src/main/kotlin/io/github/wskeei/swipegap/db/`：Room 数据库与迁移。
+  - `app/src/main/kotlin/io/github/wskeei/swipegap/store/`：文件持久化的 StateFlow 设置。
+  - `app/src/main/kotlin/io/github/wskeei/swipegap/shizuku/`：Shizuku/Binder 特权能力。
   - `app/src/test/`：JVM 单元与契约测试。
   - `app/schemas/`：必须进入版本控制的 Room schema 历史。
 - `selector/`：Kotlin Multiplatform 选择器解析和匹配逻辑。
@@ -57,7 +57,7 @@ GKD-SDP 是基于上游 GKD 的非官方 Android fork。项目保留选择器、
 ## 工具链与构建事实
 
 - Gradle 构建和 GitHub Actions 使用 JDK 21；应用编译为 Java/JVM 11 bytecode。
-- `applicationId` 为 `li.songe.gkd.sdp`；`minSdk=26`，`compileSdk/targetSdk=37`。
+- `applicationId` 为 `io.github.wskeei.swipegap`；`minSdk=26`，`compileSdk/targetSdk=37`。
 - Android 有 `gkd` 与 `play` 两个 product flavor。共享代码至少要保证两者可编译；
   严格无障碍能力可能只在 `gkd` 生效，不能用 `gkd` 的假设破坏 `play`。
 - 依赖版本集中在 `gradle/libs.versions.toml`。不要在源码、workflow 或文档中再硬编码
@@ -236,7 +236,7 @@ gh pr view <number> --json state,mergeStateStatus,statusCheckRollup,url
 2. 查询现有 tag/Release；版本唯一来源是 `gradle/version.properties`。公开版本只使用稳定
    `X.Y.Z`：不兼容契约变更递增 MAJOR，兼容新功能或较大重构递增 MINOR，兼容修复、UI、
    性能、安全、文档或发布工具维护递增 PATCH；混合变更使用最高影响级别。选择未占用版本，
-   `versionCode` 必须大于所有历史 GKD-SDP 版本且不可复用，并更新 `CHANGELOG.md` 日期段。
+   `versionCode` 必须大于所有历史 SwipeGap 版本且不可复用，并更新 `CHANGELOG.md` 日期段。
 3. 在发布 PR 上运行：
 
    ```bash
@@ -250,7 +250,7 @@ gh pr view <number> --json state,mergeStateStatus,statusCheckRollup,url
    `vX.Y.Z` tag；运行带 `--tag` 的验证后推送 tag。新公开 `alpha`、`beta`、`rc` 版本被禁止，
    日常测试使用 Nightly Artifact。
 5. 标签触发 `.github/workflows/release.yml`。它负责测试、Lint、release 编译、签名、验签、
-   `update.json`、`SHA256SUMS.txt`、provenance attestation 和 Draft Release。
+   `swipegap-update.json`、`SHA256SUMS.txt`、provenance attestation 和 Draft Release。
 6. 下载 Draft 资产，核对版本、包名、大小、SHA-256、签名/证书和 attestation；按
    [`docs/testing/release-smoke-checklist.md`](docs/testing/release-smoke-checklist.md) 记录发布后
    由用户执行的真机/OEM 项目，不把未执行项写成已通过。
@@ -263,10 +263,10 @@ gh pr view <number> --json state,mergeStateStatus,statusCheckRollup,url
 
 ## 上游同步
 
-上游 GKD 与 GKD-SDP 有独立产品历史。同步时使用专门分支和可审计 merge/cherry-pick，
+上游 GKD 与 SwipeGap 有独立产品历史。同步时使用专门分支和可审计 merge/cherry-pick，
 禁止 `git reset --hard upstream/main` 覆盖 fork 历史。检查 application ID、版本元数据、
 Room migration、Manifest/权限、两种运行模式和全部数字自律链路；上游 `v1.x` tag 不能复用
-为 GKD-SDP Release。完整流程见 [`UPSTREAM.md`](UPSTREAM.md)。
+为 SwipeGap Release。完整流程见 [`UPSTREAM.md`](UPSTREAM.md)。
 
 ## Code Review Rules
 

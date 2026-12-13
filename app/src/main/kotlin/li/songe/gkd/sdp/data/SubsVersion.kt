@@ -1,6 +1,0 @@
-package li.songe.gkd.sdp.data
-
-import kotlinx.serialization.Serializable
-
-@Serializable
-data class SubsVersion(val id: Long, val version: Int)

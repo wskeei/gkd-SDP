@@ -4,7 +4,7 @@ import java.util.Properties
 
 val sdpVersionFile = rootProject.file("gradle/version.properties")
 require(sdpVersionFile.isFile) {
-    "Missing GKD-SDP version metadata: ${sdpVersionFile.absolutePath}"
+    "Missing SwipeGap version metadata: ${sdpVersionFile.absolutePath}"
 }
 val sdpVersionLines = sdpVersionFile.readLines()
 val canonicalVersionPropertyRegex = Regex("^[A-Za-z][A-Za-z0-9]*=[^=]*$")
@@ -13,7 +13,7 @@ val invalidVersionPropertyLine = sdpVersionLines.firstOrNull { line ->
         !canonicalVersionPropertyRegex.matches(line)
 }
 require(invalidVersionPropertyLine == null) {
-    "GKD-SDP version metadata contains a non-canonical property line"
+    "SwipeGap version metadata contains a non-canonical property line"
 }
 val sdpVersionKeys = sdpVersionLines
     .asSequence()
@@ -22,7 +22,7 @@ val sdpVersionKeys = sdpVersionLines
     .toList()
 listOf("versionName", "versionCode", "upstreamBase", "upstreamVersionCode").forEach { key ->
     require(sdpVersionKeys.count { it == key } == 1) {
-        "GKD-SDP version metadata must contain exactly one $key entry"
+        "SwipeGap version metadata must contain exactly one $key entry"
     }
 }
 val sdpVersionProperties = Properties().apply {
@@ -31,30 +31,30 @@ val sdpVersionProperties = Properties().apply {
 
 fun requiredSdpVersionProperty(name: String): String =
     sdpVersionProperties.getProperty(name)?.trim()?.takeIf { it.isNotEmpty() }
-        ?: error("Missing required GKD-SDP version property: $name")
+        ?: error("Missing required SwipeGap version property: $name")
 
 val sdpVersionName = requiredSdpVersionProperty("versionName")
 val sdpVersionCodeText = requiredSdpVersionProperty("versionCode")
 val sdpUpstreamBase = requiredSdpVersionProperty("upstreamBase")
 val sdpUpstreamVersionCodeText = requiredSdpVersionProperty("upstreamVersionCode")
 require(sdpVersionName.matches(Regex("^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"))) {
-    "Invalid stable GKD-SDP versionName: $sdpVersionName"
+    "Invalid stable SwipeGap versionName: $sdpVersionName"
 }
 require(sdpVersionCodeText.matches(Regex("^[1-9][0-9]*$"))) {
-    "Invalid GKD-SDP versionCode: $sdpVersionCodeText"
+    "Invalid SwipeGap versionCode: $sdpVersionCodeText"
 }
 val sdpVersionCode = sdpVersionCodeText.toIntOrNull()?.takeIf { it > 0 }
-    ?: error("GKD-SDP versionCode is outside the supported integer range: $sdpVersionCodeText")
+    ?: error("SwipeGap versionCode is outside the supported integer range: $sdpVersionCodeText")
 val sdpUpstreamVersionCode = sdpUpstreamVersionCodeText.toIntOrNull()?.takeIf { it > 0 }
-    ?: error("GKD-SDP upstreamVersionCode is outside the supported integer range: $sdpUpstreamVersionCodeText")
+    ?: error("SwipeGap upstreamVersionCode is outside the supported integer range: $sdpUpstreamVersionCodeText")
 require(sdpUpstreamVersionCodeText.matches(Regex("^[1-9][0-9]*$"))) {
-    "Invalid GKD-SDP upstreamVersionCode: $sdpUpstreamVersionCodeText"
+    "Invalid SwipeGap upstreamVersionCode: $sdpUpstreamVersionCodeText"
 }
 require(sdpVersionCode > sdpUpstreamVersionCode) {
-    "GKD-SDP versionCode must be greater than upstreamVersionCode $sdpUpstreamVersionCode"
+    "SwipeGap versionCode must be greater than upstreamVersionCode $sdpUpstreamVersionCode"
 }
 require(sdpUpstreamBase.matches(Regex("^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"))) {
-    "Invalid GKD-SDP upstreamBase: $sdpUpstreamBase"
+    "Invalid SwipeGap upstreamBase: $sdpUpstreamBase"
 }
 
 // Track both HEAD and exact tags as Gradle inputs, including tags added to an existing commit.
@@ -108,7 +108,7 @@ android {
         minSdk = rootProject.ext["android.minSdk"] as Int
         targetSdk = rootProject.ext["android.targetSdk"] as Int
 
-        applicationId = "li.songe.gkd.sdp"
+        applicationId = "io.github.wskeei.swipegap"
         versionCode = sdpVersionCode
         versionName = sdpVersionName
 

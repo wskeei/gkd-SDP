@@ -1,0 +1,588 @@
+package io.github.wskeei.swipegap
+
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsAnimationCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
+import com.dylanc.activityresult.launcher.PickContentLauncher
+import com.dylanc.activityresult.launcher.StartActivityLauncher
+import com.dylanc.activityresult.launcher.launchForResult
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import io.github.wskeei.swipegap.a11y.topActivityFlow
+import io.github.wskeei.swipegap.a11y.updateSystemDefaultAppId
+import io.github.wskeei.swipegap.a11y.updateTopActivity
+import io.github.wskeei.swipegap.permission.AuthDialog
+import io.github.wskeei.swipegap.permission.canDrawOverlaysState
+import io.github.wskeei.swipegap.permission.updatePermissionState
+import io.github.wskeei.swipegap.service.A11yService
+import io.github.wskeei.swipegap.service.AccessibilityGuardRuntime
+import io.github.wskeei.swipegap.service.StatusService
+import io.github.wskeei.swipegap.service.fixRestartAutomatorService
+import io.github.wskeei.swipegap.service.updateTopTaskAppId
+import io.github.wskeei.swipegap.shizuku.automationRegisteredExceptionFlow
+import io.github.wskeei.swipegap.shizuku.shizukuContextFlow
+import io.github.wskeei.swipegap.store.storeFlow
+import io.github.wskeei.swipegap.ui.A11YScopeAppListRoute
+import io.github.wskeei.swipegap.ui.A11yEventLogPage
+import io.github.wskeei.swipegap.ui.A11yEventLogRoute
+import io.github.wskeei.swipegap.ui.A11yScopeAppListPage
+import io.github.wskeei.swipegap.ui.AboutPage
+import io.github.wskeei.swipegap.ui.AboutRoute
+import io.github.wskeei.swipegap.ui.ActionLogPage
+import io.github.wskeei.swipegap.ui.ActionLogRoute
+import io.github.wskeei.swipegap.ui.ActivityLogPage
+import io.github.wskeei.swipegap.ui.ActivityLogRoute
+import io.github.wskeei.swipegap.ui.AdvancedPage
+import io.github.wskeei.swipegap.ui.AdvancedPageRoute
+import io.github.wskeei.swipegap.ui.AppConfigPage
+import io.github.wskeei.swipegap.ui.AppConfigRoute
+import io.github.wskeei.swipegap.ui.AppBlockerPage
+import io.github.wskeei.swipegap.ui.AppBlockerRoute
+import io.github.wskeei.swipegap.ui.AppInstallMonitorPage
+import io.github.wskeei.swipegap.ui.AppInstallMonitorRoute
+import io.github.wskeei.swipegap.ui.AppOpsAllowPage
+import io.github.wskeei.swipegap.ui.AppOpsAllowRoute
+import io.github.wskeei.swipegap.ui.AuthA11yPage
+import io.github.wskeei.swipegap.ui.AuthA11yRoute
+import io.github.wskeei.swipegap.ui.BlockA11yAppListPage
+import io.github.wskeei.swipegap.ui.BlockA11yAppListRoute
+import io.github.wskeei.swipegap.ui.CrashReportPage
+import io.github.wskeei.swipegap.ui.CrashReportRoute
+import io.github.wskeei.swipegap.ui.EditBlockAppListPage
+import io.github.wskeei.swipegap.ui.EditBlockAppListRoute
+import io.github.wskeei.swipegap.ui.FocusLockPage
+import io.github.wskeei.swipegap.ui.FocusLockRoute
+import io.github.wskeei.swipegap.ui.FocusModePage
+import io.github.wskeei.swipegap.ui.FocusModeRoute
+import io.github.wskeei.swipegap.ui.ImagePreviewPage
+import io.github.wskeei.swipegap.ui.ImagePreviewRoute
+import io.github.wskeei.swipegap.ui.SlowGroupPage
+import io.github.wskeei.swipegap.ui.SlowGroupRoute
+import io.github.wskeei.swipegap.ui.SnapshotPage
+import io.github.wskeei.swipegap.ui.SnapshotPageRoute
+import io.github.wskeei.swipegap.ui.SubsAppGroupListPage
+import io.github.wskeei.swipegap.ui.SubsAppGroupListRoute
+import io.github.wskeei.swipegap.ui.SubsAppListPage
+import io.github.wskeei.swipegap.ui.SubsAppListRoute
+import io.github.wskeei.swipegap.ui.SubsCategoryGroupPage
+import io.github.wskeei.swipegap.ui.SubsCategoryGroupRoute
+import io.github.wskeei.swipegap.ui.SubsCategoryPage
+import io.github.wskeei.swipegap.ui.SubsCategoryRoute
+import io.github.wskeei.swipegap.ui.SubsGlobalGroupExcludePage
+import io.github.wskeei.swipegap.ui.SubsGlobalGroupExcludeRoute
+import io.github.wskeei.swipegap.ui.SubsGlobalGroupListPage
+import io.github.wskeei.swipegap.ui.SubsGlobalGroupListRoute
+import io.github.wskeei.swipegap.ui.UpsertRuleGroupPage
+import io.github.wskeei.swipegap.ui.UpsertRuleGroupRoute
+import io.github.wskeei.swipegap.ui.UrlBlockPage
+import io.github.wskeei.swipegap.ui.UrlBlockRoute
+import io.github.wskeei.swipegap.ui.UsageGuardPage
+import io.github.wskeei.swipegap.ui.UsageGuardRoute
+import io.github.wskeei.swipegap.ui.UsageGuardReviewPage
+import io.github.wskeei.swipegap.ui.UsageGuardReviewRoute
+import io.github.wskeei.swipegap.ui.WebViewPage
+import io.github.wskeei.swipegap.ui.WebViewRoute
+import io.github.wskeei.swipegap.ui.component.BuildDialog
+import io.github.wskeei.swipegap.ui.component.PerfIcon
+import io.github.wskeei.swipegap.ui.component.ShareLogDlg
+import io.github.wskeei.swipegap.ui.component.SubsSheet
+import io.github.wskeei.swipegap.ui.component.TermsAcceptDialog
+import io.github.wskeei.swipegap.ui.component.TextDialog
+import io.github.wskeei.swipegap.ui.home.HomePage
+import io.github.wskeei.swipegap.ui.home.HomeRoute
+import io.github.wskeei.swipegap.ui.share.FixedWindowInsets
+import io.github.wskeei.swipegap.ui.share.LocalMainViewModel
+import io.github.wskeei.swipegap.ui.style.AppTheme
+import io.github.wskeei.swipegap.util.AndroidTarget
+import io.github.wskeei.swipegap.util.BarUtils
+import io.github.wskeei.swipegap.util.EditGithubCookieDlg
+import io.github.wskeei.swipegap.util.KeyboardUtils
+import io.github.wskeei.swipegap.util.LogUtils
+import io.github.wskeei.swipegap.util.ShortUrlSet
+import io.github.wskeei.swipegap.util.appInfoMapFlow
+import io.github.wskeei.swipegap.util.componentName
+import io.github.wskeei.swipegap.util.copyText
+import io.github.wskeei.swipegap.util.fixSomeProblems
+import io.github.wskeei.swipegap.util.launchTry
+import io.github.wskeei.swipegap.util.mapState
+import io.github.wskeei.swipegap.util.openApp
+import io.github.wskeei.swipegap.util.openUri
+import io.github.wskeei.swipegap.util.shizukuAppId
+import io.github.wskeei.swipegap.util.throttle
+import io.github.wskeei.swipegap.util.toast
+import kotlin.concurrent.Volatile
+import kotlin.reflect.jvm.jvmName
+
+class MainActivity : ComponentActivity() {
+    val startTime = System.currentTimeMillis()
+    val mainVm by viewModels<MainViewModel>()
+    val launcher by lazy { StartActivityLauncher(this) }
+    val pickContentLauncher by lazy { PickContentLauncher(this) }
+
+    val imeFullHiddenFlow = MutableStateFlow(true)
+    val imePlayingFlow = MutableStateFlow(false)
+
+    private val imeVisible: Boolean
+        get() = ViewCompat.getRootWindowInsets(window.decorView)
+            ?.isVisible(WindowInsetsCompat.Type.ime()) == true  // fix #1315
+
+    var topBarWindowInsets by mutableStateOf(WindowInsets(top = BarUtils.getStatusBarHeight()))
+
+    private fun watchKeyboardVisible() {
+        if (AndroidTarget.R) {
+            ViewCompat.setWindowInsetsAnimationCallback(
+                window.decorView,
+                object : WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+                    override fun onStart(
+                        animation: WindowInsetsAnimationCompat,
+                        bounds: WindowInsetsAnimationCompat.BoundsCompat
+                    ): WindowInsetsAnimationCompat.BoundsCompat {
+                        imePlayingFlow.update { imeVisible }
+                        return super.onStart(animation, bounds)
+                    }
+
+                    override fun onProgress(
+                        insets: WindowInsetsCompat,
+                        runningAnimations: List<WindowInsetsAnimationCompat>
+                    ): WindowInsetsCompat {
+                        return insets
+                    }
+
+                    override fun onEnd(animation: WindowInsetsAnimationCompat) {
+                        imeFullHiddenFlow.update { !imeVisible }
+                        imePlayingFlow.update { false }
+                        super.onEnd(animation)
+                    }
+                })
+        } else {
+            KeyboardUtils.registerSoftInputChangedListener(window) { height ->
+                // onEnd
+                imeFullHiddenFlow.update { height == 0 }
+            }
+        }
+    }
+
+    suspend fun hideSoftInput(): Boolean {
+        if (!imeFullHiddenFlow.updateAndGet { !imeVisible }) {
+            KeyboardUtils.hideSoftInput(this@MainActivity)
+            imeFullHiddenFlow.drop(1).first()
+            return true
+        }
+        return false
+    }
+
+    fun justHideSoftInput(): Boolean {
+        if (!imeFullHiddenFlow.updateAndGet { !imeVisible }) {
+            KeyboardUtils.hideSoftInput(this@MainActivity)
+            return true
+        }
+        return false
+    }
+
+    suspend fun pickFile(contentType: String): Uri? {
+        val u = launcher.launchForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = contentType
+        }).data?.data
+        if (u == null) {
+            toast("未选择文件")
+        }
+        return u
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
+        enableEdgeToEdge()
+        fixSomeProblems()
+        super.onCreate(savedInstanceState)
+        LogUtils.d()
+        mainVm
+        launcher
+        pickContentLauncher
+        lifecycleScope.launch {
+            storeFlow.mapState(lifecycleScope) { s -> s.excludeFromRecents }.collect {
+                app.activityManager.appTasks.forEach { task ->
+                    task.setExcludeFromRecents(it)
+                }
+            }
+        }
+        addOnNewIntentListener {
+            mainVm.handleIntent(it)
+            intent = null
+        }
+        watchKeyboardVisible()
+        StatusService.autoStart()
+        if (storeFlow.value.enableBlockA11yAppList) {
+            updateTopTaskAppId(META.appId)
+        }
+        setContent {
+            val latestInsets = TopAppBarDefaults.windowInsets
+            val density = LocalDensity.current
+            if (latestInsets.getTop(density) > topBarWindowInsets.getTop(density)) {
+                topBarWindowInsets = FixedWindowInsets(latestInsets)
+            }
+            CompositionLocalProvider(
+                LocalMainViewModel provides mainVm
+            ) {
+                AppTheme {
+                    NavDisplay(
+                        entryDecorators = listOf(
+                            rememberSaveableStateHolderNavEntryDecorator(),
+                            rememberViewModelStoreNavEntryDecorator(),
+                        ),
+                        backStack = mainVm.backStack,
+                        onBack = mainVm::popPage,
+                        entryProvider = entryProvider {
+                            entry<HomeRoute> { HomePage() }
+                            entry<AuthA11yRoute> { AuthA11yPage() }
+                            entry<AboutRoute> { AboutPage() }
+                            entry<BlockA11yAppListRoute> { BlockA11yAppListPage() }
+                            entry<AdvancedPageRoute> { AdvancedPage() }
+                            entry<SnapshotPageRoute> { SnapshotPage() }
+                            entry<AppOpsAllowRoute> { AppOpsAllowPage() }
+                            entry<A11YScopeAppListRoute> { A11yScopeAppListPage() }
+                            entry<ActivityLogRoute> { ActivityLogPage() }
+                            entry<A11yEventLogRoute> { A11yEventLogPage() }
+                            entry<EditBlockAppListRoute> { EditBlockAppListPage() }
+                            entry<SlowGroupRoute> { SlowGroupPage() }
+                            entry<SubsAppListRoute> { SubsAppListPage(it) }
+                            entry<WebViewRoute> { WebViewPage(it) }
+                            entry<SubsCategoryRoute> { SubsCategoryPage(it) }
+                            entry<SubsGlobalGroupListRoute> { SubsGlobalGroupListPage(it) }
+                            entry<SubsGlobalGroupExcludeRoute> { SubsGlobalGroupExcludePage(it) }
+                            entry<ActionLogRoute> { ActionLogPage(it) }
+                            entry<ImagePreviewRoute> { ImagePreviewPage(it) }
+                            entry<UpsertRuleGroupRoute> { UpsertRuleGroupPage(it) }
+                            entry<SubsAppGroupListRoute> { SubsAppGroupListPage(it) }
+                            entry<AppConfigRoute> { AppConfigPage(it) }
+                            entry<CrashReportRoute> { CrashReportPage() }
+                            entry<SubsCategoryGroupRoute> { SubsCategoryGroupPage(it) }
+                            entry<FocusLockRoute> { FocusLockPage() }
+                            entry<FocusModeRoute> { FocusModePage() }
+                            entry<UrlBlockRoute> { UrlBlockPage() }
+                            entry<AppBlockerRoute> { AppBlockerPage() }
+                            entry<UsageGuardRoute> { UsageGuardPage() }
+                            entry<UsageGuardReviewRoute> { UsageGuardReviewPage() }
+                            entry<AppInstallMonitorRoute> { AppInstallMonitorPage() }
+                        },
+                        transitionSpec = {
+                            slideInHorizontally(initialOffsetX = { it }) togetherWith
+                                    slideOutHorizontally(targetOffsetX = { -it })
+                        },
+                        popTransitionSpec = {
+                            slideInHorizontally(initialOffsetX = { -it }) togetherWith
+                                    slideOutHorizontally(targetOffsetX = { it })
+                        },
+                        predictivePopTransitionSpec = {
+                            slideInHorizontally(initialOffsetX = { -it }) togetherWith
+                                    slideOutHorizontally(targetOffsetX = { it })
+                        },
+                    )
+                    if (!mainVm.termsAcceptedFlow.collectAsState().value) {
+                        TermsAcceptDialog()
+                    } else {
+                        UiAutomationAlreadyRegisteredDlg()
+                        AccessRestrictedSettingsDlg()
+                        ShizukuErrorDialog(mainVm.shizukuErrorFlow)
+                        AuthDialog(mainVm.authReasonFlow)
+                        BuildDialog(mainVm.dialogFlow)
+                        mainVm.uploadOptions.ShowDialog()
+                        EditGithubCookieDlg()
+                        mainVm.updateStatus?.UpgradeDialog()
+                        SubsSheet(mainVm, mainVm.sheetSubsIdFlow)
+                        mainVm.inputSubsLinkOption.ContentDialog()
+                        mainVm.ruleGroupState.Render()
+                        TextDialog(mainVm.textFlow)
+                        ShareLogDlg(mainVm.showShareLogDlgFlow)
+                    }
+                }
+            }
+            LaunchedEffect(null) {
+                intent?.let {
+                    mainVm.handleIntent(it)
+                    intent = null
+                }
+            }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        LogUtils.d()
+        activityVisibleCountFlow.update { it + 1 }
+        AccessibilityGuardRuntime.onAppVisible()
+        if (META.isGkdChannel && storeFlow.value.accessibilityGuardEnabled &&
+            !canDrawOverlaysState.updateAndGet()
+        ) {
+            toast("无障碍权限守护需要悬浮窗权限，请重新授权")
+        }
+        if (topActivityFlow.value.appId != META.appId) {
+            synchronized(topActivityFlow) {
+                updateTopActivity(
+                    META.appId,
+                    MainActivity::class.jvmName
+                )
+            }
+        }
+    }
+
+    var isFirstResume = true
+    override fun onResume() {
+        super.onResume()
+        LogUtils.d()
+        if (isFirstResume && startTime - app.startTime < 2000) {
+            isFirstResume = false
+        } else {
+            syncFixState()
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        LogUtils.d()
+        activityVisibleCountFlow.update { (it - 1).coerceAtLeast(0) }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        LogUtils.d()
+    }
+}
+
+val activityVisibleCountFlow = MutableStateFlow(0)
+val isActivityVisible get() = activityVisibleCountFlow.value > 0
+
+val activityNavSourceName by lazy { META.appId + ".activity.nav.source" }
+
+fun Activity.navToMainActivity() {
+    if (intent != null) {
+        val navIntent = Intent(intent)
+        navIntent.component = MainActivity::class.componentName
+        navIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        navIntent.putExtra(activityNavSourceName, this::class.jvmName)
+        startActivity(navIntent)
+    }
+    finish()
+}
+
+private val syncStateMutex = Mutex()
+fun syncFixState() {
+    appScope.launchTry(Dispatchers.IO) {
+        if (syncStateMutex.isLocked) {
+            LogUtils.d("syncFixState isLocked")
+        }
+        syncStateMutex.withLock {
+            updateSystemDefaultAppId()
+            shizukuContextFlow.value.grantSelf()
+            updatePermissionState()
+            fixRestartAutomatorService()
+        }
+    }
+}
+
+@Composable
+private fun ShizukuErrorDialog(stateFlow: MutableStateFlow<Throwable?>) {
+    val state = stateFlow.collectAsState().value
+    if (state != null) {
+        val errorText = remember { state.stackTraceToString() }
+        val appInfoCache = appInfoMapFlow.collectAsState().value
+        val installed = appInfoCache.contains(shizukuAppId)
+        AlertDialog(
+            onDismissRequest = { stateFlow.value = null },
+            title = { Text(text = "授权错误") },
+            text = {
+                Column {
+                    Text(
+                        text = if (installed) {
+                            "Shizuku 授权失败，请检查是否运行"
+                        } else {
+                            "Shizuku 授权失败，检测到 Shizuku 未安装，请先下载后安装，如果你是通过其它方式授权，请忽略此提示自行查找原因"
+                        }
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Box(
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        SelectionContainer(
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .fillMaxWidth()
+                        ) {
+                            Text(
+                                text = errorText,
+                                modifier = Modifier
+                                    .clip(MaterialTheme.shapes.extraSmall)
+                                    .background(MaterialTheme.colorScheme.secondaryContainer)
+                                    .padding(8.dp)
+                                    .heightIn(max = 400.dp)
+                                    .verticalScroll(rememberScrollState()),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        PerfIcon(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .clickable(onClick = throttle {
+                                    copyText(errorText)
+                                })
+                                .padding(4.dp)
+                                .size(20.dp),
+                            imageVector = PerfIcon.ContentCopy,
+                            tint = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.75f),
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                if (installed) {
+                    TextButton(onClick = {
+                        stateFlow.value = null
+                        openApp(shizukuAppId)
+                    }) {
+                        Text(text = "打开 Shizuku")
+                    }
+                } else {
+                    TextButton(onClick = {
+                        stateFlow.value = null
+                        openUri(ShortUrlSet.URL4)
+                    }) {
+                        Text(text = "去下载")
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { stateFlow.value = null }) {
+                    Text(text = "我知道了")
+                }
+            }
+        )
+    }
+}
+
+
+val accessRestrictedSettingsShowFlow = MutableStateFlow(false)
+
+@Composable
+fun AccessRestrictedSettingsDlg() {
+    val a11yRunning by A11yService.isRunning.collectAsState()
+    LaunchedEffect(a11yRunning) {
+        if (a11yRunning) {
+            accessRestrictedSettingsShowFlow.value = false
+        }
+    }
+    val accessRestrictedSettingsShow by accessRestrictedSettingsShowFlow.collectAsState()
+    val mainVm = LocalMainViewModel.current
+    val isA11yPage = mainVm.topRoute is AuthA11yRoute
+    LaunchedEffect(isA11yPage, accessRestrictedSettingsShow) {
+        if (isA11yPage && accessRestrictedSettingsShow && !a11yRunning) {
+            toast("请重新授权以解除限制")
+            accessRestrictedSettingsShowFlow.value = false
+        }
+    }
+    if (accessRestrictedSettingsShow && !isA11yPage && !a11yRunning) {
+        AlertDialog(
+            title = {
+                Text(text = "权限受限")
+            },
+            text = {
+                Text(text = "当前操作权限「访问受限设置」已被限制, 请先解除限制")
+            },
+            onDismissRequest = {
+                accessRestrictedSettingsShowFlow.value = false
+            },
+            confirmButton = {
+                TextButton({
+                    accessRestrictedSettingsShowFlow.value = false
+                    mainVm.navigateWebPage(ShortUrlSet.URL2)
+                }) {
+                    Text(text = "解除")
+                }
+            },
+            dismissButton = {
+                TextButton({
+                    accessRestrictedSettingsShowFlow.value = false
+                }) {
+                    Text(text = "关闭")
+                }
+            },
+        )
+    }
+}
+
+@Composable
+fun UiAutomationAlreadyRegisteredDlg() {
+    if (automationRegisteredExceptionFlow.collectAsState().value != null) {
+        AlertDialog(
+            onDismissRequest = {
+                automationRegisteredExceptionFlow.value = null
+            },
+            title = { Text(text = "启动失败") },
+            text = {
+                Text(text = "自动化服务启动失败，检测到自动化服务已被其他应用占用，请先关闭已有服务后重试\n\n注：自动化服务只能同时运行一个，请确保没有其他应用或测试框架占用后再启动")
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    automationRegisteredExceptionFlow.value = null
+                }) {
+                    Text(text = "我知道了")
+                }
+            }
+        )
+    }
+}

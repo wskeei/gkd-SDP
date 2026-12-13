@@ -1,5 +1,5 @@
 name: 错误反馈 / Bug report
-description: 报告可以在 GKD-SDP 中复现的问题
+description: 报告可以在 SwipeGap 中复现的问题
 title: "[BUG] "
 labels:
   - bug
@@ -8,13 +8,13 @@ body:
   - type: markdown
     attributes:
       value: |
-        感谢反馈。请先搜索已有 Issue/Discussion，并确认问题属于 GKD-SDP，而不是第三方订阅规则或上游 GKD。
+        感谢反馈。请先搜索已有 Issue/Discussion，并确认问题属于 SwipeGap，而不是第三方订阅规则或上游 GKD。
 
         **隐私提示：** 上传日志、截图或录屏前，请删除申请理由、账号、URL 中的 token/Cookie/私密 query、通知正文和其他屏幕敏感内容。URL blocker 问题可以提供合成或脱敏后的 host/path。不要上传 keystore 或密码。
   - type: input
     id: version
     attributes:
-      label: GKD-SDP 版本
+      label: SwipeGap 版本
       description: 例如 2.1.0，以及 Release/Nightly/自行构建来源
       placeholder: 2.1.0 (Release)
     validations:
@@ -90,5 +90,5 @@ body:
           required: true
         - label: 我已删除申请理由、账号、URL 中的凭据/私密参数、密码和不必要的屏幕内容。
           required: true
-        - label: 这是 GKD-SDP 应用本体的问题，而不是第三方规则内容的问题。
+        - label: 这是 SwipeGap 应用本体的问题，而不是第三方规则内容的问题。
           required: true

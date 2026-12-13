@@ -38,7 +38,7 @@
 
 ## Cherry-pick策略
 
-由于项目包名从 `li.songe.gkd` 改为 `li.songe.gkd.sdp`，需要：
+由于项目包名从 `li.songe.gkd` 改为 `io.github.wskeei.swipegap`，需要：
 1. 尝试cherry-pick每个提交
 2. 如果有路径冲突，手动调整路径
 3. 测试确保功能正常

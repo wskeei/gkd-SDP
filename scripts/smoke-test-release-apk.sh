@@ -3,7 +3,7 @@ set -euo pipefail
 
 apk_path=""
 serial=""
-package_name="li.songe.gkd.sdp"
+package_name="io.github.wskeei.swipegap"
 activity_name=".MainActivity"
 keep_data="false"
 while (($# > 0)); do

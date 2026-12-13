@@ -9,7 +9,7 @@ Review scope: current codebase state versus `docs/plans/2026-04-08-action-log-ch
    In `ActionLogVm`, `dailyStatsFlow` still queries with a rolling `System.currentTimeMillis() - 14 * 24 * 60 * 60 * 1000L` cutoff instead of a local-calendar-day-aligned window. This is the exact bug the plan was written to fix. It means the first displayed day is still a partial day and the chart still changes depending on what time the page is opened.
 
    Evidence:
-   - `app/src/main/kotlin/li/songe/gkd/sdp/ui/ActionLogVm.kt:27-31`
+   - `app/src/main/kotlin/io/github/wskeei/swipegap/ui/ActionLogVm.kt:27-31`
    - Planned replacement was `ActionLogStatsPolicy.windowStartEpochMs(...)` in `docs/plans/2026-04-08-action-log-chart-fix-plan.md`
 
    Why this fails the plan:
@@ -21,8 +21,8 @@ Review scope: current codebase state versus `docs/plans/2026-04-08-action-log-ch
    `ActionLogPage` still renders `stats.map { it.count }` directly into the chart and uses `stats.getOrNull(x.toInt())` for labels. Because `queryDailyStats()` only returns dates that have records, dates with zero triggers still disappear from the series. This leaves the chart compressed and semantically wrong even if the SQL query itself succeeds.
 
    Evidence:
-   - `app/src/main/kotlin/li/songe/gkd/sdp/ui/ActionLogPage.kt:258-303`
-   - `app/src/main/kotlin/li/songe/gkd/sdp/data/ActionLog.kt:133-147`
+   - `app/src/main/kotlin/io/github/wskeei/swipegap/ui/ActionLogPage.kt:258-303`
+   - `app/src/main/kotlin/io/github/wskeei/swipegap/data/ActionLog.kt:133-147`
 
    Why this fails the plan:
    - Task 2 required `normalizeDailyStats(...)` to expand sparse rows into a fixed continuous day series.
@@ -32,9 +32,9 @@ Review scope: current codebase state versus `docs/plans/2026-04-08-action-log-ch
 3. **Medium: the required implementation files from the plan were not created**
 
    The plan required a dedicated policy/helper file and two test files:
-   - `app/src/main/kotlin/li/songe/gkd/sdp/util/ActionLogStatsPolicy.kt`
-   - `app/src/test/kotlin/li/songe/gkd/sdp/util/ActionLogStatsPolicyTest.kt`
-   - `app/src/test/kotlin/li/songe/gkd/sdp/ui/ActionLogChartContractTest.kt`
+   - `app/src/main/kotlin/io/github/wskeei/swipegap/util/ActionLogStatsPolicy.kt`
+   - `app/src/test/kotlin/io/github/wskeei/swipegap/util/ActionLogStatsPolicyTest.kt`
+   - `app/src/test/kotlin/io/github/wskeei/swipegap/ui/ActionLogChartContractTest.kt`
 
    All three are absent in the current worktree.
 
@@ -47,7 +47,7 @@ Review scope: current codebase state versus `docs/plans/2026-04-08-action-log-ch
    The chart title is still `"触发趋势 (最近14天)"`, not the planned `"触发趋势（最近14个自然日）"`. That is not just copy drift. It reflects that the implementation never switched from a rolling 14x24h window to the intended local-calendar-day model.
 
    Evidence:
-   - `app/src/main/kotlin/li/songe/gkd/sdp/ui/ActionLogPage.kt:285`
+   - `app/src/main/kotlin/io/github/wskeei/swipegap/ui/ActionLogPage.kt:285`
 
    Why this fails the plan:
    - Task 4 Step 1 explicitly required the copy change after the data semantics were corrected.

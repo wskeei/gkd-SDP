@@ -73,6 +73,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
 
                 <data android:scheme="gkd" />
+                <data android:scheme="swipegap" />
             </intent-filter>
         </activity>
         <activity
@@ -117,7 +118,7 @@
         </provider>
 
         <service
-            android:name="com.google.android.accessibility.selecttospeak.SelectToSpeakService"
+            android:name=".service.SwipeGapAccessibilityService"
             android:exported="false"
             android:label="@string/app_name"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
@@ -244,7 +245,7 @@
                 android:value="true" />
             <meta-data
                 android:name="QS_TILE_URI"
-                android:value="gkd://page" />
+                android:value="swipegap://page" />
 
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
@@ -258,7 +259,7 @@
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <meta-data
                 android:name="QS_TILE_URI"
-                android:value="gkd://page/2" />
+                android:value="swipegap://page/2" />
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
@@ -274,7 +275,7 @@
                 android:value="true" />
             <meta-data
                 android:name="QS_TILE_URI"
-                android:value="gkd://page/1" />
+                android:value="swipegap://page/1" />
 
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
@@ -291,7 +292,7 @@
                 android:value="true" />
             <meta-data
                 android:name="QS_TILE_URI"
-                android:value="gkd://page/1" />
+                android:value="swipegap://page/1" />
 
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
@@ -308,7 +309,7 @@
                 android:value="true" />
             <meta-data
                 android:name="QS_TILE_URI"
-                android:value="gkd://page?tab=1" />
+                android:value="swipegap://page?tab=1" />
 
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
@@ -325,7 +326,7 @@
                 android:value="true" />
             <meta-data
                 android:name="QS_TILE_URI"
-                android:value="gkd://page/1" />
+                android:value="swipegap://page/1" />
 
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
@@ -342,7 +343,7 @@
                 android:value="true" />
             <meta-data
                 android:name="QS_TILE_URI"
-                android:value="gkd://page/1" />
+                android:value="swipegap://page/1" />
 
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />

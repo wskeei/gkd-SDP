@@ -1,6 +1,6 @@
 # GitHub 仓库设置基线
 
-本文件记录 GKD-SDP 依赖的 GitHub 原生设置。它不包含 token、secret 值或账户隐私信息；修改设置后应更新审计日期和相关命令输出摘要。
+本文件记录 SwipeGap 依赖的 GitHub 原生设置。它不包含 token、secret 值或账户隐私信息；修改设置后应更新审计日期和相关命令输出摘要。
 
 ## 协作与安全
 
@@ -27,14 +27,14 @@
 ## 审计命令
 
 ```bash
-gh api repos/wskeei/gkd-SDP \
+gh api repos/wskeei/swipegap \
   --jq '{has_issues,has_discussions,delete_branch_on_merge,security_and_analysis}'
-gh api repos/wskeei/gkd-SDP/actions/permissions/workflow
-gh api repos/wskeei/gkd-SDP/actions/permissions
-gh api repos/wskeei/gkd-SDP/rulesets/20211725
-gh api repos/wskeei/gkd-SDP/immutable-releases
-gh run list --repo wskeei/gkd-SDP --limit 20
-gh release list --repo wskeei/gkd-SDP --limit 20
+gh api repos/wskeei/swipegap/actions/permissions/workflow
+gh api repos/wskeei/swipegap/actions/permissions
+gh api repos/wskeei/swipegap/rulesets/20211725
+gh api repos/wskeei/swipegap/immutable-releases
+gh run list --repo wskeei/swipegap --limit 20
+gh release list --repo wskeei/swipegap --limit 20
 ```
 
 修改 required check 名称、workflow 权限或 release Environment 后，先在 PR 上验证，再更新 Ruleset；不要先写入一个尚不存在的 check，避免锁住 `main`。

@@ -3,7 +3,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 VERIFY_SCRIPT="${SCRIPT_DIR}/verify-release-metadata.sh"
-TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/gkd-sdp-release-metadata.XXXXXX")"
+TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/swipegap-release-metadata.XXXXXX")"
 
 fail() {
     printf 'FAIL: %s\n' "$1" >&2

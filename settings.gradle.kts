@@ -1,4 +1,4 @@
-rootProject.name = "gkd"
+rootProject.name = "SwipeGap"
 include(
     ":app",
     ":hidden_api",

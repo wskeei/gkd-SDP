@@ -4,16 +4,16 @@
 
 1. **18e22225** - `perf: rm empty log folder`
    - 修复：过滤掉空的日志文件夹，优化日志打包
-   - 文件：`app/src/main/kotlin/li/songe/gkd/sdp/util/FolderExt.kt`
+   - 文件：`app/src/main/kotlin/io/github/wskeei/swipegap/util/FolderExt.kt`
 
 2. **b07f6b42** - `fix: getExternalFilesDir null (#1333)`  
    - 修复：处理getExternalFilesDir()可能返回null的情况
    - 影响：防止在某些设备上崩溃
-   - 文件：`app/src/main/kotlin/li/songe/gkd/sdp/util/FolderExt.kt`
+   - 文件：`app/src/main/kotlin/io/github/wskeei/swipegap/util/FolderExt.kt`
 
 3. **9da8d800** - `fix: auto check app update`
    - 修复：自动检查应用更新功能
-   - 文件：`app/src/main/kotlin/li/songe/gkd/sdp/MainViewModel.kt`, `app/src/main/kotlin/li/songe/gkd/sdp/util/Upgrade.kt`
+   - 文件：`app/src/main/kotlin/io/github/wskeei/swipegap/MainViewModel.kt`, `app/src/main/kotlin/io/github/wskeei/swipegap/util/Upgrade.kt`
 
 4. **aa18760f** - `perf: build.gradle.kts`
    - 优化：清理构建配置
@@ -69,7 +69,7 @@
 
 2. **依赖更新**：已更新到较新版本，但未应用最新的依赖命名规范变更（需要大量代码修改）
 
-3. **包名差异**：由于项目包名从 `li.songe.gkd` 改为 `li.songe.gkd.sdp`，大部分涉及代码的提交都需要手动调整路径
+3. **包名差异**：由于项目包名从 `li.songe.gkd` 改为 `io.github.wskeei.swipegap`，大部分涉及代码的提交都需要手动调整路径
 
 4. **后续策略**：
    - 定期关注上游的重大bug修复

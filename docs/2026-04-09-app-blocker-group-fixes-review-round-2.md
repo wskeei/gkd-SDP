@@ -9,9 +9,9 @@ Reviewed range: `b6e0e34d..767727db`
 ### 1. Minor: fixing the top-edge bounce now also disables normal swipe-to-dismiss whenever the sheet is at the top
 
 Files:
-- `app/src/main/kotlin/li/songe/gkd/sdp/ui/AppBlockerEditorPolicy.kt:17-21`
-- `app/src/main/kotlin/li/songe/gkd/sdp/ui/AppBlockerPage.kt:793-809`
-- `app/src/main/kotlin/li/songe/gkd/sdp/ui/AppBlockerPage.kt:948-967`
+- `app/src/main/kotlin/io/github/wskeei/swipegap/ui/AppBlockerEditorPolicy.kt:17-21`
+- `app/src/main/kotlin/io/github/wskeei/swipegap/ui/AppBlockerPage.kt:793-809`
+- `app/src/main/kotlin/io/github/wskeei/swipegap/ui/AppBlockerPage.kt:948-967`
 
 `canDragSheet(...)` now returns `true` only after the inner content has already scrolled away from the top. That value is wired directly into `ModalBottomSheet(sheetGesturesEnabled = swipeEnabled)`.
 
@@ -40,7 +40,7 @@ The previous three review findings appear resolved:
 
 Commands run against the worktree:
 
-- `.\gradlew.bat :app:testGkdDebugUnitTest --tests "li.songe.gkd.sdp.ui.AppBlockerEditorPolicyTest" --tests "li.songe.gkd.sdp.ui.AppBlockerVmGroupEditorTest"`
+- `.\gradlew.bat :app:testGkdDebugUnitTest --tests "io.github.wskeei.swipegap.ui.AppBlockerEditorPolicyTest" --tests "io.github.wskeei.swipegap.ui.AppBlockerVmGroupEditorTest"`
 - `.\gradlew.bat :app:compileGkdDebugKotlin`
 
 Result:

@@ -1,12 +1,12 @@
-# Contributing to GKD-SDP
+# Contributing to SwipeGap
 
-感谢你愿意为 GKD-SDP 提交反馈或代码。GKD-SDP 是由个人维护的 GKD fork，目标是把无障碍自动化能力和数字自律保护结合起来。项目欢迎小而清晰的修复和文档改进，但不承诺每个提议都会合并。
+感谢你愿意为 SwipeGap 提交反馈或代码。SwipeGap 是由个人维护的 GKD fork，目标是把无障碍自动化能力和数字自律保护结合起来。项目欢迎小而清晰的修复和文档改进，但不承诺每个提议都会合并。
 
 ## 先选择正确的入口
 
-- 可复现的应用 bug：使用 [Bug report](https://github.com/wskeei/gkd-SDP/issues/new?template=bug_report.yml)。
-- 已经明确、可执行的功能需求：使用 [Feature request](https://github.com/wskeei/gkd-SDP/issues/new?template=feature_request.yml)。
-- 使用问答、规则讨论、设备兼容性或尚不确定的想法：使用 [Discussions](https://github.com/wskeei/gkd-SDP/discussions)。
+- 可复现的应用 bug：使用 [Bug report](https://github.com/wskeei/swipegap/issues/new?template=bug_report.yml)。
+- 已经明确、可执行的功能需求：使用 [Feature request](https://github.com/wskeei/swipegap/issues/new?template=feature_request.yml)。
+- 使用问答、规则讨论、设备兼容性或尚不确定的想法：使用 [Discussions](https://github.com/wskeei/swipegap/discussions)。
 - 未公开的安全漏洞：不要创建公开 Issue，按 [SECURITY.md](SECURITY.md) 的方式私密报告。
 - 只影响上游 GKD、第三方订阅规则或选择器内容的问题，应先确认是否应该反馈给对应的维护者。
 

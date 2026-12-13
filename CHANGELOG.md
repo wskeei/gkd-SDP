@@ -1,10 +1,18 @@
 # Changelog
 
-All notable GKD-SDP changes are documented here. The format follows
+All notable SwipeGap changes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Changed
+
+- Rename the Android app and project to SwipeGap. The application ID and
+  Kotlin namespace are now `io.github.wskeei.swipegap`. Install it separately
+  from GKD-SDP and follow the [migration guide](docs/migrating-to-swipegap.md).
+- Publish the SwipeGap APK and its updater manifest under separate names so
+  the old and new application IDs do not share an update channel.
 
 ### Added
 
@@ -258,12 +266,12 @@ since that base rather than repeating upstream release notes.
   when the required service permission is disabled.
 - Added screenshot protection for the usage reason overlay.
 
-[Unreleased]: https://github.com/wskeei/gkd-SDP/compare/v2.3.0...HEAD
-[2.3.0]: https://github.com/wskeei/gkd-SDP/compare/v2.1.0...v2.3.0
-[2.1.0]: https://github.com/wskeei/gkd-SDP/compare/v2.0.0-beta.6...v2.1.0
-[2.0.0-beta.6]: https://github.com/wskeei/gkd-SDP/compare/v2.0.0-beta.5...v2.0.0-beta.6
-[2.0.0-beta.5]: https://github.com/wskeei/gkd-SDP/compare/v2.0.0-beta.4...v2.0.0-beta.5
-[2.0.0-beta.4]: https://github.com/wskeei/gkd-SDP/releases/tag/v2.0.0-beta.4
-[2.0.0-beta.3]: https://github.com/wskeei/gkd-SDP/releases/tag/v2.0.0-beta.3
-[2.0.0-beta.2]: https://github.com/wskeei/gkd-SDP/releases/tag/v2.0.0-beta.2
-[2.0.0-beta.1]: https://github.com/wskeei/gkd-SDP/releases/tag/v2.0.0-beta.1
+[Unreleased]: https://github.com/wskeei/swipegap/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/wskeei/swipegap/compare/v2.1.0...v2.3.0
+[2.1.0]: https://github.com/wskeei/swipegap/compare/v2.0.0-beta.6...v2.1.0
+[2.0.0-beta.6]: https://github.com/wskeei/swipegap/compare/v2.0.0-beta.5...v2.0.0-beta.6
+[2.0.0-beta.5]: https://github.com/wskeei/swipegap/compare/v2.0.0-beta.4...v2.0.0-beta.5
+[2.0.0-beta.4]: https://github.com/wskeei/swipegap/releases/tag/v2.0.0-beta.4
+[2.0.0-beta.3]: https://github.com/wskeei/swipegap/releases/tag/v2.0.0-beta.3
+[2.0.0-beta.2]: https://github.com/wskeei/swipegap/releases/tag/v2.0.0-beta.2
+[2.0.0-beta.1]: https://github.com/wskeei/swipegap/releases/tag/v2.0.0-beta.1

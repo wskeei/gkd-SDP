@@ -13,12 +13,12 @@
 ## File Map
 
 **Create:**
-- `app/src/main/kotlin/li/songe/gkd/sdp/service/UsageGuardCountdownOverlayService.kt`
-- `app/src/main/kotlin/li/songe/gkd/sdp/util/UsageGuardCountdownOverlayPolicy.kt`
-- `app/src/test/kotlin/li/songe/gkd/sdp/util/UsageGuardCountdownOverlayPolicyTest.kt`
+- `app/src/main/kotlin/io/github/wskeei/swipegap/service/UsageGuardCountdownOverlayService.kt`
+- `app/src/main/kotlin/io/github/wskeei/swipegap/util/UsageGuardCountdownOverlayPolicy.kt`
+- `app/src/test/kotlin/io/github/wskeei/swipegap/util/UsageGuardCountdownOverlayPolicyTest.kt`
 
 **Modify:**
-- `app/src/main/kotlin/li/songe/gkd/sdp/a11y/UsageGuardEngine.kt`
+- `app/src/main/kotlin/io/github/wskeei/swipegap/a11y/UsageGuardEngine.kt`
 
 **Responsibilities:**
 - `UsageGuardCountdownOverlayPolicy.kt`: pure countdown formatting and visibility gating rules.
@@ -39,15 +39,15 @@ The existing code already calls `UsageGuardEngine.onAppChanged(...)`, already re
 ### Task 1: Lock countdown formatting and visibility rules with pure tests first
 
 **Files:**
-- Create: `app/src/test/kotlin/li/songe/gkd/sdp/util/UsageGuardCountdownOverlayPolicyTest.kt`
-- Create: `app/src/main/kotlin/li/songe/gkd/sdp/util/UsageGuardCountdownOverlayPolicy.kt`
+- Create: `app/src/test/kotlin/io/github/wskeei/swipegap/util/UsageGuardCountdownOverlayPolicyTest.kt`
+- Create: `app/src/main/kotlin/io/github/wskeei/swipegap/util/UsageGuardCountdownOverlayPolicy.kt`
 
 - [ ] **Step 1: Write the failing formatter and visibility contract tests**
 
 ```kotlin
-package li.songe.gkd.sdp.util
+package io.github.wskeei.swipegap.util
 
-import li.songe.gkd.sdp.data.UsageGuardRecord
+import io.github.wskeei.swipegap.data.UsageGuardRecord
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -141,9 +141,9 @@ Expected: FAIL because `UsageGuardCountdownOverlayPolicy` does not exist yet.
 - [ ] **Step 3: Implement the pure countdown helper**
 
 ```kotlin
-package li.songe.gkd.sdp.util
+package io.github.wskeei.swipegap.util
 
-import li.songe.gkd.sdp.data.UsageGuardRecord
+import io.github.wskeei.swipegap.data.UsageGuardRecord
 import java.util.Locale
 
 object UsageGuardCountdownOverlayPolicy {
@@ -193,7 +193,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit the pure helper before touching runtime code**
 
 ```powershell
-git add app/src/main/kotlin/li/songe/gkd/sdp/util/UsageGuardCountdownOverlayPolicy.kt app/src/test/kotlin/li/songe/gkd/sdp/util/UsageGuardCountdownOverlayPolicyTest.kt
+git add app/src/main/kotlin/io/github/wskeei/swipegap/util/UsageGuardCountdownOverlayPolicy.kt app/src/test/kotlin/io/github/wskeei/swipegap/util/UsageGuardCountdownOverlayPolicyTest.kt
 git commit -m "test: add usage guard countdown overlay policy"
 ```
 
@@ -202,12 +202,12 @@ git commit -m "test: add usage guard countdown overlay policy"
 ### Task 2: Add the standalone countdown overlay service with drag support
 
 **Files:**
-- Create: `app/src/main/kotlin/li/songe/gkd/sdp/service/UsageGuardCountdownOverlayService.kt`
+- Create: `app/src/main/kotlin/io/github/wskeei/swipegap/service/UsageGuardCountdownOverlayService.kt`
 
 - [ ] **Step 1: Add the service shell and intent contract**
 
 ```kotlin
-package li.songe.gkd.sdp.service
+package io.github.wskeei.swipegap.service
 
 import android.graphics.PixelFormat
 import android.view.Gravity
@@ -218,7 +218,7 @@ import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
-import li.songe.gkd.sdp.a11y.UsageGuardEngine
+import io.github.wskeei.swipegap.a11y.UsageGuardEngine
 
 class UsageGuardCountdownOverlayService : LifecycleService(), SavedStateRegistryOwner {
     private val windowManager by lazy { getSystemService(WINDOW_SERVICE) as WindowManager }
@@ -376,7 +376,7 @@ Expected: PASS and no unresolved Compose or overlay-service symbols during compi
 - [ ] **Step 6: Commit the standalone overlay**
 
 ```powershell
-git add app/src/main/kotlin/li/songe/gkd/sdp/service/UsageGuardCountdownOverlayService.kt
+git add app/src/main/kotlin/io/github/wskeei/swipegap/service/UsageGuardCountdownOverlayService.kt
 git commit -m "feat: add usage guard countdown overlay service"
 ```
 
@@ -385,7 +385,7 @@ git commit -m "feat: add usage guard countdown overlay service"
 ### Task 3: Extend UsageGuardEngine to own countdown visibility
 
 **Files:**
-- Modify: `app/src/main/kotlin/li/songe/gkd/sdp/a11y/UsageGuardEngine.kt`
+- Modify: `app/src/main/kotlin/io/github/wskeei/swipegap/a11y/UsageGuardEngine.kt`
 
 - [ ] **Step 1: Add engine state for the countdown overlay instance**
 
@@ -558,7 +558,7 @@ Expected: both commands PASS.
 - [ ] **Step 7: Commit the runtime wiring**
 
 ```powershell
-git add app/src/main/kotlin/li/songe/gkd/sdp/a11y/UsageGuardEngine.kt
+git add app/src/main/kotlin/io/github/wskeei/swipegap/a11y/UsageGuardEngine.kt
 git commit -m "feat: wire usage guard countdown overlay"
 ```
 

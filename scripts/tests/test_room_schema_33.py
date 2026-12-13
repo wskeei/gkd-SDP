@@ -4,8 +4,8 @@ import unittest
 
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-SCHEMA_DIR = ROOT / "app" / "schemas" / "li.songe.gkd.sdp.db.AppDb"
-APP_DB = ROOT / "app" / "src" / "main" / "kotlin" / "li" / "songe" / "gkd" / "sdp" / "db" / "AppDb.kt"
+SCHEMA_DIR = ROOT / "app" / "schemas" / "io.github.wskeei.swipegap.db.AppDb"
+APP_DB = ROOT / "app" / "src" / "main" / "kotlin" / "io" / "github" / "wskeei" / "swipegap" / "db" / "AppDb.kt"
 
 
 class RoomSchema33Test(unittest.TestCase):
