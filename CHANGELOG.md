@@ -21,6 +21,8 @@ All notable SwipeGap changes are documented here. The format follows
 
 ### Fixed
 
+- Keep the app blocker visible if Android rejects the Home action. Retry
+  without recording another interception, or return to the launcher manually.
 - Restore installation history CSV export using the configured file provider.
   Quote CSV fields and guard against spreadsheet formula prefixes.
 - Count each installed app once per local calendar day across the 90-day
@@ -36,6 +38,8 @@ All notable SwipeGap changes are documented here. The format follows
 
 ### Maintenance
 
+- Fix links to the renamed Kotlin package, check maintained Markdown links
+  offline in CI, and document the checks available without the Android SDK.
 - Remove obsolete DAO queries, the unused focus selection state and redundant
   build dependencies. Keep legacy tables and all existing migration paths.
 - Share selector traversal, date tracking and lock input logic. Use Gradle

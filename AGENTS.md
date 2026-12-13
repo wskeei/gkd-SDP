@@ -37,13 +37,13 @@ SwipeGap 是基于上游 GKD 的非官方 Android fork。项目保留选择器�
 ## 仓库地图
 
 - `app/`：Android 主应用。
-  - `app/src/main/kotlin/io/github/wskeei/SwipeGap/a11y/`：无障碍运行时、前台应用协调和限制引擎。
-  - `app/src/main/kotlin/io/github/wskeei/SwipeGap/service/`：Android Service、前台服务和 Overlay。
-  - `app/src/main/kotlin/io/github/wskeei/SwipeGap/ui/`：Compose 页面、组件和 ViewModel。
-  - `app/src/main/kotlin/io/github/wskeei/SwipeGap/data/`：Room entity、DAO 和领域数据模型。
-  - `app/src/main/kotlin/io/github/wskeei/SwipeGap/db/`：Room 数据库与迁移。
-  - `app/src/main/kotlin/io/github/wskeei/SwipeGap/store/`：文件持久化的 StateFlow 设置。
-  - `app/src/main/kotlin/io/github/wskeei/SwipeGap/shizuku/`：Shizuku/Binder 特权能力。
+  - `app/src/main/kotlin/io/github/wskeei/swipegap/a11y/`：无障碍运行时、前台应用协调和限制引擎。
+  - `app/src/main/kotlin/io/github/wskeei/swipegap/service/`：Android Service、前台服务和 Overlay。
+  - `app/src/main/kotlin/io/github/wskeei/swipegap/ui/`：Compose 页面、组件和 ViewModel。
+  - `app/src/main/kotlin/io/github/wskeei/swipegap/data/`：Room entity、DAO 和领域数据模型。
+  - `app/src/main/kotlin/io/github/wskeei/swipegap/db/`：Room 数据库与迁移。
+  - `app/src/main/kotlin/io/github/wskeei/swipegap/store/`：文件持久化的 StateFlow 设置。
+  - `app/src/main/kotlin/io/github/wskeei/swipegap/shizuku/`：Shizuku/Binder 特权能力。
   - `app/src/test/`：JVM 单元与契约测试。
   - `app/schemas/`：必须进入版本控制的 Room schema 历史。
 - `selector/`：Kotlin Multiplatform 选择器解析和匹配逻辑。
@@ -62,8 +62,8 @@ SwipeGap 是基于上游 GKD 的非官方 Android fork。项目保留选择器�
   严格无障碍能力可能只在 `gkd` 生效，不能用 `gkd` 的假设破坏 `play`。
 - 依赖版本集中在 `gradle/libs.versions.toml`。不要在源码、workflow 或文档中再硬编码
   一套版本；新增或升级依赖前说明必要性、许可证、APK/构建影响和安全影响。
-- 开发与自测阶段优先使用本地 JDK 21 + Android SDK 进行快速验证，不要把 GitHub Actions 当成中间开发循环的远程编译/测试器；全部改动在本地验证通过后，再在最终提交 PR 时交给 GitHub Actions 完成合并前权威门禁。
-- 仅当本机确实没有 JDK 21、Android SDK 或可用网络时，才回退为不依赖 Android 环境的检查；不要修改 Gradle wrapper、仓库或依赖来迁就本机，也不要把未运行写成“已通过”。
+- 开发与自测优先使用本地 JDK 21 + Android SDK，不要把 GitHub Actions 当作日常迭代的编译器。
+  不修改 Gradle wrapper、仓库或依赖来迁就本机。
 
 统一本地验证入口（自动识别本机 JDK 21 与 Android SDK，含 Homebrew/macOS 与 `local.properties`）：
 
@@ -103,9 +103,10 @@ python3 scripts/verify-security-dependency-report.py \
   :app:assemblePlayRelease
 ```
 
-任何任务结束前至少运行 `git diff --check` 和所有可用的本地针对性测试（提交 PR 前运行
-`bash scripts/verify-local.sh --full`）。只有在本机确实缺少完整 Gradle/Android 环境时，
-才退回不依赖 Android 环境的 shell/Python/静态检查，并在交接中明确列出未执行项和原因。
+任何任务结束前至少运行 `git diff --check` 和所有可用的本地针对性测试。提交 PR 前运行
+`bash scripts/verify-local.sh --full`。仅当 JDK 21、Android SDK 缺失或网络阻断必要的依赖下载时，
+改用 [README_DEV 的离线检查](README_DEV.md#build-and-test)，在 PR 中列出未执行项和原因。
+本地回退不能替代合并前的 CI，也不能将测试失败当成环境缺失。
 
 ## 编码与设计约定
 
@@ -211,9 +212,8 @@ python3 scripts/verify-security-dependency-report.py \
   `refactor:`、`build:`、`ci:`、`chore:`。提交只包含本任务文件。
 - 除非用户或任务明确授权远端操作，不自行 push、创建 PR、合并或发布。远端流程在范围内
   时，禁止直接推送或强推 `main`；通过 PR 合并。
-- 开发中间过程在本地用 `bash scripts/verify-local.sh --fast`（或 `--gradlew`）迭代验证，
-  全部开发完成后运行 `bash scripts/verify-local.sh --full` 通过后再统一推送并提 PR，避免
-  频繁推送后干等远端 Actions。
+- 本地用 `bash scripts/verify-local.sh --fast`（或 `--gradlew`）迭代，按上面的本地验证要求
+  完成完整检查或明确记录受限环境的回退结果后，再统一推送并提 PR。
 - PR 描述要写明目的、影响范围、明确未改内容、验证命令、Actions 链接、真机证据和未验证项。
 - PR 必须等待 `quality`、`build`、`dependency-review` 以及 CodeQL 的适用检查完成。失败
   就读取日志、修复并重新验证，不能在 pending/failing 状态下宣称完成。
