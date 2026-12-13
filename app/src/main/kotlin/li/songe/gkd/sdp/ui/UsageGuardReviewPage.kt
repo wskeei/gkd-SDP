@@ -38,14 +38,11 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -87,18 +84,7 @@ class UsageGuardReviewVm : BaseViewModel() {
     val selectedInterceptFilterFlow = interceptFilterFlow
     val selectedMetricFlow = metricFlow
 
-    private val todayFlow = flow {
-        var current = reviewClock()
-        emit(current)
-        while (true) {
-            delay(60_000L)
-            val next = reviewClock()
-            if (next != current) {
-                current = next
-                emit(current)
-            }
-        }
-    }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.Eagerly, reviewClock())
+    private val todayFlow = localDayState(viewModelScope)
 
     val reviewUiStateFlow = combine(
         rangeFlow,
@@ -174,10 +160,6 @@ class UsageGuardReviewVm : BaseViewModel() {
         val today: LocalDate,
         val zoneId: ZoneId,
     )
-
-    private data class ReviewClock(val date: LocalDate, val zoneId: ZoneId)
-
-    private fun reviewClock() = ReviewClock(LocalDate.now(), ZoneId.systemDefault())
 }
 
 @Serializable
