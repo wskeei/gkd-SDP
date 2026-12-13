@@ -134,6 +134,10 @@ All self-control overlay starts/stops go through [`SelfControlOverlayLauncher`](
 
 System navigation from self-control overlays uses [`A11yRuleEngine.performActionHome`](app/src/main/kotlin/io/github/wskeei/swipegap/a11y/A11yRuleEngine.kt), which injects `KEYCODE_HOME` through Shizuku when possible and falls back to `GLOBAL_ACTION_HOME`. `SafeInputManager.key()` must return the actual down/up injection result; do not treat a non-null manager as success.
 
+App Blocker debounces accepted starts for two seconds of elapsed time within
+one observed foreground visit. A different foreground package ends that visit;
+a same-app reconciliation does not. Rule schedules still use local wall time.
+
 For App Blocker, a rejected Home request keeps the overlay mounted. Both the
 button and timer share one exit handler. A retry can succeed, or a fresh
 foreground event for the configured launcher can confirm manual Home. The
