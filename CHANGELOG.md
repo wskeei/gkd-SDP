@@ -40,6 +40,8 @@ All notable SwipeGap changes are documented here. The format follows
 - Keep Android rotation settings on automation disconnect and preserve local
   platform-app selection. Avoid labeling a snapshot with another app's activity
   and omit known-empty folders from the diagnostic archive.
+- Correct activity prefix matching for global rules without overriding their
+  excluded pages.
 
 ## [3.0.0] - 2026-12-13
 
