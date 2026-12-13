@@ -6,6 +6,12 @@ All notable SwipeGap changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Experiment with a local-first Analytics overview: a decorative spatial ribbon,
+  absolute interval comparisons and selectable activity peaks. Keep quantitative
+  charts flat, and distinguish missing samples from real zeros.
+
 ## [3.1.0] - 2026-12-14
 
 ### Added

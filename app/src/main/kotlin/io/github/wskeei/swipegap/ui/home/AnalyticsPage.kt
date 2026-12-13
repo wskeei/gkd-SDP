@@ -3,23 +3,23 @@ package io.github.wskeei.swipegap.ui.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,26 +27,39 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.wskeei.swipegap.ui.UsageGuardReviewRoute
 import io.github.wskeei.swipegap.ui.component.PerfTopAppBar
 import io.github.wskeei.swipegap.ui.component.useScrollBehaviorState
+import io.github.wskeei.swipegap.ui.home.HomeDashboardPolicy.BreakdownTab
+import io.github.wskeei.swipegap.ui.home.HomeDashboardPolicy.HomeDashboardSnapshot
+import io.github.wskeei.swipegap.ui.share.LocalDarkTheme
 import io.github.wskeei.swipegap.ui.share.LocalMainViewModel
 import io.github.wskeei.swipegap.ui.style.EmptyHeight
 import io.github.wskeei.swipegap.ui.style.itemHorizontalPadding
 import io.github.wskeei.swipegap.ui.style.surfaceCardColors
-import io.github.wskeei.swipegap.util.DigitalSelfDisciplineReviewPolicy
+import io.github.wskeei.swipegap.util.DigitalSelfDisciplineReviewPolicy.Range
+import io.github.wskeei.swipegap.util.DigitalSelfDisciplineReviewPolicy.ReviewMetric
 import io.github.wskeei.swipegap.util.throttle
 
 @Composable
@@ -85,284 +98,291 @@ fun useAnalyticsPage(): ScaffoldExt {
         val selectedTrendMetric by vm.dashboardTrendMetricFlow.collectAsState()
         val selectedBreakdownTab by vm.dashboardBreakdownTabFlow.collectAsState()
         val snapshot by vm.dashboardSnapshotFlow.collectAsState()
-        val palette = rememberAnalyticsPalette()
-
-        Column(
+        AnalyticsDashboard(
+            snapshot = snapshot,
+            range = selectedRange,
+            trend = selectedTrendMetric,
+            breakdown = selectedBreakdownTab,
+            onRange = vm::updateDashboardRange,
+            onTrend = vm::updateDashboardTrendMetric,
+            onBreakdown = vm::updateDashboardBreakdownTab,
             modifier = Modifier
                 .verticalScroll(scrollState)
                 .padding(contentPadding)
                 .padding(horizontal = itemHorizontalPadding),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            // Time Range Selector
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                val ranges = DigitalSelfDisciplineReviewPolicy.Range.entries
-                ranges.forEachIndexed { index, range ->
-                    val selected = selectedRange == range
-                    SegmentedButton(
-                        selected = selected,
-                        onClick = { vm.updateDashboardRange(range) },
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = ranges.size),
-                        modifier = Modifier.semantics {
-                            stateDescription = if (selected) "${range.label}，已选择" else "${range.label}，未选择"
-                        },
-                        label = {
-                            Text(
-                                text = range.label,
-                                maxLines = 1,
-                                softWrap = false,
-                            )
-                        },
-                    )
-                }
-            }
+        )
+    }
+}
 
-            // 1. Primary 2x2 KPI Overview
-            val m = snapshot.heroMetrics
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    AnalyticsKpiCard(
-                        title = "拦截阻断",
-                        value = "${m.interceptCount}",
-                        unit = "次",
-                        supporting = if (m.autoActionCount > 0) {
-                            "自动规则执行 ${m.autoActionCount} 次"
-                        } else {
-                            "有效间隔 ${m.validInterceptIntervals} 条"
-                        },
-                        accent = palette.intercept,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
-                    )
-                    AnalyticsKpiCard(
-                        title = "主动劝退",
-                        value = "${m.resistedCount}",
-                        unit = "次",
-                        supporting = if (m.resistRateText != "—") {
-                            "放弃打开占比 ${m.resistRateText}"
-                        } else {
-                            "申请前选择放弃"
-                        },
-                        accent = palette.resist,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
-                    )
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    AnalyticsKpiCard(
-                        title = "使用申请",
-                        value = "${m.requestCount}",
-                        unit = "次",
-                        supporting = "累计申请 ${m.totalRequestedMinutes} 分钟",
-                        accent = palette.request,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
-                    )
-                    AnalyticsKpiCard(
-                        title = "平均间用比",
-                        value = m.averageRatioText,
-                        unit = null,
-                        supporting = if (m.ratioDeltaText != "—") {
-                            "较上一周期 ${m.ratioDeltaText}"
-                        } else {
-                            "未使用间隔 ÷ 申请时长"
-                        },
-                        accent = palette.ratio,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
-                    )
-                }
-            }
-
-            // 2. Rhythm Grouped Bar Chart
-            AnalyticsSectionCard(
-                title = "节律分布",
-                subtitle = when (selectedRange) {
-                    DigitalSelfDisciplineReviewPolicy.Range.Today -> "今日 6 个时段的拦截与申请对比"
-                    DigitalSelfDisciplineReviewPolicy.Range.SevenDays -> "近 7 天逐日拦截与申请对比"
-                    DigitalSelfDisciplineReviewPolicy.Range.ThirtyDays -> "近 30 天每 5 日聚合对比"
-                },
-            ) {
-                RhythmGroupedBarChart(
-                    columns = snapshot.barColumns,
-                    semanticSummary = snapshot.barSemanticSummary,
-                    textRows = snapshot.barTextRows,
-                    palette = palette,
-                )
-            }
-
-            // 3. Secondary Depth Metrics (2x2)
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    AnalyticsKpiCard(
-                        title = "平均未使用间隔",
-                        value = m.averageGapText,
-                        unit = null,
-                        supporting = if (m.longestCalmGapText != "—") {
-                            "最长冷静 ${m.longestCalmGapText}"
-                        } else if (m.gapDeltaText != "—") {
-                            "较上期 ${m.gapDeltaText}"
-                        } else {
-                            "相邻申请的冷静间隔"
-                        },
-                        accent = palette.resist,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
-                    )
-                    AnalyticsKpiCard(
-                        title = "提前结束克制率",
-                        value = m.earlyExitRateText,
-                        unit = null,
-                        supporting = "实际使用 ${m.totalUsedDurationText}",
-                        accent = palette.intercept,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
-                    )
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    AnalyticsKpiCard(
-                        title = "平均拦截间隔",
-                        value = m.averageInterceptIntervalText,
-                        unit = null,
-                        supporting = if (m.interceptDeltaText != "—") {
-                            "较上一周期 ${m.interceptDeltaText}"
-                        } else {
-                            "有效样本 ${m.validInterceptIntervals} 条"
-                        },
-                        accent = palette.request,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
-                    )
-                    AnalyticsKpiCard(
-                        title = "集中高发时段",
-                        value = m.peakPeriodLabel,
-                        unit = if (m.peakPeriodCount > 0) "${m.peakPeriodCount} 次" else null,
-                        supporting = m.peakHintText,
-                        accent = palette.warning,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
-                    )
-                }
-            }
-
-            // 4. Rhythm Trend Line Chart
-            AnalyticsSectionCard(
-                title = "节律趋势",
-                subtitle = "本期与上一周期保持同一统计口径",
-            ) {
-                val metrics = listOf(
-                    DigitalSelfDisciplineReviewPolicy.ReviewMetric.USAGE_RATIO to "间用比",
-                    DigitalSelfDisciplineReviewPolicy.ReviewMetric.USAGE_GAP to "未使用间隔",
-                    DigitalSelfDisciplineReviewPolicy.ReviewMetric.INTERCEPT_INTERVAL to "拦截间隔",
-                )
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    metrics.forEachIndexed { index, (metric, label) ->
-                        val selected = selectedTrendMetric == metric
-                        SegmentedButton(
-                            selected = selected,
-                            onClick = { vm.updateDashboardTrendMetric(metric) },
-                            shape = SegmentedButtonDefaults.itemShape(index = index, count = metrics.size),
-                            icon = {},
-                            modifier = Modifier.semantics {
-                                stateDescription = if (selected) "$label，已选择" else "$label，未选择"
-                            },
-                            label = {
-                                Text(
-                                    text = label,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                )
-                            },
-                        )
-                    }
-                }
-                val accent = when (selectedTrendMetric) {
-                    DigitalSelfDisciplineReviewPolicy.ReviewMetric.USAGE_RATIO -> palette.ratio
-                    DigitalSelfDisciplineReviewPolicy.ReviewMetric.USAGE_GAP -> palette.resist
-                    DigitalSelfDisciplineReviewPolicy.ReviewMetric.INTERCEPT_INTERVAL -> palette.intercept
-                }
-                RhythmLineTrendChart(
-                    presentation = snapshot.trendFor(selectedTrendMetric),
-                    accentColor = accent,
-                    palette = palette,
-                )
-            }
-
-            // 5. Breakdown Donut + Ranked Bars
-            AnalyticsSectionCard(
-                title = "构成透视",
-                subtitle = "按来源、高频应用与申请标签查看占比",
-            ) {
-                val tabs = HomeDashboardPolicy.BreakdownTab.entries
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    tabs.forEachIndexed { index, tab ->
-                        val selected = selectedBreakdownTab == tab
-                        SegmentedButton(
-                            selected = selected,
-                            onClick = { vm.updateDashboardBreakdownTab(tab) },
-                            shape = SegmentedButtonDefaults.itemShape(index = index, count = tabs.size),
-                            icon = {},
-                            modifier = Modifier.semantics {
-                                stateDescription = if (selected) "${tab.label}，已选择" else "${tab.label}，未选择"
-                            },
-                            label = {
-                                Text(
-                                    text = tab.label,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                )
-                            },
-                        )
-                    }
-                }
-                BreakdownDonutSection(
-                    slices = snapshot.slicesFor(selectedBreakdownTab),
-                    semanticSummary = snapshot.breakdownSemanticSummary(selectedBreakdownTab),
-                    emptyText = when (selectedBreakdownTab) {
-                        HomeDashboardPolicy.BreakdownTab.InterceptSources -> "${selectedRange.label}暂无拦截记录"
-                        HomeDashboardPolicy.BreakdownTab.TopApps -> "${selectedRange.label}暂无高频应用记录"
-                        HomeDashboardPolicy.BreakdownTab.RequestTags -> "${selectedRange.label}暂无申请标签记录"
+@Composable
+internal fun AnalyticsDashboard(
+    snapshot: HomeDashboardSnapshot,
+    range: Range,
+    trend: ReviewMetric,
+    breakdown: BreakdownTab,
+    onRange: (Range) -> Unit,
+    onTrend: (ReviewMetric) -> Unit,
+    onBreakdown: (BreakdownTab) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = rememberAnalyticsPalette()
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        AnalyticsPicker(Range.entries, range, { it.label }, onRange)
+        // The filter and database result arrive on separate flows. Never relabel stale data.
+        val current = snapshot.takeIf { it.range == range }
+        RhythmHero(range, current)
+        if (current != null && !current.isEmpty) {
+            val m = current.heroMetrics
+            if (m.requestCount > 0 || m.interceptCount > 0) {
+                AnalyticsSectionCard(
+                    title = current.peakDescription(),
+                    subtitle = when (range) {
+                        Range.Today -> "按时段统计次数，时段长度不同"
+                        Range.SevenDays -> "每天的拦截与申请，含今日截至目前的记录"
+                        Range.ThirtyDays -> "每 5 天一组，横轴标注各组起始日"
                     },
-                    palette = palette,
+                ) {
+                    RhythmGroupedBarChart(
+                        columns = current.barColumns,
+                        semanticSummary = current.barSemanticSummary,
+                        textRows = current.barTextRows,
+                        palette = palette,
+                    )
+                }
+                AnalyticsSectionCard(
+                    title = "节律变化",
+                    subtitle = when (trend) {
+                        ReviewMetric.USAGE_RATIO -> "每次申请前的未使用间隔 ÷ 申请时长，再取平均"
+                        ReviewMetric.USAGE_GAP -> "从上次使用结束到再次申请的间隔"
+                        ReviewMetric.INTERCEPT_INTERVAL -> "同一目标两次拦截之间的间隔"
+                    },
+                ) {
+                    AnalyticsPicker(ReviewMetric.entries, trend, {
+                        when (it) {
+                            ReviewMetric.USAGE_RATIO -> "间用比"
+                            ReviewMetric.USAGE_GAP -> "未使用间隔"
+                            ReviewMetric.INTERCEPT_INTERVAL -> "拦截间隔"
+                        }
+                    }, onTrend)
+                    RhythmLineTrendChart(
+                        presentation = current.trendFor(trend),
+                        accentColor = when (trend) {
+                            ReviewMetric.USAGE_RATIO -> palette.ratio
+                            ReviewMetric.USAGE_GAP -> palette.resist
+                            ReviewMetric.INTERCEPT_INTERVAL -> palette.intercept
+                        },
+                        palette = palette,
+                    )
+                }
+                AnalyticsSectionCard(
+                    title = "记录构成",
+                    subtitle = when (breakdown) {
+                        BreakdownTab.InterceptSources -> "只统计拦截，不含使用申请"
+                        BreakdownTab.TopApps -> "合并统计拦截与申请，最多列出前五个目标"
+                        BreakdownTab.RequestTags -> "按标签出现次数计算，一次申请可有多个标签"
+                    },
+                ) {
+                    AnalyticsPicker(BreakdownTab.entries, breakdown, { it.label }, onBreakdown)
+                    BreakdownDonutSection(
+                        slices = current.slicesFor(breakdown),
+                        semanticSummary = current.breakdownSemanticSummary(breakdown),
+                        emptyText = "${range.label}暂无${breakdown.label}记录",
+                        palette = palette,
+                    )
+                }
+            }
+            AnalyticsSectionCard(
+                title = "使用明细",
+                subtitle = "使用时长仅指申请后的记录，不代表整机亮屏时间",
+            ) {
+                MetricLine("自动规则执行", "${m.autoActionCount} 次")
+                MetricLine("申请前放弃占比", m.resistRateText)
+                MetricLine("累计申请", "${m.totalRequestedMinutes} 分钟")
+                MetricLine("实际使用", m.totalUsedDurationText)
+                MetricLine("已结束记录中提前结束", m.earlyExitRateText)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                MetricLine("平均间用比", m.averageRatioText, m.ratioDeltaText)
+                MetricLine("平均未使用间隔", m.averageGapText, m.gapDeltaText)
+                MetricLine("平均拦截间隔", m.averageInterceptIntervalText, m.interceptDeltaText)
+                MetricLine("有效拦截间隔", "${m.validInterceptIntervals} 条")
+                MetricLine("两类记录中最长间隔", m.longestCalmGapText)
+                if (m.peakPeriodCount > 0) {
+                    MetricLine(
+                        if (m.requestCount > 0) "申请高发时段" else "拦截高发区间",
+                        "${m.peakPeriodLabel} · ${m.peakPeriodCount} 次",
+                    )
+                    Text(
+                        text = m.peakHintText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        Text(
+            text = "统计仅在本机生成。未记录的间隔不计作 0，也不用于评分。",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp),
+        )
+        Spacer(modifier = Modifier.height(EmptyHeight))
+    }
+}
+
+@Composable
+private fun RhythmHero(range: Range, snapshot: HomeDashboardSnapshot?) {
+    val focus = remember(snapshot, range) {
+        snapshot?.focus() ?: AnalyticsFocus("${range.label} · 节律观察", "读取中", "正在更新本机记录")
+    }
+    val dark = LocalDarkTheme.current
+    val muted = Color(0xFFC3DDD9)
+    val mint = Color(0xFF89F6D3)
+    val base = if (dark) Color(0xFF0B2328) else Color(0xFF0B2C33)
+    val gradient = remember(base) {
+        Brush.linearGradient(listOf(base, Color(0xFF0A353A), Color(0xFF0A212C)))
+    }
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(26.dp))
+            .background(gradient),
+    ) {
+        val largeText = LocalDensity.current.fontScale > 1.3f || maxWidth < 290.dp
+        val orbitSize = if (largeText) 0.dp else (maxWidth * 0.4f).coerceAtMost(166.dp)
+        if (!largeText) {
+            AnalyticsOrbit(
+                range = range,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 8.dp, end = 8.dp)
+                    .size(orbitSize),
+            )
+        }
+        Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(end = (orbitSize - 12.dp).coerceAtLeast(0.dp))
+                    .heightIn(min = (orbitSize + 16.dp).coerceAtLeast(144.dp))
+                    .padding(vertical = 18.dp)
+                    .semantics(mergeDescendants = true) {},
+                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+            ) {
+                Text(focus.label, style = MaterialTheme.typography.labelLarge, color = muted)
+                Text(
+                    text = buildAnnotatedString {
+                        for (c in focus.value) {
+                            if (c.isDigit() || !focus.value.any(Char::isDigit)) append(c)
+                            else withStyle(SpanStyle(fontSize = 16.sp)) { append(c) }
+                        }
+                    },
+                    color = Color.White,
+                    style = MaterialTheme.typography.headlineLarge.copy(fontFeatureSettings = "tnum"),
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(focus.context, style = MaterialTheme.typography.bodyMedium, color = mint)
+            }
+            if (snapshot != null && !snapshot.isEmpty) {
+                val m = snapshot.heroMetrics
+                HorizontalDivider(color = Color(0x3349ECCA))
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    listOf(
+                        "拦截" to m.interceptCount,
+                        "使用申请" to m.requestCount,
+                        "放弃打开" to m.resistedCount,
+                    ).forEach { (label, count) ->
+                        Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+                            Text(label, style = MaterialTheme.typography.labelMedium, color = muted)
+                            Text(
+                                text = "$count 次",
+                                color = Color.White,
+                                style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                            )
+                        }
+                    }
+                }
+                snapshot.topTargetDescription()?.let { summary ->
+                    Text(
+                        text = summary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = mint,
+                        modifier = Modifier.padding(bottom = 16.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun <T> AnalyticsPicker(
+    choices: List<T>,
+    selected: T,
+    label: (T) -> String,
+    onSelect: (T) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectableGroup()
+            .background(colors.surfaceContainerHighest, shape)
+            .padding(4.dp),
+    ) {
+        choices.forEach { choice ->
+            val active = selected == choice
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (active) colors.surface else Color.Transparent)
+                    .selectable(active, role = Role.Tab, onClick = { onSelect(choice) })
+                    .padding(horizontal = 4.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = label(choice),
+                    color = if (active) colors.onSurface else colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                    textAlign = TextAlign.Center,
                 )
             }
+        }
+    }
+}
 
+@Composable
+private fun MetricLine(label: String, value: String, delta: String = "—") {
+    Row(
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
             Text(
-                text = "统计仅在本机生成，复盘不是打分，只呈现真实使用节律。",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+                text = value,
+                style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                textAlign = TextAlign.End,
             )
-
-            Spacer(modifier = Modifier.height(EmptyHeight))
+            if (delta != "—") {
+                Text(
+                    text = "较上期 $delta",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.End,
+                )
+            }
         }
     }
 }
@@ -459,6 +479,7 @@ private fun AnalyticsSectionCard(
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = title,
+                    modifier = Modifier.semantics { heading() },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )

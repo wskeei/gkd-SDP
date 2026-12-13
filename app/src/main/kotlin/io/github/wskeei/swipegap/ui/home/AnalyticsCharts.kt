@@ -1,14 +1,10 @@
 package io.github.wskeei.swipegap.ui.home
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,7 +23,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +42,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -56,6 +52,7 @@ import io.github.wskeei.swipegap.ui.component.DigitalSelfDisciplineReviewPresent
 import io.github.wskeei.swipegap.ui.share.LocalDarkTheme
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * Clean, restrained flat 2D palette for SwipeGap analytics charts, tuned for both Light and Dark themes.
@@ -113,18 +110,9 @@ internal fun RhythmGroupedBarChart(
     modifier: Modifier = Modifier,
 ) {
     var selectedIndex by remember(columns) {
-        mutableIntStateOf(columns.indexOfLast { it.totalCount > 0 }.takeIf { it >= 0 } ?: -1)
+        mutableIntStateOf(peakIndex(columns))
     }
     var detailsExpanded by remember(columns) { mutableStateOf(false) }
-
-    val progress = remember(columns) { Animatable(0f) }
-    LaunchedEffect(columns) {
-        progress.snapTo(0f)
-        progress.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
-        )
-    }
 
     val hasAnyData = columns.any { it.totalCount > 0 }
     val maxSingle = columns.maxOfOrNull { max(it.interceptCount, it.requestCount) }?.coerceAtLeast(1) ?: 1
@@ -168,7 +156,6 @@ internal fun RhythmGroupedBarChart(
         }
 
         val highlightTrack = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-        val mutedBar = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -221,7 +208,7 @@ internal fun RhythmGroupedBarChart(
                             }
                         }
                         .pointerInput(columns) {
-                            detectDragGestures { change, _ ->
+                            detectHorizontalDragGestures { change, _ ->
                                 if (columns.isNotEmpty()) {
                                     change.consume()
                                     val idx = ((change.position.x / size.width.coerceAtLeast(1)) * columns.size)
@@ -265,7 +252,6 @@ internal fun RhythmGroupedBarChart(
                     val barW = (slotW * 0.28f).coerceIn(7.dp.toPx(), 16.dp.toPx())
                     val gap = (barW * 0.25f).coerceAtLeast(2.dp.toPx())
                     val corner = CornerRadius(4.dp.toPx(), 4.dp.toPx())
-                    val anim = progress.value
 
                     columns.forEachIndexed { idx, col ->
                         val cx = slotW * (idx + 0.5f)
@@ -283,27 +269,17 @@ internal fun RhythmGroupedBarChart(
                         val leftX = cx - gap * 0.5f - barW
                         val rightX = cx + gap * 0.5f
 
-                        val intH = if (col.interceptCount == 0) {
-                            2.dp.toPx()
-                        } else {
-                            ((col.interceptCount.toFloat() / yTickTop.toFloat()) * chartH * anim)
-                                .coerceAtLeast(4.dp.toPx())
-                        }
+                        val intH = col.interceptCount.toFloat() / yTickTop * chartH
                         drawRoundRect(
-                            color = if (col.interceptCount == 0) mutedBar else palette.intercept,
+                            color = palette.intercept,
                             topLeft = Offset(leftX, bottomY - intH),
                             size = Size(barW, intH),
                             cornerRadius = corner,
                         )
 
-                        val reqH = if (col.requestCount == 0) {
-                            2.dp.toPx()
-                        } else {
-                            ((col.requestCount.toFloat() / yTickTop.toFloat()) * chartH * anim)
-                                .coerceAtLeast(4.dp.toPx())
-                        }
+                        val reqH = col.requestCount.toFloat() / yTickTop * chartH
                         drawRoundRect(
-                            color = if (col.requestCount == 0) mutedBar else palette.request,
+                            color = palette.request,
                             topLeft = Offset(rightX, bottomY - reqH),
                             size = Size(barW, reqH),
                             cornerRadius = corner,
@@ -320,6 +296,10 @@ internal fun RhythmGroupedBarChart(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(6.dp))
+                                .semantics {
+                                    selected = isSelected
+                                    contentDescription = textRows.getOrElse(idx) { col.fullLabel }
+                                }
                                 .clickable { selectedIndex = idx }
                                 .padding(vertical = 3.dp),
                             contentAlignment = Alignment.Center,
@@ -475,8 +455,6 @@ internal fun RhythmLineTrendChart(
                     style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                 )
             }
@@ -495,19 +473,19 @@ internal fun RhythmLineTrendChart(
                             val pad = 12.dp.toPx()
                             val span = (size.width - pad * 2).coerceAtLeast(1f)
                             selectedPointIndex = (((offset.x - pad) / span) * presentation.points.lastIndex)
-                                .toInt()
+                                .roundToInt()
                                 .coerceIn(0, presentation.points.lastIndex)
                         }
                     }
                 }
                 .pointerInput(presentation.points) {
-                    detectDragGestures { change, _ ->
+                    detectHorizontalDragGestures { change, _ ->
                         if (presentation.points.size > 1) {
                             change.consume()
                             val pad = 12.dp.toPx()
                             val span = (size.width - pad * 2).coerceAtLeast(1f)
                             selectedPointIndex = (((change.position.x - pad) / span) * presentation.points.lastIndex)
-                                .toInt()
+                                .roundToInt()
                                 .coerceIn(0, presentation.points.lastIndex)
                         }
                     }
@@ -682,11 +660,9 @@ internal fun BreakdownDonutSection(
                     val topLeft = Offset((size.width - diameter) / 2f, (size.height - diameter) / 2f)
                     val arcSize = Size(diameter, diameter)
                     var startAngle = -90f
-                    val gapDeg = if (slices.size > 1) 2.5f else 0f
 
                     slices.forEach { slice ->
-                        val rawSweep = (slice.share * 360f).coerceAtLeast(3f)
-                        val sweep = (rawSweep - gapDeg).coerceAtLeast(1.5f)
+                        val sweep = slice.share.coerceIn(0f, 1f) * 360f
                         val isSelected = slice.key == selectedSlice?.key
                         val color = palette.sliceColors[slice.accent] ?: palette.request
                         drawArc(
@@ -701,7 +677,7 @@ internal fun BreakdownDonutSection(
                                 cap = StrokeCap.Butt,
                             ),
                         )
-                        startAngle += rawSweep
+                        startAngle += sweep
                     }
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -762,11 +738,6 @@ internal fun BreakdownDonutSection(
             slices.forEach { slice ->
                 val isSelected = slice.key == selectedSlice?.key
                 val sliceColor = palette.sliceColors[slice.accent] ?: palette.request
-                val animatedShare by animateFloatAsState(
-                    targetValue = slice.share.coerceIn(0.02f, 1f),
-                    animationSpec = tween(durationMillis = 380, easing = FastOutSlowInEasing),
-                    label = "bar_${slice.key}",
-                )
                 Surface(
                     shape = RoundedCornerShape(12.dp),
                     color = if (isSelected) {
@@ -777,6 +748,7 @@ internal fun BreakdownDonutSection(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
+                        .semantics { selected = isSelected }
                         .clickable { selectedKey = slice.key },
                 ) {
                     Column(
@@ -820,7 +792,7 @@ internal fun BreakdownDonutSection(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .fillMaxWidth(animatedShare)
+                                    .fillMaxWidth(slice.share.coerceIn(0f, 1f))
                                     .height(6.dp)
                                     .clip(RoundedCornerShape(999.dp))
                                     .background(sliceColor),
@@ -904,8 +876,6 @@ private fun TrendSummaryCell(
                 style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
                 fontWeight = FontWeight.SemiBold,
                 color = accent,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
     }
