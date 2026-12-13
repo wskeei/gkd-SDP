@@ -60,6 +60,7 @@ import io.github.wskeei.swipegap.a11y.UsageGuardEngine
 import io.github.wskeei.swipegap.data.UsageGuardRecord
 import io.github.wskeei.swipegap.data.UsageGuardRecordRepository
 import io.github.wskeei.swipegap.data.UsageGuardTag
+import io.github.wskeei.swipegap.data.SelfControlAttempt
 import io.github.wskeei.swipegap.data.SelfControlIntervalRepository
 import io.github.wskeei.swipegap.db.DbSet
 import io.github.wskeei.swipegap.store.storeFlow
@@ -260,6 +261,28 @@ class UsageGuardRequestOverlayService : LifecycleService(), SavedStateRegistryOw
                             }
                         },
                         onCancel = {
+                            val cancelAppId = appId
+                            val cancelAppName = appName
+                            if (cancelAppId.isNotBlank()) {
+                                val cancelledAt = System.currentTimeMillis()
+                                // Record resisted open separately without creating UsageGuardRecord
+                                // or resetting the previous usage gap anchor.
+                                appScope.launch(Dispatchers.IO) {
+                                    runCatching {
+                                        SelfControlIntervalRepository.fromDb().recordIntercept(
+                                            descriptor = SelfControlIntervalRepository.AttemptDescriptor(
+                                                eventKey = SelfControlElapsedPolicy.usageGuardCancelledEventKey(cancelAppId),
+                                                eventKind = SelfControlAttempt.KIND_USAGE_GUARD_CANCELLED,
+                                                subjectId = cancelAppId,
+                                                subjectLabel = cancelAppName.ifBlank { cancelAppId },
+                                            ),
+                                            occurredAt = cancelledAt,
+                                        )
+                                    }.onFailure { error ->
+                                        LogUtils.d("usage guard cancel record failed", error::class.java.simpleName)
+                                    }
+                                }
+                            }
                             A11yRuleEngine.performActionHome()
                             stopSelf()
                         },

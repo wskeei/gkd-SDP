@@ -19,6 +19,7 @@ import io.github.wskeei.swipegap.util.AppBlockerDecision
 import io.github.wskeei.swipegap.util.AppBlockerDecisionPolicy
 import io.github.wskeei.swipegap.util.LogUtils
 import io.github.wskeei.swipegap.util.SelfControlElapsedPolicy
+import io.github.wskeei.swipegap.util.appInfoMapFlow
 import java.time.LocalDateTime
 
 object AppBlockerEngine {
@@ -179,8 +180,10 @@ object AppBlockerEngine {
                 AppBlockerOverlayService.EXTRA_EVENT_KIND,
                 io.github.wskeei.swipegap.data.SelfControlAttempt.KIND_APP_BLOCKER,
             )
+            val resolvedAppLabel = appInfoMapFlow.value[packageName]?.name
+                ?.takeIf { it.isNotBlank() } ?: packageName
             putExtra(AppBlockerOverlayService.EXTRA_SUBJECT_ID, packageName)
-            putExtra(AppBlockerOverlayService.EXTRA_SUBJECT_LABEL, packageName)
+            putExtra(AppBlockerOverlayService.EXTRA_SUBJECT_LABEL, resolvedAppLabel)
             rule?.let {
                 putExtra(AppBlockerOverlayService.EXTRA_RULE_ID, it.id)
                 putExtra(AppBlockerOverlayService.EXTRA_RULE_TARGET_TYPE, it.targetType)

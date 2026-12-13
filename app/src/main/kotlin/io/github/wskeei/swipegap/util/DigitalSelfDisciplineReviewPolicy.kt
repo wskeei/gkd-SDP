@@ -33,6 +33,7 @@ object DigitalSelfDisciplineReviewPolicy {
         AppBlocker("应用拦截", SelfControlAttempt.KIND_APP_BLOCKER),
         Selector("选择器拦截", SelfControlAttempt.KIND_SELECTOR_INTERCEPT),
         Url("网址拦截", SelfControlAttempt.KIND_URL_INTERCEPT),
+        Focus("专注拦截", SelfControlAttempt.KIND_FOCUS_INTERCEPT),
     }
 
     data class RangeBounds(
@@ -206,6 +207,7 @@ object DigitalSelfDisciplineReviewPolicy {
         val currentRows = usageRows.filter { bounds.contains(it.requestedAt) }
         val currentEvents = events.filter { event ->
             bounds.contains(event.occurredAt) &&
+                SelfControlAttempt.isInterceptKind(event.eventKind) &&
                 (interceptFilter.eventKind == null || event.eventKind == interceptFilter.eventKind)
         }
         val samples = when (reviewType) {
