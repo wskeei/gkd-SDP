@@ -19,9 +19,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import io.github.wskeei.swipegap.ui.WebViewRoute
 import io.github.wskeei.swipegap.ui.share.LocalMainViewModel
-import io.github.wskeei.swipegap.util.ShortUrlSet
+import io.github.wskeei.swipegap.util.ProjectLinks
 import io.github.wskeei.swipegap.util.copyText
 import io.github.wskeei.swipegap.util.throttle
 
@@ -74,7 +73,7 @@ fun ManualAuthDialog(
                         modifier = Modifier
                             .clickable(onClick = throttle {
                                 onUpdateShow(false)
-                                mainVm.navigatePage(WebViewRoute(initUrl = ShortUrlSet.URL3))
+                                mainVm.openUrl(ProjectLinks.AUTHORIZATION)
                             }),
                         text = "运行后授权失败?",
                         style = MaterialTheme.typography.bodySmall,

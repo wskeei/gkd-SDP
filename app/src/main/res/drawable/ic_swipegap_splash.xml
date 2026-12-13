@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <!-- Both the mark and custom lettering fit the 192 dp splash mask. -->
+    <group
+        android:scaleX="1.5"
+        android:scaleY="1.5"
+        android:translateX="96"
+        android:translateY="60">
+        <path
+            android:fillColor="@color/swipegap_splash_accent"
+            android:pathData="@string/swipegap_sweep_path" />
+        <group android:pivotX="32" android:pivotY="32" android:rotation="180">
+            <path
+                android:fillColor="@color/swipegap_splash_ink"
+                android:pathData="@string/swipegap_sweep_path" />
+        </group>
+    </group>
+    <group android:translateX="63" android:translateY="158">
+        <path
+            android:name="SwipeGap"
+            android:pathData="M15.9,3.5C12.9,0.8 7.8,0.1 4.4,2.2C0.4,4.7 1.1,9.3 6.5,10.9L11.8,12.5C18.7,14.5 18.3,20.4 13.1,22.6C9.1,24.3 4.1,23.2 1,20.3 M21.9,7.6L26.8,23L32.4,8.4L38,23L42.9,7.6 M49,1V1.28 M49,7.6V23 M56.1,7.6V30 M56.1,15.3C56.1,4.55 71.2,4.55 71.2,15.3C71.2,26.05 56.1,26.05 56.1,15.3 M77.3,14.5H91.4C91.4,4.8 77.2,4.1 77.2,15.3C77.2,23.7 85.6,25.1 90.5,21.4 M117.7,4.3C110.85,-2.4 98.8,1.55 98.8,12C98.8,22.5 110.35,26.58 118.1,20.52V13.3H111.2 M139.2,7.6V23 M139.2,15.3C139.2,4.55 124.1,4.55 124.1,15.3C124.1,26.05 139.2,26.05 139.2,15.3 M146.3,7.6V30 M146.3,15.3C146.3,4.55 161.4,4.55 161.4,15.3C161.4,26.05 146.3,26.05 146.3,15.3"
+            android:strokeColor="@color/swipegap_splash_ink"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="3.75" />
+    </group>
+</vector>

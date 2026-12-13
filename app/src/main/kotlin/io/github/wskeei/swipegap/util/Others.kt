@@ -232,7 +232,7 @@ fun runMainPost(delayMillis: Long = 0L, r: Runnable) {
 }
 
 fun getShareApkFile(): File {
-    return sharedDir.resolve("gkd-v${META.versionName}.apk").apply {
+    return sharedDir.resolve("swipegap-v${META.versionName}.apk").apply {
         File(app.packageCodePath).copyTo(this, overwrite = true)
     }
 }

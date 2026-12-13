@@ -9,14 +9,16 @@
     </style>
 
     <style name="SplashScreenLightTheme" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenAnimatedIcon">@mipmap/swipegap_black</item>
-        <item name="windowSplashScreenAnimationDuration">1000</item>
+        <item name="windowSplashScreenBackground">@color/swipegap_splash_surface</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_swipegap_splash</item>
+        <item name="windowSplashScreenAnimationDuration">0</item>
         <item name="postSplashScreenTheme">@style/AppLightTheme</item>
     </style>
 
     <style name="SplashScreenNightTheme" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenAnimatedIcon">@mipmap/swipegap_white</item>
-        <item name="windowSplashScreenAnimationDuration">1000</item>
+        <item name="windowSplashScreenBackground">@color/swipegap_splash_surface</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_swipegap_splash</item>
+        <item name="windowSplashScreenAnimationDuration">0</item>
         <item name="postSplashScreenTheme">@style/AppNightTheme</item>
     </style>
 

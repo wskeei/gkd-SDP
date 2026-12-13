@@ -60,7 +60,7 @@ import io.github.wskeei.swipegap.ui.style.itemHorizontalPadding
 import io.github.wskeei.swipegap.ui.style.surfaceCardColors
 import io.github.wskeei.swipegap.util.AndroidTarget
 import io.github.wskeei.swipegap.util.AutomatorModeOption
-import io.github.wskeei.swipegap.util.ShortUrlSet
+import io.github.wskeei.swipegap.util.ProjectLinks
 import io.github.wskeei.swipegap.util.launchAsFn
 import io.github.wskeei.swipegap.util.openA11ySettings
 import io.github.wskeei.swipegap.util.shFolder
@@ -166,7 +166,7 @@ fun AuthA11yPage() {
                                     .padding(bottom = 12.dp)
                                     .clip(MaterialTheme.shapes.extraSmall)
                                     .clickable(onClick = throttle {
-                                        mainVm.navigateWebPage(ShortUrlSet.URL2)
+                                        mainVm.openUrl(ProjectLinks.ACCESSIBILITY)
                                     })
                                     .padding(horizontal = 4.dp),
                                 text = "无法开启无障碍?",

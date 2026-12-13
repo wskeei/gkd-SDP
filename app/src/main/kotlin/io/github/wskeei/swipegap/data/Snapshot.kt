@@ -28,6 +28,7 @@ data class Snapshot(
     @ColumnInfo(name = "screen_width") override val screenWidth: Int,
     @ColumnInfo(name = "is_landscape") override val isLandscape: Boolean,
 
+    // Kept for existing databases and serialized snapshots; never used to generate links.
     @ColumnInfo(name = "github_asset_id") val githubAssetId: Int? = null,
 
     ) : BaseSnapshot {
@@ -55,9 +56,6 @@ data class Snapshot(
 
         @Query("SELECT * FROM snapshot ORDER BY id DESC")
         fun query(): Flow<List<Snapshot>>
-
-        @Query("UPDATE snapshot SET github_asset_id=null WHERE id = :id")
-        suspend fun deleteGithubAssetId(id: Long)
 
         @Query("SELECT COUNT(*) FROM snapshot")
         fun count(): Flow<Int>

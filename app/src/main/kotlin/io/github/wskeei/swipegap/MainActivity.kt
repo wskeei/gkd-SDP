@@ -136,8 +136,6 @@ import io.github.wskeei.swipegap.ui.UsageGuardPage
 import io.github.wskeei.swipegap.ui.UsageGuardRoute
 import io.github.wskeei.swipegap.ui.UsageGuardReviewPage
 import io.github.wskeei.swipegap.ui.UsageGuardReviewRoute
-import io.github.wskeei.swipegap.ui.WebViewPage
-import io.github.wskeei.swipegap.ui.WebViewRoute
 import io.github.wskeei.swipegap.ui.component.BuildDialog
 import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.component.ShareLogDlg
@@ -151,10 +149,9 @@ import io.github.wskeei.swipegap.ui.share.LocalMainViewModel
 import io.github.wskeei.swipegap.ui.style.AppTheme
 import io.github.wskeei.swipegap.util.AndroidTarget
 import io.github.wskeei.swipegap.util.BarUtils
-import io.github.wskeei.swipegap.util.EditGithubCookieDlg
 import io.github.wskeei.swipegap.util.KeyboardUtils
 import io.github.wskeei.swipegap.util.LogUtils
-import io.github.wskeei.swipegap.util.ShortUrlSet
+import io.github.wskeei.swipegap.util.ProjectLinks
 import io.github.wskeei.swipegap.util.appInfoMapFlow
 import io.github.wskeei.swipegap.util.componentName
 import io.github.wskeei.swipegap.util.copyText
@@ -302,7 +299,6 @@ class MainActivity : ComponentActivity() {
                             entry<EditBlockAppListRoute> { EditBlockAppListPage() }
                             entry<SlowGroupRoute> { SlowGroupPage() }
                             entry<SubsAppListRoute> { SubsAppListPage(it) }
-                            entry<WebViewRoute> { WebViewPage(it) }
                             entry<SubsCategoryRoute> { SubsCategoryPage(it) }
                             entry<SubsGlobalGroupListRoute> { SubsGlobalGroupListPage(it) }
                             entry<SubsGlobalGroupExcludeRoute> { SubsGlobalGroupExcludePage(it) }
@@ -342,8 +338,6 @@ class MainActivity : ComponentActivity() {
                         ShizukuErrorDialog(mainVm.shizukuErrorFlow)
                         AuthDialog(mainVm.authReasonFlow)
                         BuildDialog(mainVm.dialogFlow)
-                        mainVm.uploadOptions.ShowDialog()
-                        EditGithubCookieDlg()
                         mainVm.updateStatus?.UpgradeDialog()
                         SubsSheet(mainVm, mainVm.sheetSubsIdFlow)
                         mainVm.inputSubsLinkOption.ContentDialog()
@@ -500,9 +494,9 @@ private fun ShizukuErrorDialog(stateFlow: MutableStateFlow<Throwable?>) {
                 } else {
                     TextButton(onClick = {
                         stateFlow.value = null
-                        openUri(ShortUrlSet.URL4)
+                        openUri(ProjectLinks.SHIZUKU)
                     }) {
-                        Text(text = "去下载")
+                        Text(text = "查看下载说明")
                     }
                 }
             },
@@ -549,9 +543,9 @@ fun AccessRestrictedSettingsDlg() {
             confirmButton = {
                 TextButton({
                     accessRestrictedSettingsShowFlow.value = false
-                    mainVm.navigateWebPage(ShortUrlSet.URL2)
+                    mainVm.openUrl(ProjectLinks.ACCESSIBILITY)
                 }) {
-                    Text(text = "解除")
+                    Text(text = "查看说明")
                 }
             },
             dismissButton = {

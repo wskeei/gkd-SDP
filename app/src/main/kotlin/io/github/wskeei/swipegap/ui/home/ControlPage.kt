@@ -81,6 +81,7 @@ import io.github.wskeei.swipegap.ui.ActivityLogRoute
 import io.github.wskeei.swipegap.ui.AppBlockerRoute
 import io.github.wskeei.swipegap.ui.AppConfigRoute
 import io.github.wskeei.swipegap.ui.AppInstallMonitorRoute
+import io.github.wskeei.swipegap.ui.AppOpsAllowRoute
 import io.github.wskeei.swipegap.ui.AuthA11yRoute
 import io.github.wskeei.swipegap.ui.FocusLockRoute
 import io.github.wskeei.swipegap.ui.FocusModeRoute
@@ -100,7 +101,6 @@ import io.github.wskeei.swipegap.ui.style.itemVerticalPadding
 import io.github.wskeei.swipegap.ui.style.surfaceCardColors
 import io.github.wskeei.swipegap.util.HomeA11yServiceTogglePolicy
 import io.github.wskeei.swipegap.util.SelfControlRuntimeReadiness
-import io.github.wskeei.swipegap.util.ShortUrlSet
 import io.github.wskeei.swipegap.util.UsageGuardPolicy
 import io.github.wskeei.swipegap.util.latestRecordDescFlow
 import io.github.wskeei.swipegap.util.latestRecordFlow
@@ -243,7 +243,7 @@ fun useControlPage(): ScaffoldExt {
                     title = "检测到权限受限制，请前往解除",
                     isError = true,
                     onClickLabel = "前往解除限制页面",
-                    onClick = { mainVm.navigateWebPage(ShortUrlSet.URL2) },
+                    onClick = { mainVm.navigatePage(AppOpsAllowRoute) },
                 )
             }
             if (runtimeReadiness.issue == SelfControlRuntimeReadiness.Issue.OverlayPermissionMissing) {

@@ -1165,7 +1165,7 @@ fun BrowserEditSheet(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "提示: 可使用 GKD 的快照功能查看浏览器地址栏的节点 ID",
+                text = "提示：使用 SwipeGap 的快照功能查看浏览器地址栏的节点 ID。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
             )

@@ -51,7 +51,6 @@ import io.github.wskeei.swipegap.util.DefaultSimpleLifeImpl
 import io.github.wskeei.swipegap.util.LOCAL_HTTP_SUBS_ID
 import io.github.wskeei.swipegap.util.LogUtils
 import io.github.wskeei.swipegap.util.OnSimpleLife
-import io.github.wskeei.swipegap.util.SERVER_SCRIPT_URL
 import io.github.wskeei.swipegap.util.SnapshotExt
 import io.github.wskeei.swipegap.util.SnapshotExt.getMinSnapshot
 import io.github.wskeei.swipegap.util.deleteSubscription
@@ -173,7 +172,7 @@ private fun CoroutineScope.createServer(port: Int) = embeddedServer(CIO, port) {
     install(getKtorErrorPlugin())
     install(ContentNegotiation) { json(keepNullJson) }
     routing {
-        get("/") { call.respondText(ContentType.Text.Html) { "<script type='module' src='$SERVER_SCRIPT_URL'></script>" } }
+        get("/") { call.respondText(ContentType.Text.Html) { LOCAL_SERVICE_PAGE } }
         route("/api") {
             post("/getServerInfo") { call.respond(ServerInfo()) }
             post("/getSnapshot") {
@@ -224,7 +223,6 @@ private fun CoroutineScope.createServer(port: Int) = embeddedServer(CIO, port) {
                             id = LOCAL_HTTP_SUBS_ID,
                             name = "内存订阅",
                             version = 0,
-                            author = "@gkd-kit/inspect"
                         )
                 updateSubscription(subscription)
                 DbSet.subsItemDao.insert((subsItemsFlow.value.find { s -> s.id == httpSubsItem.id }

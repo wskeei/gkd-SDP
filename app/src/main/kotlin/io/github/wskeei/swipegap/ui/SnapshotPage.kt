@@ -65,12 +65,10 @@ import io.github.wskeei.swipegap.ui.style.EmptyHeight
 import io.github.wskeei.swipegap.ui.style.itemHorizontalPadding
 import io.github.wskeei.swipegap.ui.style.itemVerticalPadding
 import io.github.wskeei.swipegap.ui.style.scaffoldPadding
-import io.github.wskeei.swipegap.util.IMPORT_SHORT_URL
 import io.github.wskeei.swipegap.util.ImageUtils
 import io.github.wskeei.swipegap.util.SnapshotExt
 import io.github.wskeei.swipegap.util.UriUtils
 import io.github.wskeei.swipegap.util.appInfoMapFlow
-import io.github.wskeei.swipegap.util.copyText
 import io.github.wskeei.swipegap.util.launchAsFn
 import io.github.wskeei.swipegap.util.saveFileToDownloads
 import io.github.wskeei.swipegap.util.shareFile
@@ -214,33 +212,6 @@ fun SnapshotPage() {
                         .then(modifier)
                 )
                 HorizontalDivider()
-                if (snapshotVal.githubAssetId != null) {
-                    Text(
-                        text = "复制链接", modifier = Modifier
-                            .clickable(onClick = throttle {
-                                selectedSnapshot = null
-                                copyText(IMPORT_SHORT_URL + snapshotVal.githubAssetId)
-                            })
-                            .then(modifier)
-                    )
-                } else {
-                    Text(
-                        text = "生成链接(需科学上网)", modifier = Modifier
-                            .clickable(onClick = throttle {
-                                selectedSnapshot = null
-                                mainVm.uploadOptions.startTask(
-                                    getFile = { SnapshotExt.snapshotZipFile(snapshotVal.id) },
-                                    showHref = { IMPORT_SHORT_URL + it.id },
-                                    onSuccessResult = {
-                                        DbSet.snapshotDao.update(snapshotVal.copy(githubAssetId = it.id))
-                                    }
-                                )
-                            })
-                            .then(modifier)
-                    )
-                }
-                HorizontalDivider()
-
                 Text(
                     text = "保存截图到相册",
                     modifier = Modifier
@@ -266,10 +237,6 @@ fun SnapshotPage() {
                                 BitmapFactory.decodeByteArray(newBytes, 0, newBytes.size)
                             if (oldBitmap.width == newBitmap.width && oldBitmap.height == newBitmap.height) {
                                 snapshotVal.screenshotFile.writeBytes(newBytes)
-                                if (snapshotVal.githubAssetId != null) {
-                                    // 当本地快照变更时, 移除快照链接
-                                    DbSet.snapshotDao.deleteGithubAssetId(snapshotVal.id)
-                                }
                                 toast("替换成功")
                                 selectedSnapshot = null
                             } else {
