@@ -7,12 +7,17 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish a draft after all checks (push a tag for normal releases)
+        description: Create a verified draft for an existing tag
         required: true
         default: false
         type: boolean
+      automatic:
+        description: Publish a validated tag-ref build without a manual draft step
+        required: false
+        default: false
+        type: boolean
       tag:
-        description: Existing vX.Y.Z tag to validate for a manual signed dry-run
+        description: Existing vX.Y.Z tag for signing and verification
         required: false
         type: string
 
@@ -29,13 +34,18 @@ env:
 jobs:
   release:
     name: release
-    if: ${{ github.event_name == 'push' || github.ref == 'refs/heads/main' }}
+    if: >-
+      ${{ github.event_name == 'push' || github.ref == 'refs/heads/main' ||
+          (github.event_name == 'workflow_dispatch' && inputs.automatic && inputs.publish &&
+          github.repository == 'wskeei/SwipeGap' && github.ref_type == 'tag' &&
+          github.ref_name == inputs.tag) }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment:
       name: release
     permissions:
       contents: write
+      actions: read
       id-token: write
       attestations: write
       artifact-metadata: write
@@ -62,6 +72,7 @@ jobs:
         env:
           MANUAL_PUBLISH: ${{ inputs.publish }}
           MANUAL_TAG: ${{ inputs.tag }}
+          AUTOMATIC: ${{ inputs.automatic }}
         run: |
           set -euo pipefail
           if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
@@ -73,6 +84,12 @@ jobs:
           fi
           if [[ "$publish" == "true" && -z "$release_tag" ]]; then
             echo "Manual publishing requires an existing vX.Y.Z tag." >&2
+            exit 1
+          fi
+          if [[ "$AUTOMATIC" == "true" && ( "$GITHUB_EVENT_NAME" != "workflow_dispatch" ||
+                "$publish" != "true" || "$GITHUB_REF" != "refs/tags/$release_tag" ||
+                "$GITHUB_REPOSITORY" != "wskeei/SwipeGap" ) ]]; then
+            echo "Automatic publishing requires a dispatch on the matching stable tag." >&2
             exit 1
           fi
           if [[ -n "$release_tag" && ! "$release_tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
@@ -98,6 +115,8 @@ jobs:
       - name: Verify release metadata and tag ancestry
         env:
           RELEASE_TAG: ${{ steps.context.outputs.release_tag }}
+          AUTOMATIC: ${{ inputs.automatic }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           if [[ -n "$RELEASE_TAG" ]]; then
@@ -109,13 +128,16 @@ jobs:
               echo "Release tag $RELEASE_TAG must be an annotated tag." >&2
               exit 1
             fi
-            if [[ "$GITHUB_EVENT_NAME" == "push" && "$tag_commit" != "$GITHUB_SHA" ]]; then
+            if [[ ( "$GITHUB_EVENT_NAME" == "push" || "$AUTOMATIC" == "true" ) && "$tag_commit" != "$GITHUB_SHA" ]]; then
               echo "Tag $RELEASE_TAG no longer points to the event commit." >&2
               exit 1
             fi
             if ! git merge-base --is-ancestor "$tag_commit" origin/main; then
               echo "Release tag $RELEASE_TAG is not contained in origin/main." >&2
               exit 1
+            fi
+            if [[ "$AUTOMATIC" == "true" ]]; then
+              bash scripts/verify-auto-release-input.sh "$tag_commit"
             fi
           else
             bash scripts/verify-release-metadata.sh --no-tag
@@ -284,7 +306,31 @@ jobs:
           )
           gh release create "${release_args[@]}" --repo "$GITHUB_REPOSITORY"
           gh release upload "$RELEASE_TAG" "$APK_PATH" release/swipegap-update.json release/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY"
-          echo "Draft Release created. Inspect assets and notes, then publish it manually."
+          echo "Draft Release created with signed assets."
+
+      - name: Verify uploaded draft and publish automatically
+        if: ${{ inputs.automatic && steps.context.outputs.publish == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.context.outputs.release_tag }}
+          APK_PATH: ${{ steps.assets.outputs.apk_path }}
+        run: |
+          set -euo pipefail
+          apk_name="$(basename "$APK_PATH")"
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir "$tmp"
+          for file in "$apk_name" swipegap-update.json SHA256SUMS.txt; do
+            cmp -- "release/$file" "$tmp/$file"
+          done
+          (cd "$tmp" && sha256sum --strict --check SHA256SUMS.txt)
+          gh attestation verify "$tmp/$apk_name" --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
+            --source-ref "refs/tags/$RELEASE_TAG" --source-digest "$GITHUB_SHA"
+          git fetch origin main
+          bash scripts/verify-auto-release-input.sh "$GITHUB_SHA"
+          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --draft=false --latest
 
       - name: Upload signed dry-run artifact
         if: ${{ steps.context.outputs.publish != 'true' }}

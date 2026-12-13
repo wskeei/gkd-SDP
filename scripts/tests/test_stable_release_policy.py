@@ -28,8 +28,14 @@ class StableReleasePolicyTest(unittest.TestCase):
     def test_release_workflow_creates_a_plain_stable_draft(self) -> None:
         workflow = self.read(".github/workflows/release.yml")
         self.assertNotIn("--prerelease", workflow)
-        self.assertNotIn("--latest", workflow)
-        self.assertIn("--draft", workflow)
+        draft = workflow.split("Create draft release and upload immutable assets", 1)[1]
+        draft, auto = draft.split("Verify uploaded draft and publish automatically", 1)
+        self.assertNotIn("--latest", draft)
+        self.assertIn("--draft", draft)
+        self.assertIn("inputs.automatic", auto)
+        self.assertIn("--draft=false --latest", auto)
+        self.assertLess(auto.index("sha256sum --strict --check"), auto.index("gh release edit"))
+        self.assertLess(auto.index("gh attestation verify"), auto.index("gh release edit"))
 
     def test_release_guide_marks_latest_only_when_publishing(self) -> None:
         guide = self.read("docs/releasing.md")
