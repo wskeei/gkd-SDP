@@ -100,6 +100,19 @@ class VerifyLocalScriptTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         self.assertIn("./gradlew --offline :selector:jvmTest", result.stdout)
 
+    def test_dry_run_does_not_start_java(self):
+        with tempfile.TemporaryDirectory() as directory:
+            jdk = Path(directory)
+            java = jdk / "bin/java"
+            java.parent.mkdir()
+            java.write_text('#!/bin/sh\ntouch "$JAVA_HOME/probed"\n', encoding="utf-8")
+            java.chmod(0o700)
+
+            result = self._run("--full", "--dry-run", env={**os.environ, "JAVA_HOME": directory})
+            self.assertEqual(result.returncode, 0, msg=result.stderr)
+            self.assertIn(":app:assemblePlayRelease", result.stdout)
+            self.assertFalse((jdk / "probed").exists())
+
     def test_doctor_uses_explicit_java_21_and_android_sdk(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             tmp = Path(tmpdir)
