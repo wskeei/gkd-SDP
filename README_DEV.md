@@ -327,11 +327,29 @@ Gradle is configured with `-Dfile.encoding=UTF-8` in [`gradle.properties`](gradl
 
 ## Build and Test
 
-The authoritative verification environment is GitHub Actions with JDK 21. Pull requests use `ci.yml`; the full scheduled/manual Nightly pipeline uses `nightly.yml`. The CI jobs install the API 26/API 35 managed-device images before running instrumentation and performance tasks. This project intentionally does not require Gradle to run locally; local checks can be limited to source inspection, shell tests, and `git diff --check`. Push the branch and inspect the PR checks with `gh pr checks --watch`.
+Prefer running builds, unit tests, and lint **locally** during development so you do not have to push intermediate commits and wait on GitHub Actions. Once all changes pass local verification, push the branch / open a PR and let GitHub Actions (`ci.yml` for PRs, `nightly.yml` for scheduled/manual runs) serve as the final authoritative merge gate.
+
+Use [`scripts/verify-local.sh`](scripts/verify-local.sh) as the unified local entrypoint. It auto-detects JDK 21 (including Homebrew `openjdk@21` and `JAVA_HOME`) and the Android SDK (`ANDROID_HOME`, `ANDROID_SDK_ROOT`, `local.properties`, or standard macOS/Linux SDK paths):
+
+```bash
+# Check detected JDK 21 and Android SDK paths
+bash scripts/verify-local.sh --doctor
+
+# Fast inner-loop check while developing (git diff --check + unit tests + gkd/play debug builds)
+bash scripts/verify-local.sh --fast
+
+# Run any targeted Gradle task using the auto-detected local toolchain
+bash scripts/verify-local.sh --gradlew :app:testGkdDebugUnitTest
+
+# Full pre-push gate matching CI quality + all 4 APK variants (add --smoke if emulator + cmdline-tools are installed)
+bash scripts/verify-local.sh --full
+```
+
+If a machine genuinely lacks JDK 21 or the Android SDK, fall back to source inspection, Python/shell tests, and `git diff --check`, then verify in GitHub Actions with `gh pr checks --watch`.
 
 Formal GKD-SDP versions are maintained separately from the upstream GKD base. The source of truth is [`gradle/version.properties`](gradle/version.properties), and [`scripts/verify-release-metadata.sh`](scripts/verify-release-metadata.sh) checks tag, changelog, and `versionCode` rules. Do not add hard-coded version values to workflows or documentation; see [`docs/releasing.md`](docs/releasing.md) for the release procedure.
 
-When a local Gradle run is explicitly appropriate for another task, the equivalent commands are:
+Equivalent direct Gradle commands when `JAVA_HOME` (JDK 21) and `ANDROID_HOME` (or `local.properties`) are already configured:
 
 ```bash
 ./gradlew :app:assembleGkdDebug
