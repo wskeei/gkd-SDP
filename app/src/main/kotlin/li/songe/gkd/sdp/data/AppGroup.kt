@@ -55,13 +55,6 @@ data class AppGroup(
     val isCurrentlyLocked: Boolean
         get() = isLocked && lockEndTime > System.currentTimeMillis()
 
-    /**
-     * 检查应用是否在组内
-     */
-    fun containsApp(packageName: String): Boolean {
-        return packageName in getAppList()
-    }
-
     @Dao
     interface AppGroupDao {
         @Query("SELECT * FROM app_group ORDER BY order_index ASC, id ASC")

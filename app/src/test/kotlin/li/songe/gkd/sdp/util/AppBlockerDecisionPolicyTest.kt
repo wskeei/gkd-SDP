@@ -211,6 +211,47 @@ class AppBlockerDecisionPolicyTest {
         )
     }
 
+    @Test
+    fun groupIndexIsReplacedWithTheSnapshotAndPreservesRuleOrder() {
+        val pkg = "com.example.app"
+        val group = AppGroup(id = 1, name = "one").withAppList(listOf(pkg, pkg))
+        val second = group.copy(id = 2)
+        val malformed = group.copy(id = 3, appIds = "invalid")
+        val firstRule = rule(id = 2, targetType = BlockTimeRule.TARGET_TYPE_GROUP, targetId = "2")
+        val snapshot = AppBlockerDecisionPolicy.Snapshot(
+            rules = listOf(firstRule, firstRule.copy(id = 1, targetId = "1")),
+            groups = listOf(group, second, malformed),
+        )
+        val now = LocalDateTime.of(2026, 8, 3, 9, 0)
+        assertEquals(listOf(group, second), snapshot.groupsFor(pkg))
+        assertEquals(
+            AppBlockerDecision.Block(firstRule.id, firstRule.interceptMessage, firstRule),
+            AppBlockerDecisionPolicy.decide(pkg, snapshot, now),
+        )
+        val updated = snapshot.copy(groups = listOf(group.withAppList(emptyList()), malformed))
+        assertEquals(AppBlockerDecision.NoMatchingTarget, AppBlockerDecisionPolicy.decide(pkg, updated, now))
+        assertEquals(listOf(group, second), snapshot.groupsFor(pkg))
+    }
+
+    @Test
+    fun disabledGroupFastPathAndAppOverGroupTiePrecedence() {
+        val pkg = "com.example.app"
+        val now = LocalDateTime.of(2026, 8, 3, 9, 0)
+        val disabledGroup = AppGroup(id = 1, name = "g", enabled = false).withAppList(listOf(pkg))
+        val enabledGroup = disabledGroup.copy(id = 2, enabled = true)
+        val disabledApp = rule(id = 1, targetId = pkg).copy(enabled = false)
+        val groupRule = rule(id = 2, targetType = BlockTimeRule.TARGET_TYPE_GROUP, targetId = "2", message = "组")
+        val appRule = rule(id = 3, targetId = pkg, message = "应用")
+
+        val disabled = AppBlockerDecisionPolicy.Snapshot(listOf(disabledApp), listOf(disabledGroup))
+        val tied = AppBlockerDecisionPolicy.Snapshot(listOf(groupRule, appRule), listOf(enabledGroup))
+        assertEquals(AppBlockerDecision.NoEnabledRule, AppBlockerDecisionPolicy.decide(pkg, disabled, now))
+        assertEquals(
+            AppBlockerDecision.Block(appRule.id, appRule.interceptMessage, appRule),
+            AppBlockerDecisionPolicy.decide(pkg, tied, now),
+        )
+    }
+
     private fun snapshot(vararg rules: BlockTimeRule) =
         AppBlockerDecisionPolicy.Snapshot(rules = rules.toList())
 

@@ -25,7 +25,22 @@ object AppBlockerDecisionPolicy {
     data class Snapshot(
         val rules: List<BlockTimeRule> = emptyList(),
         val groups: List<AppGroup> = emptyList(),
-    )
+    ) {
+        // Built on the existing IO collector and published with the same snapshot.
+        private val groupsByPackage = buildMap<String, MutableList<AppGroup>> {
+            for (group in groups) {
+                for (pkg in group.getAppList().distinct()) {
+                    getOrPut(pkg) { mutableListOf() }.add(group)
+                }
+            }
+        }
+        private val appRules = rules.filter { it.targetType == BlockTimeRule.TARGET_TYPE_APP }
+            .groupBy { it.targetId }
+        internal val groupRules = rules.filter { it.targetType == BlockTimeRule.TARGET_TYPE_GROUP }
+
+        internal fun groupsFor(pkg: String): List<AppGroup> = groupsByPackage[pkg].orEmpty()
+        internal fun rulesFor(pkg: String): List<BlockTimeRule> = appRules[pkg].orEmpty()
+    }
 
     fun decide(
         packageName: String,
@@ -36,26 +51,18 @@ object AppBlockerDecisionPolicy {
         if (!enabled) return AppBlockerDecision.EngineDisabled
         if (packageName.isBlank()) return AppBlockerDecision.NoMatchingTarget
 
-        val matchingGroups = snapshot.groups.filter { group ->
-            group.containsApp(packageName)
+        val matchingGroups = snapshot.groupsFor(packageName)
+        val appRules = snapshot.rulesFor(packageName)
+        if (matchingGroups.isEmpty() && appRules.isEmpty()) return AppBlockerDecision.NoMatchingTarget
+
+        val groupIds = matchingGroups.filter { it.enabled }.mapTo(mutableSetOf()) { it.id.toString() }
+        // Preserve DAO order across groups when creation times tie.
+        val allTargetRules = if (groupIds.isEmpty()) appRules else {
+            appRules + snapshot.groupRules.filter { it.targetId in groupIds }
         }
-        val appRules = snapshot.rules.filter { rule ->
-            rule.targetType == BlockTimeRule.TARGET_TYPE_APP &&
-                rule.targetId == packageName
-        }
-        val groupIds = matchingGroups
-            .filter { it.enabled }
-            .map { it.id.toString() }
-            .toSet()
-        val groupRules = snapshot.rules.filter { rule ->
-            rule.targetType == BlockTimeRule.TARGET_TYPE_GROUP &&
-                rule.targetId in groupIds
-        }
-        val allTargetRules = appRules + groupRules
         if (allTargetRules.isEmpty()) {
             return when {
                 matchingGroups.any { !it.enabled } -> AppBlockerDecision.GroupDisabled
-                appRules.isEmpty() && matchingGroups.isEmpty() -> AppBlockerDecision.NoMatchingTarget
                 else -> AppBlockerDecision.NoEnabledRule
             }
         }
