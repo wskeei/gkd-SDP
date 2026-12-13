@@ -6,6 +6,8 @@ All notable SwipeGap changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-14
+
 ### Added
 
 - Add an optional WeChat preset that closes the Zhihu mini program after a
@@ -27,7 +29,6 @@ All notable SwipeGap changes are documented here. The format follows
   Analytics tab.
 - Resolve human-readable app names for app-blocker interceptions and merge
   historical package-name labels across Home and Analytics breakdowns.
-
 - Use original SwipeGap artwork on launch, on the Android launcher and in the
   app. Route built-in help to SwipeGap documentation and keep old internal
   shortcut formats readable without generating new ones.
@@ -44,7 +45,6 @@ All notable SwipeGap changes are documented here. The format follows
   screen readers. Keep the same tap cycle and padding.
 - Handle unnamed Android profiles and a disconnected Shizuku task listener
   during cleanup. See the [selective upstream review](UPSTREAM.md#selective-backports).
-
 - Correct rejected accessibility gesture results and remove unnecessary waits
   after leaving Android Recents.
 - Keep Android rotation settings on automation disconnect and preserve local
@@ -52,6 +52,12 @@ All notable SwipeGap changes are documented here. The format follows
   and omit known-empty folders from the diagnostic archive.
 - Correct activity prefix matching for global rules without overriding their
   excluded pages.
+
+### Known limitations
+
+- The Zhihu preset was tested on WeChat 8.0.80 with the accessibility service.
+  Other WeChat versions, Automation mode, and launches from chat cards or QR
+  codes were not tested. The verification menu may briefly appear.
 
 ## [3.0.0] - 2026-12-13
 
