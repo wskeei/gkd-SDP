@@ -36,7 +36,7 @@ while (($# > 0)); do
             shift 2
             ;;
         -h|--help)
-            printf '%s\n' 'Usage: generate-update-manifest.sh --apk <apk> --tag <vX.Y.Z> --output <update.json> [--notes-file <file>]'
+            printf '%s\n' 'Usage: generate-update-manifest.sh --apk <apk> --tag <vX.Y.Z> --output <swipegap-update.json> [--notes-file <file>]'
             exit 0
             ;;
         *)
@@ -92,7 +92,7 @@ fi
 [[ -n "${changelog//[[:space:]]/}" ]] || error "release notes for ${version_name} are empty"
 
 MANIFEST_CHANGELOG="$changelog" \
-MANIFEST_DOWNLOAD_URL="https://github.com/wskeei/gkd-SDP/releases/download/${TAG}/${apk_name}" \
+MANIFEST_DOWNLOAD_URL="https://github.com/wskeei/SwipeGap/releases/download/${TAG}/${apk_name}" \
 MANIFEST_FILE_SIZE="$file_size" \
 MANIFEST_SHA256="$sha256" \
 MANIFEST_VERSION_CODE="$version_code" \

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" formatted="false">GKD-SDP</string>
+    <string name="app_name" formatted="false">SwipeGap</string>
     <string name="a11y_desc" formatted="false">Screen automation service based on advanced selectors and subscription rules
 
 With custom selectors and subscription rules, you can click any control and define custom quick actions.</string>

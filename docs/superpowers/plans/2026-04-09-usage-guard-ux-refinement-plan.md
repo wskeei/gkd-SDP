@@ -15,21 +15,21 @@
 ## File Map
 
 **Create:**
-- `app/src/main/kotlin/li/songe/gkd/sdp/util/UsageGuardUiStatePolicy.kt`
-- `app/src/main/kotlin/li/songe/gkd/sdp/util/UsageGuardHistoryPolicy.kt`
-- `app/src/test/kotlin/li/songe/gkd/sdp/util/UsageGuardUiStatePolicyTest.kt`
-- `app/src/test/kotlin/li/songe/gkd/sdp/util/UsageGuardHistoryPolicyTest.kt`
+- `app/src/main/kotlin/io/github/wskeei/swipegap/util/UsageGuardUiStatePolicy.kt`
+- `app/src/main/kotlin/io/github/wskeei/swipegap/util/UsageGuardHistoryPolicy.kt`
+- `app/src/test/kotlin/io/github/wskeei/swipegap/util/UsageGuardUiStatePolicyTest.kt`
+- `app/src/test/kotlin/io/github/wskeei/swipegap/util/UsageGuardHistoryPolicyTest.kt`
 
 **Modify:**
-- `app/src/main/kotlin/li/songe/gkd/sdp/data/UsageGuardRecord.kt`
-- `app/src/main/kotlin/li/songe/gkd/sdp/store/SettingsStore.kt`
-- `app/src/main/kotlin/li/songe/gkd/sdp/ui/UsageGuardVm.kt`
-- `app/src/test/kotlin/li/songe/gkd/sdp/ui/UsageGuardVmTest.kt`
-- `app/src/main/kotlin/li/songe/gkd/sdp/ui/UsageGuardPage.kt`
-- `app/src/main/kotlin/li/songe/gkd/sdp/service/UsageGuardRequestOverlayService.kt`
-- `app/src/main/kotlin/li/songe/gkd/sdp/service/AutoReenableEnforcer.kt`
-- `app/src/test/kotlin/li/songe/gkd/sdp/service/AutoReenableEnforcerTest.kt`
-- `app/src/main/kotlin/li/songe/gkd/sdp/ui/FocusLockPage.kt`
+- `app/src/main/kotlin/io/github/wskeei/swipegap/data/UsageGuardRecord.kt`
+- `app/src/main/kotlin/io/github/wskeei/swipegap/store/SettingsStore.kt`
+- `app/src/main/kotlin/io/github/wskeei/swipegap/ui/UsageGuardVm.kt`
+- `app/src/test/kotlin/io/github/wskeei/swipegap/ui/UsageGuardVmTest.kt`
+- `app/src/main/kotlin/io/github/wskeei/swipegap/ui/UsageGuardPage.kt`
+- `app/src/main/kotlin/io/github/wskeei/swipegap/service/UsageGuardRequestOverlayService.kt`
+- `app/src/main/kotlin/io/github/wskeei/swipegap/service/AutoReenableEnforcer.kt`
+- `app/src/test/kotlin/io/github/wskeei/swipegap/service/AutoReenableEnforcerTest.kt`
+- `app/src/main/kotlin/io/github/wskeei/swipegap/ui/FocusLockPage.kt`
 
 **Responsibilities:**
 - `UsageGuardUiStatePolicy.kt`: normalize fixed duration options and group selected apps into strict/resumable sections.
@@ -47,17 +47,17 @@
 ### Task 1: Lock pure UI-state and history behavior with tests first
 
 **Files:**
-- Create: `app/src/test/kotlin/li/songe/gkd/sdp/util/UsageGuardUiStatePolicyTest.kt`
-- Create: `app/src/test/kotlin/li/songe/gkd/sdp/util/UsageGuardHistoryPolicyTest.kt`
-- Create: `app/src/main/kotlin/li/songe/gkd/sdp/util/UsageGuardUiStatePolicy.kt`
-- Create: `app/src/main/kotlin/li/songe/gkd/sdp/util/UsageGuardHistoryPolicy.kt`
+- Create: `app/src/test/kotlin/io/github/wskeei/swipegap/util/UsageGuardUiStatePolicyTest.kt`
+- Create: `app/src/test/kotlin/io/github/wskeei/swipegap/util/UsageGuardHistoryPolicyTest.kt`
+- Create: `app/src/main/kotlin/io/github/wskeei/swipegap/util/UsageGuardUiStatePolicy.kt`
+- Create: `app/src/main/kotlin/io/github/wskeei/swipegap/util/UsageGuardHistoryPolicy.kt`
 
 - [ ] **Step 1: Write the failing tests for fixed duration-option normalization and selected-app grouping**
 
 ```kotlin
-package li.songe.gkd.sdp.util
+package io.github.wskeei.swipegap.util
 
-import li.songe.gkd.sdp.data.UsageGuardAppProfile
+import io.github.wskeei.swipegap.data.UsageGuardAppProfile
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -91,9 +91,9 @@ class UsageGuardUiStatePolicyTest {
 - [ ] **Step 2: Write the failing tests for date bucketing and date filtering**
 
 ```kotlin
-package li.songe.gkd.sdp.util
+package io.github.wskeei.swipegap.util
 
-import li.songe.gkd.sdp.data.UsageGuardRecord
+import io.github.wskeei.swipegap.data.UsageGuardRecord
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.LocalDate
@@ -182,9 +182,9 @@ Expected:
 - [ ] **Step 4: Implement the pure UI-state policy**
 
 ```kotlin
-package li.songe.gkd.sdp.util
+package io.github.wskeei.swipegap.util
 
-import li.songe.gkd.sdp.data.UsageGuardAppProfile
+import io.github.wskeei.swipegap.data.UsageGuardAppProfile
 
 object UsageGuardUiStatePolicy {
     val defaultDurationOptions = listOf(10, 15, 30, 60)
@@ -229,9 +229,9 @@ object UsageGuardUiStatePolicy {
 - [ ] **Step 5: Implement the pure history policy**
 
 ```kotlin
-package li.songe.gkd.sdp.util
+package io.github.wskeei.swipegap.util
 
-import li.songe.gkd.sdp.data.UsageGuardRecord
+import io.github.wskeei.swipegap.data.UsageGuardRecord
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -293,7 +293,7 @@ Expected:
 - [ ] **Step 7: Commit the pure policies**
 
 ```powershell
-git add app/src/main/kotlin/li/songe/gkd/sdp/util/UsageGuardUiStatePolicy.kt app/src/main/kotlin/li/songe/gkd/sdp/util/UsageGuardHistoryPolicy.kt app/src/test/kotlin/li/songe/gkd/sdp/util/UsageGuardUiStatePolicyTest.kt app/src/test/kotlin/li/songe/gkd/sdp/util/UsageGuardHistoryPolicyTest.kt
+git add app/src/main/kotlin/io/github/wskeei/swipegap/util/UsageGuardUiStatePolicy.kt app/src/main/kotlin/io/github/wskeei/swipegap/util/UsageGuardHistoryPolicy.kt app/src/test/kotlin/io/github/wskeei/swipegap/util/UsageGuardUiStatePolicyTest.kt app/src/test/kotlin/io/github/wskeei/swipegap/util/UsageGuardHistoryPolicyTest.kt
 git commit -m "test: lock usage guard ux policies"
 ```
 
@@ -302,10 +302,10 @@ git commit -m "test: lock usage guard ux policies"
 ### Task 2: Persist four fixed duration options and extend UsageGuardVm state/actions
 
 **Files:**
-- Modify: `app/src/main/kotlin/li/songe/gkd/sdp/data/UsageGuardRecord.kt`
-- Modify: `app/src/main/kotlin/li/songe/gkd/sdp/store/SettingsStore.kt`
-- Modify: `app/src/main/kotlin/li/songe/gkd/sdp/ui/UsageGuardVm.kt`
-- Modify: `app/src/test/kotlin/li/songe/gkd/sdp/ui/UsageGuardVmTest.kt`
+- Modify: `app/src/main/kotlin/io/github/wskeei/swipegap/data/UsageGuardRecord.kt`
+- Modify: `app/src/main/kotlin/io/github/wskeei/swipegap/store/SettingsStore.kt`
+- Modify: `app/src/main/kotlin/io/github/wskeei/swipegap/ui/UsageGuardVm.kt`
+- Modify: `app/src/test/kotlin/io/github/wskeei/swipegap/ui/UsageGuardVmTest.kt`
 - Reference: `.impeccable.md`
 
 - [ ] **Step 1: Add a day-range DAO query and the new fixed duration-options field**
@@ -427,7 +427,7 @@ Expected:
 - [ ] **Step 6: Commit the persistence and ViewModel changes**
 
 ```powershell
-git add app/src/main/kotlin/li/songe/gkd/sdp/data/UsageGuardRecord.kt app/src/main/kotlin/li/songe/gkd/sdp/store/SettingsStore.kt app/src/main/kotlin/li/songe/gkd/sdp/ui/UsageGuardVm.kt app/src/test/kotlin/li/songe/gkd/sdp/ui/UsageGuardVmTest.kt
+git add app/src/main/kotlin/io/github/wskeei/swipegap/data/UsageGuardRecord.kt app/src/main/kotlin/io/github/wskeei/swipegap/store/SettingsStore.kt app/src/main/kotlin/io/github/wskeei/swipegap/ui/UsageGuardVm.kt app/src/test/kotlin/io/github/wskeei/swipegap/ui/UsageGuardVmTest.kt
 git commit -m "feat: persist usage guard duration preferences"
 ```
 
@@ -436,7 +436,7 @@ git commit -m "feat: persist usage guard duration preferences"
 ### Task 3: Rebuild UsageGuardPage into layered sections and icon-led app management
 
 **Files:**
-- Modify: `app/src/main/kotlin/li/songe/gkd/sdp/ui/UsageGuardPage.kt`
+- Modify: `app/src/main/kotlin/io/github/wskeei/swipegap/ui/UsageGuardPage.kt`
 - Reference: `.impeccable.md`
 
 - [ ] **Step 1: Replace the single long-form page flow with four sections**
@@ -588,7 +588,7 @@ Expected:
 - [ ] **Step 6: Commit the page refactor**
 
 ```powershell
-git add app/src/main/kotlin/li/songe/gkd/sdp/ui/UsageGuardPage.kt
+git add app/src/main/kotlin/io/github/wskeei/swipegap/ui/UsageGuardPage.kt
 git commit -m "feat: refine usage guard settings layout"
 ```
 
@@ -597,7 +597,7 @@ git commit -m "feat: refine usage guard settings layout"
 ### Task 4: Refine the request overlay form for staged tags, live count, and fixed duration choices
 
 **Files:**
-- Modify: `app/src/main/kotlin/li/songe/gkd/sdp/service/UsageGuardRequestOverlayService.kt`
+- Modify: `app/src/main/kotlin/io/github/wskeei/swipegap/service/UsageGuardRequestOverlayService.kt`
 - Reference: `.impeccable.md`
 
 - [ ] **Step 1: Read fixed duration options from settings instead of hardcoding them**
@@ -723,7 +723,7 @@ Expected:
 - [ ] **Step 6: Commit the overlay refinement**
 
 ```powershell
-git add app/src/main/kotlin/li/songe/gkd/sdp/service/UsageGuardRequestOverlayService.kt
+git add app/src/main/kotlin/io/github/wskeei/swipegap/service/UsageGuardRequestOverlayService.kt
 git commit -m "feat: refine usage guard request overlay"
 ```
 
@@ -732,9 +732,9 @@ git commit -m "feat: refine usage guard request overlay"
 ### Task 5: Include UsageGuard in auto re-enable protection
 
 **Files:**
-- Modify: `app/src/main/kotlin/li/songe/gkd/sdp/service/AutoReenableEnforcer.kt`
-- Modify: `app/src/test/kotlin/li/songe/gkd/sdp/service/AutoReenableEnforcerTest.kt`
-- Modify: `app/src/main/kotlin/li/songe/gkd/sdp/ui/FocusLockPage.kt`
+- Modify: `app/src/main/kotlin/io/github/wskeei/swipegap/service/AutoReenableEnforcer.kt`
+- Modify: `app/src/test/kotlin/io/github/wskeei/swipegap/service/AutoReenableEnforcerTest.kt`
+- Modify: `app/src/main/kotlin/io/github/wskeei/swipegap/ui/FocusLockPage.kt`
 
 - [ ] **Step 1: Extend the existing enforcer test to require UsageGuard switch recovery**
 
@@ -816,7 +816,7 @@ Expected:
 - [ ] **Step 6: Commit the auto re-enable linkage**
 
 ```powershell
-git add app/src/main/kotlin/li/songe/gkd/sdp/service/AutoReenableEnforcer.kt app/src/test/kotlin/li/songe/gkd/sdp/service/AutoReenableEnforcerTest.kt app/src/main/kotlin/li/songe/gkd/sdp/ui/FocusLockPage.kt
+git add app/src/main/kotlin/io/github/wskeei/swipegap/service/AutoReenableEnforcer.kt app/src/test/kotlin/io/github/wskeei/swipegap/service/AutoReenableEnforcerTest.kt app/src/main/kotlin/io/github/wskeei/swipegap/ui/FocusLockPage.kt
 git commit -m "feat: auto reenable usage guard switch"
 ```
 

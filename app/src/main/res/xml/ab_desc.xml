@@ -10,5 +10,5 @@
     android:isAccessibilityTool="@bool/is_accessibility_tool"
     android:description="@string/a11y_desc"
     android:notificationTimeout="100"
-    android:settingsActivity="li.songe.gkd.sdp.MainActivity"
+    android:settingsActivity="io.github.wskeei.swipegap.MainActivity"
     tools:ignore="UnusedAttribute" />

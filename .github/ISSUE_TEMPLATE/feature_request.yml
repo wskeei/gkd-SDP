@@ -1,5 +1,5 @@
 name: 功能请求 / Feature request
-description: 提出面向 GKD-SDP 的可执行改进
+description: 提出面向 SwipeGap 的可执行改进
 title: "[Feature] "
 labels:
   - enhancement
@@ -8,7 +8,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        复杂或尚不确定的想法可以先发到 [Discussions](https://github.com/wskeei/gkd-SDP/discussions)。
+        复杂或尚不确定的想法可以先发到 [Discussions](https://github.com/wskeei/SwipeGap/discussions)。
 
         请避免在功能描述中写入真实申请理由、账号、URL 或其他个人信息。
   - type: textarea

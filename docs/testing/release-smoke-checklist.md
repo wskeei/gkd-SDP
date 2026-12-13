@@ -9,7 +9,7 @@
 - [ ] 从上一稳定版升级安装，应用 ID、签名和本地数据保持兼容。
 - [ ] 冷启动、热启动、应用恢复和首次启动迁移正常。
 - [ ] About 页面显示正确 `versionName`/`versionCode`。
-- [ ] Release 页面 APK、`update.json`、CHANGELOG 版本段和 SHA256 一致。
+- [ ] Release 页面 APK、`swipegap-update.json`、CHANGELOG 版本段和 SHA256 一致。
 - [ ] 应用内“检查更新”稳定版/测试版渠道符合预期，不指向上游 GKD。
 
 ## Runtime and permissions

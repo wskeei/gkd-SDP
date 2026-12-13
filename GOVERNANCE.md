@@ -2,7 +2,7 @@
 
 ## Current model
 
-GKD-SDP 当前是个人维护的公开 fork。`@wskeei` 是项目维护者、路线决策者和 Release owner，对合并、版本、签名发布和仓库设置拥有最终决定权。
+SwipeGap 当前是个人维护的公开 fork。`@wskeei` 是项目维护者、路线决策者和 Release owner，对合并、版本、签名发布和仓库设置拥有最终决定权。
 
 这是透明的维护责任说明，不代表贡献者的讨论没有价值。设计决策应尽量在 Issue、Discussion 或 Pull Request 中留下可搜索的理由和验证证据。
 

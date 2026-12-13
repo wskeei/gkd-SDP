@@ -1,6 +1,6 @@
 # 社区行为准则
 
-GKD-SDP 采用 [Contributor Covenant 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/) 的核心原则：所有参与者都应以尊重、善意、包容和专业的方式交流。
+SwipeGap 采用 [Contributor Covenant 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/) 的核心原则：所有参与者都应以尊重、善意、包容和专业的方式交流。
 
 适用范围包括本仓库的代码、Issue、Pull Request、Discussions、Wiki（如果未来开启）以及代表项目参与的公开活动。
 

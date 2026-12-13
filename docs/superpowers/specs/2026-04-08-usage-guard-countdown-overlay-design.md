@@ -101,7 +101,7 @@ The window should not be full-screen and should not block the rest of the app.
 
 ### 1. New service
 
-Create `app/src/main/kotlin/li/songe/gkd/sdp/service/UsageGuardCountdownOverlayService.kt`.
+Create `app/src/main/kotlin/io/github/wskeei/swipegap/service/UsageGuardCountdownOverlayService.kt`.
 
 Responsibilities:
 
@@ -113,7 +113,7 @@ Responsibilities:
 
 ### 2. UsageGuardEngine changes
 
-Modify `app/src/main/kotlin/li/songe/gkd/sdp/a11y/UsageGuardEngine.kt`.
+Modify `app/src/main/kotlin/io/github/wskeei/swipegap/a11y/UsageGuardEngine.kt`.
 
 New responsibilities:
 

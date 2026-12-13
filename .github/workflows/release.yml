@@ -147,12 +147,12 @@ jobs:
               exit 1
             fi
           done
-          printf '%s' "$GKD_STORE_FILE_BASE64" | base64 --decode > "$RUNNER_TEMP/gkd-sdp-release.jks"
-          test -s "$RUNNER_TEMP/gkd-sdp-release.jks"
+          printf '%s' "$GKD_STORE_FILE_BASE64" | base64 --decode > "$RUNNER_TEMP/swipegap-release.jks"
+          test -s "$RUNNER_TEMP/swipegap-release.jks"
 
       - name: Build signed release APK
         env:
-          ORG_GRADLE_PROJECT_GKD_STORE_FILE: ${{ runner.temp }}/gkd-sdp-release.jks
+          ORG_GRADLE_PROJECT_GKD_STORE_FILE: ${{ runner.temp }}/swipegap-release.jks
           ORG_GRADLE_PROJECT_GKD_STORE_PASSWORD: ${{ secrets.GKD_STORE_PASSWORD }}
           ORG_GRADLE_PROJECT_GKD_KEY_ALIAS: ${{ secrets.GKD_KEY_ALIAS }}
           ORG_GRADLE_PROJECT_GKD_KEY_PASSWORD: ${{ secrets.GKD_KEY_PASSWORD }}
@@ -173,7 +173,7 @@ jobs:
               apk_version_name="${version_name}-${GITHUB_SHA:0:7}"
             fi
           fi
-          apk_name="gkd-sdp-v${apk_version_name}.apk"
+          apk_name="swipegap-v${apk_version_name}.apk"
           source_apk="app/build/outputs/apk/gkd/release/app-gkd-release.apk"
           test -s "$source_apk"
           if [[ -n "$RELEASE_TAG" && "$RELEASE_TAG" != "v${version_name}" ]]; then
@@ -200,8 +200,8 @@ jobs:
           apkanalyzer_path="$(command -v apkanalyzer || find "$ANDROID_HOME" -type f -name apkanalyzer -print | head -n 1)"
           test -x "$apkanalyzer_path"
           version_code="$(awk -F= '$1 == "versionCode" {gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2); print $2; exit}' gradle/version.properties)"
-          [[ "$($apkanalyzer_path manifest application-id "$source_apk")" == "li.songe.gkd.sdp" ]] || {
-            echo "APK applicationId does not match GKD-SDP." >&2
+          [[ "$($apkanalyzer_path manifest application-id "$source_apk")" == "io.github.wskeei.swipegap" ]] || {
+            echo "APK applicationId does not match SwipeGap." >&2
             exit 1
           }
           [[ "$($apkanalyzer_path manifest version-name "$source_apk")" == "$apk_version_name" ]] || {
@@ -230,10 +230,10 @@ jobs:
           bash scripts/generate-update-manifest.sh \
             --apk "$APK_PATH" \
             --tag "$RELEASE_TAG" \
-            --output release/update.json
+            --output release/swipegap-update.json
           (
             cd release
-            sha256sum "${{ steps.assets.outputs.apk_name }}" update.json > SHA256SUMS.txt
+            sha256sum "${{ steps.assets.outputs.apk_name }}" swipegap-update.json > SHA256SUMS.txt
           )
 
       - name: Extract release notes
@@ -279,22 +279,22 @@ jobs:
             "$RELEASE_TAG"
             --draft
             --verify-tag
-            --title "GKD-SDP $RELEASE_TAG"
+            --title "SwipeGap $RELEASE_TAG"
             --notes-file release/release-notes.md
           )
           gh release create "${release_args[@]}" --repo "$GITHUB_REPOSITORY"
-          gh release upload "$RELEASE_TAG" "$APK_PATH" release/update.json release/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY"
+          gh release upload "$RELEASE_TAG" "$APK_PATH" release/swipegap-update.json release/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY"
           echo "Draft Release created. Inspect assets and notes, then publish it manually."
 
       - name: Upload signed dry-run artifact
         if: ${{ steps.context.outputs.publish != 'true' }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: gkd-sdp-signed-dry-run-${{ github.sha }}-${{ github.run_number }}
+          name: swipegap-signed-dry-run-${{ github.sha }}-${{ github.run_number }}
           retention-days: 7
           if-no-files-found: error
           path: release/
 
       - name: Remove release signing material
         if: ${{ always() }}
-        run: rm -f "$RUNNER_TEMP/gkd-sdp-release.jks"
+        run: rm -f "$RUNNER_TEMP/swipegap-release.jks"

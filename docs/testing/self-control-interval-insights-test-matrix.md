@@ -38,9 +38,9 @@
 
 ```bash
 rg -n "reasonText|interceptMessage|pattern|redirectUrl|actualUrl" \
-  app/src/main/kotlin/li/songe/gkd/sdp/data/SelfControlAttemptEvent.kt \
-  app/src/main/kotlin/li/songe/gkd/sdp/data/SelfControlIntervalRepository.kt
-rg -n "liveRegion" app/src/main/kotlin/li/songe/gkd/sdp/ui/component
+  app/src/main/kotlin/io/github/wskeei/SwipeGap/data/SelfControlAttemptEvent.kt \
+  app/src/main/kotlin/io/github/wskeei/SwipeGap/data/SelfControlIntervalRepository.kt
+rg -n "liveRegion" app/src/main/kotlin/io/github/wskeei/SwipeGap/ui/component
 ```
 
 第一条不得命中新事件字段、事件日志或图表语义摘要；第二条不得命中秒级洞察组件。

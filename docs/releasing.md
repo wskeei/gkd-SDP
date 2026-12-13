@@ -1,10 +1,10 @@
-# GKD-SDP Release Guide
+# SwipeGap Release Guide
 
-本文描述 GKD-SDP 的版本化发布流程。Android 编译的权威结果来自 GitHub Actions；本地不需要执行完整 Gradle 构建。
+本文描述 SwipeGap 的版本化发布流程。Android 编译的权威结果来自 GitHub Actions；本地不需要执行完整 Gradle 构建。
 
 ## Version policy
 
-GKD-SDP 使用 Semantic Versioning 2.0：
+SwipeGap 使用 Semantic Versioning 2.0：
 
 - `MAJOR`：不兼容的产品、数据、权限、更新或运行时契约变化；
 - `MINOR`：向后兼容的用户可见功能或较大兼容性重构；
@@ -15,14 +15,20 @@ GKD-SDP 使用 Semantic Versioning 2.0：
 每一个出现在 Releases 页面并供用户安装的版本都必须拥有：
 
 - 唯一的稳定 `vX.Y.Z` annotated tag；
-- 大于所有历史 GKD-SDP 版本且不可复用的 Android `versionCode`；
+- 大于所有历史 SwipeGap 版本且不可复用的 Android `versionCode`；
 - `gradle/version.properties` 中的 `versionName`；
 - `CHANGELOG.md` 对应版本段和日期；
-- 独立的 GitHub Release、APK、`update.json` 和 `SHA256SUMS.txt`。
+- 独立的 GitHub Release、APK、`swipegap-update.json` 和 `SHA256SUMS.txt`。
 
 禁止创建字面量为 `latest` 的滚动 tag 或 Release。GitHub Release 的“Latest”标记只指向最新稳定版，不是一个名为 `latest` 的版本。Nightly 是 Actions Artifact，不是正式版本，也不能替代版本号或 Release 历史。
 
 Nightly 通过 [`nightly.yml`](../.github/workflows/nightly.yml) 在 `main` 成功提交后构建 debug keystore 签名的非发布 APK。它不读取 release Environment，不创建 tag/Release，不覆盖任何历史资产，Artifact 保留 7 天。
+
+The first SwipeGap release uses a new Android application ID and a distinct
+`swipegap-update.json` asset. Do not rename historical assets or publish the new
+APK under the old `update.json` channel. Before the first public SwipeGap
+release, use a new MAJOR tag and a strictly higher Android version code.
+See the [migration guide](migrating-to-swipegap.md).
 
 ## Release flow
 
@@ -37,7 +43,7 @@ PR CI + dependency review + CodeQL
         ↓
 Release workflow：测试、Lint、签名、验签、checksum、attestation
         ↓
-Draft Release：上传 APK/update.json/SHA256SUMS
+Draft Release：上传 APK/swipegap-update.json/SHA256SUMS
         ↓
 人工检查后发布不可变 Release
 ```
@@ -66,4 +72,4 @@ Release signing secrets 只放在 GitHub `release` Environment：`GKD_STORE_FILE
 - 签名失败或证书指纹不一致：停止发布，检查 Environment 和离线 keystore，不得绕过验签。
 - GitHub API/Actions 暂时故障：保留待发布状态，恢复后从同一个已确认 commit 重新运行；不要移动已经公开的 tag。
 
-发布完成后独立运行 `sha256sum --check SHA256SUMS.txt`、`gh attestation verify <apk> --repo wskeei/gkd-SDP`，并按 [`docs/testing/release-smoke-checklist.md`](testing/release-smoke-checklist.md) 做真机升级与应用内更新检查。
+发布完成后独立运行 `sha256sum --check SHA256SUMS.txt`、`gh attestation verify <apk> --repo wskeei/SwipeGap`，并按 [`docs/testing/release-smoke-checklist.md`](testing/release-smoke-checklist.md) 做真机升级与应用内更新检查。
