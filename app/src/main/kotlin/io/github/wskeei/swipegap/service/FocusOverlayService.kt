@@ -46,14 +46,26 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import io.github.wskeei.swipegap.app
+import io.github.wskeei.swipegap.appScope
 import io.github.wskeei.swipegap.a11y.FocusModeEngine
+import io.github.wskeei.swipegap.data.SelfControlAttempt
+import io.github.wskeei.swipegap.data.SelfControlIntervalRepository
 import io.github.wskeei.swipegap.ui.component.AppIcon
 import io.github.wskeei.swipegap.ui.style.AppTheme
 import io.github.wskeei.swipegap.util.LogUtils
 import io.github.wskeei.swipegap.util.FocusTimeFormatter
 import io.github.wskeei.swipegap.util.json
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class FocusOverlayService : LifecycleService(), SavedStateRegistryOwner {
+
+    companion object {
+        const val EXTRA_EVENT_KEY = "eventKey"
+        const val EXTRA_EVENT_KIND = "eventKind"
+        const val EXTRA_SUBJECT_ID = "subjectId"
+        const val EXTRA_SUBJECT_LABEL = "subjectLabel"
+    }
 
     private val windowManager by lazy { getSystemService(WINDOW_SERVICE) as WindowManager }
     private var view: ComposeView? = null
@@ -74,6 +86,10 @@ class FocusOverlayService : LifecycleService(), SavedStateRegistryOwner {
         val blockedApp = intent?.getStringExtra("blockedApp") ?: ""
         val isLocked = intent?.getBooleanExtra("isLocked", false) ?: false
         val endTime = intent?.getLongExtra("endTime", 0L) ?: 0L
+        val eventKey = intent?.getStringExtra(EXTRA_EVENT_KEY).orEmpty()
+        val eventKind = intent?.getIntExtra(EXTRA_EVENT_KIND, 0) ?: 0
+        val subjectId = intent?.getStringExtra(EXTRA_SUBJECT_ID)?.takeIf { it.isNotBlank() } ?: blockedApp
+        val subjectLabel = intent?.getStringExtra(EXTRA_SUBJECT_LABEL)?.takeIf { it.isNotBlank() } ?: subjectId
 
         val whitelist = try {
             json.decodeFromString<List<String>>(whitelistJson)
@@ -81,7 +97,30 @@ class FocusOverlayService : LifecycleService(), SavedStateRegistryOwner {
             emptyList()
         }
 
-        showOverlay(message, whitelist, blockedApp, isLocked, endTime)
+        val mounted = showOverlay(message, whitelist, blockedApp, isLocked, endTime)
+        if (mounted &&
+            eventKey.isNotBlank() &&
+            eventKind == SelfControlAttempt.KIND_FOCUS_INTERCEPT &&
+            blockedApp.isNotBlank()
+        ) {
+            val occurredAt = System.currentTimeMillis()
+            // Persist independently of the overlay lifecycle after mount succeeds.
+            appScope.launch(Dispatchers.IO) {
+                runCatching {
+                    SelfControlIntervalRepository.fromDb().recordIntercept(
+                        descriptor = SelfControlIntervalRepository.AttemptDescriptor(
+                            eventKey = eventKey,
+                            eventKind = eventKind,
+                            subjectId = subjectId,
+                            subjectLabel = subjectLabel,
+                        ),
+                        occurredAt = occurredAt,
+                    )
+                }.onFailure { error ->
+                    LogUtils.d("focus intercept record failed", error::class.java.simpleName)
+                }
+            }
+        }
         return START_NOT_STICKY
     }
 
@@ -91,8 +130,8 @@ class FocusOverlayService : LifecycleService(), SavedStateRegistryOwner {
         blockedApp: String,
         isLocked: Boolean,
         endTime: Long
-    ) {
-        if (view != null) return
+    ): Boolean {
+        if (view != null) return false
 
         view = ComposeView(this).apply {
             setViewTreeLifecycleOwner(this@FocusOverlayService)
@@ -145,13 +184,17 @@ class FocusOverlayService : LifecycleService(), SavedStateRegistryOwner {
             PixelFormat.TRANSLUCENT
         )
 
-        runCatching { windowManager.addView(view, params) }.onFailure { error ->
-            view?.let { runCatching { windowManager.removeViewImmediate(it) } }
-            view = null
-            LogUtils.d("focus overlay mount rejected", error::class.java.simpleName)
-            FocusModeEngine.clearCooldown()
-            stopSelf()
-        }
+        return runCatching { windowManager.addView(view, params) }.fold(
+            onSuccess = { true },
+            onFailure = { error ->
+                view?.let { runCatching { windowManager.removeViewImmediate(it) } }
+                view = null
+                LogUtils.d("focus overlay mount rejected", error::class.java.simpleName)
+                FocusModeEngine.clearCooldown()
+                stopSelf()
+                false
+            },
+        )
     }
 
     override fun onDestroy() {

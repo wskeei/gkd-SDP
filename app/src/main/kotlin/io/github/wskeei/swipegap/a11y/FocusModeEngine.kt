@@ -14,10 +14,13 @@ import io.github.wskeei.swipegap.app
 import io.github.wskeei.swipegap.appScope
 import io.github.wskeei.swipegap.data.FocusRule
 import io.github.wskeei.swipegap.data.FocusSession
+import io.github.wskeei.swipegap.data.SelfControlAttempt
 import io.github.wskeei.swipegap.db.DbSet
 import io.github.wskeei.swipegap.service.FocusOverlayService
 import io.github.wskeei.swipegap.notif.focusEndNotif
 import io.github.wskeei.swipegap.util.LogUtils
+import io.github.wskeei.swipegap.util.SelfControlElapsedPolicy
+import io.github.wskeei.swipegap.util.appInfoMapFlow
 import io.github.wskeei.swipegap.util.json
 import java.util.concurrent.ConcurrentHashMap
 
@@ -183,12 +186,24 @@ object FocusModeEngine {
             val isLocked = overrideIsLocked ?: (session?.isCurrentlyLocked == true || activeRule?.isCurrentlyLocked == true)
             val endTime = overrideEndTime ?: session?.endTime ?: 0L
 
+            val resolvedAppLabel = appInfoMapFlow.value[packageName]?.name
+                ?.takeIf { it.isNotBlank() } ?: packageName
             val intent = Intent(app, FocusOverlayService::class.java).apply {
                 putExtra("message", message)
                 putExtra("whitelist", json.encodeToString(whitelist))
                 putExtra("blockedApp", packageName)
                 putExtra("isLocked", isLocked)
                 putExtra("endTime", endTime)
+                putExtra(
+                    FocusOverlayService.EXTRA_EVENT_KEY,
+                    SelfControlElapsedPolicy.focusInterceptEventKey(packageName),
+                )
+                putExtra(
+                    FocusOverlayService.EXTRA_EVENT_KIND,
+                    SelfControlAttempt.KIND_FOCUS_INTERCEPT,
+                )
+                putExtra(FocusOverlayService.EXTRA_SUBJECT_ID, packageName)
+                putExtra(FocusOverlayService.EXTRA_SUBJECT_LABEL, resolvedAppLabel)
             }
             if (owner == null || sdpRuntimeFeatureCoordinator.isCurrent(owner)) {
                 val result = selfControlOverlayLauncher.launch(intent)

@@ -354,6 +354,7 @@ object DigitalSelfDisciplineReviewPresentation {
         1 -> "应用拦截"
         2 -> "选择器拦截"
         3 -> "网址拦截"
+        4 -> "专注拦截"
         else -> "拦截"
     }
 
