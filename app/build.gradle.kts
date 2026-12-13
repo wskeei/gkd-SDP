@@ -1,7 +1,6 @@
 import com.android.build.api.variant.impl.VariantOutputImpl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
-import kotlin.reflect.full.declaredMemberProperties
 
 val sdpVersionFile = rootProject.file("gradle/version.properties")
 require(sdpVersionFile.isFile) {
@@ -58,31 +57,16 @@ require(sdpUpstreamBase.matches(Regex("^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[
     "Invalid GKD-SDP upstreamBase: $sdpUpstreamBase"
 }
 
-fun String.runCommand(): String {
-    val process = ProcessBuilder(split(" "))
-        .redirectErrorStream(true)
-        .start()
-    val output = process.inputStream.bufferedReader().readText().trim()
-    val exitCode = process.waitFor()
-    if (exitCode != 0) {
-        error("Command failed with exit code $exitCode: $output")
-    }
-    return output
-}
-
-data class GitInfo(
-    val commitId: String,
-    val commitTime: String,
-    val tagName: String?,
-) {
-    val versionNameSuffix get() = if (tagName == null) ("-" + commitId.take(7)) else null
-}
-
-val gitInfo = GitInfo(
-    commitId = "git rev-parse HEAD".runCommand(),
-    commitTime = "git log -1 --format=%ct".runCommand() + "000",
-    tagName = runCatching { "git describe --tags --exact-match".runCommand() }.getOrNull(),
-)
+// Track both HEAD and exact tags as Gradle inputs, including tags added to an existing commit.
+val (commitId, commitSeconds) = providers.exec {
+    workingDir = rootDir
+    commandLine("git", "log", "-1", "--format=%H %ct")
+}.standardOutput.asText.get().trim().split(" ")
+val exactTag = providers.exec {
+    workingDir = rootDir
+    commandLine("git", "describe", "--tags", "--exact-match")
+    isIgnoreExitValue = true
+}.standardOutput.asText.get().trim()
 
 val debugSuffixPairList by lazy {
     javax.xml.parsers.DocumentBuilderFactory
@@ -140,9 +124,9 @@ android {
             abiFilters += listOf("arm64-v8a", "x86_64")
         }
 
-        GitInfo::class.declaredMemberProperties.onEach {
-            manifestPlaceholders[it.name] = it.get(gitInfo) ?: ""
-        }
+        manifestPlaceholders["commitId"] = commitId
+        manifestPlaceholders["commitTime"] = commitSeconds + "000"
+        manifestPlaceholders["tagName"] = exactTag
     }
 
     buildFeatures {
@@ -175,7 +159,7 @@ android {
 
     buildTypes {
         all {
-            versionNameSuffix = gitInfo.versionNameSuffix
+            if (exactTag.isEmpty()) versionNameSuffix = "-" + commitId.take(7)
         }
         release {
             isMinifyEnabled = true
@@ -242,7 +226,6 @@ kotlin {
     compilerOptions {
         jvmTarget.set(rootProject.ext["kotlin.jvmTarget"] as JvmTarget)
         freeCompilerArgs.addAll(
-            "-opt-in=kotlin.RequiresOptIn",
             "-opt-in=kotlin.contracts.ExperimentalContracts",
             "-opt-in=kotlinx.coroutines.FlowPreview",
             "-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi",
@@ -252,9 +235,6 @@ kotlin {
             "-opt-in=androidx.compose.animation.graphics.ExperimentalAnimationGraphicsApi",
             "-opt-in=androidx.compose.ui.ExperimentalComposeUiApi",
             "-opt-in=androidx.compose.foundation.layout.ExperimentalLayoutApi",
-            "-Xcontext-parameters",
-            "-Xexplicit-backing-fields",
-            "-XXLanguage:+MultiDollarInterpolation",
         )
     }
 }
@@ -280,7 +260,6 @@ dependencies {
 
     implementation(project(":selector"))
 
-    implementation(libs.androidx.appcompat)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.service)
@@ -292,11 +271,9 @@ dependencies {
     implementation(libs.compose.icons)
     implementation(libs.compose.preview)
     debugImplementation(libs.compose.tooling)
-    androidTestImplementation(libs.compose.junit4)
 
     implementation(libs.compose.activity)
     implementation(libs.compose.material3)
-    debugImplementation(libs.compose.ui.test.manifest)
 
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.navigation3.runtime)
@@ -304,8 +281,6 @@ dependencies {
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
-    androidTestImplementation(libs.androidx.espresso)
-    androidTestImplementation(libs.androidx.test.rules)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.uiautomator)
 
@@ -315,11 +290,9 @@ dependencies {
     implementation(libs.lsposed.hiddenapibypass)
 
     implementation(libs.androidx.room.runtime)
-    implementation(libs.androidx.room.ktx)
     implementation(libs.androidx.room.paging)
     ksp(libs.androidx.room.compiler)
 
-    implementation(libs.androidx.paging.runtime)
     implementation(libs.androidx.paging.compose)
 
     implementation(libs.ktor.server.core)
@@ -361,6 +334,5 @@ dependencies {
     implementation(libs.kevinnzouWebview)
 
     implementation(libs.vico.compose)
-    implementation(libs.vico.compose.m3)
     implementation(libs.vico.core)
 }

@@ -126,7 +126,6 @@ abstract class AppDb : RoomDatabase() {
     abstract fun activityLogDao(): ActivityLog.ActivityLogDao
     abstract fun appVisitLogDao(): AppVisitLog.AppLogDao
     abstract fun a11yEventLogDao(): A11yEventLog.A11yEventLogDao
-    abstract fun focusLockDao(): FocusLock.FocusLockDao
     abstract fun interceptConfigDao(): InterceptConfig.InterceptConfigDao
     abstract fun constraintConfigDao(): ConstraintConfig.ConstraintConfigDao
     abstract fun urlBlockRuleDao(): UrlBlockRule.UrlBlockRuleDao
@@ -136,7 +135,6 @@ abstract class AppDb : RoomDatabase() {
     abstract fun appGroupDao(): AppGroup.AppGroupDao
     abstract fun blockTimeRuleDao(): BlockTimeRule.BlockTimeRuleDao
     abstract fun appBlockerLockDao(): AppBlockerLock.AppBlockerLockDao
-    abstract fun wechatContactDao(): WechatContact.WechatContactDao
     abstract fun appInstallLogDao(): AppInstallLog.AppInstallLogDao
     abstract fun monitoredAppDao(): MonitoredApp.MonitoredAppDao
     abstract fun urlRuleGroupDao(): UrlRuleGroup.UrlRuleGroupDao
@@ -231,7 +229,6 @@ object DbSet {
     val appConfigDao get() = db.appConfigDao()
     val appVisitLogDao get() = db.appVisitLogDao()
     val a11yEventLogDao get() = db.a11yEventLogDao()
-    val focusLockDao get() = db.focusLockDao()
     val interceptConfigDao get() = db.interceptConfigDao()
     val constraintConfigDao get() = db.constraintConfigDao()
     val urlBlockRuleDao get() = db.urlBlockRuleDao()
@@ -241,7 +238,6 @@ object DbSet {
     val appGroupDao get() = db.appGroupDao()
     val blockTimeRuleDao get() = db.blockTimeRuleDao()
     val appBlockerLockDao get() = db.appBlockerLockDao()
-    val wechatContactDao get() = db.wechatContactDao()
     val appInstallLogDao get() = db.appInstallLogDao()
     val monitoredAppDao get() = db.monitoredAppDao()
     val urlRuleGroupDao get() = db.urlRuleGroupDao()

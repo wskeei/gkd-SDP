@@ -1,5 +1,6 @@
 package li.songe.gkd.sdp.ui
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -21,15 +22,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import li.songe.gkd.sdp.MainActivity
 import li.songe.gkd.sdp.ui.share.LocalMainViewModel
+import li.songe.gkd.sdp.util.shareFile
+import li.songe.gkd.sdp.util.toast
 import java.text.SimpleDateFormat
+import java.time.LocalDate
 import java.util.*
 
 @Serializable
@@ -39,16 +48,22 @@ data object AppInstallMonitorRoute : NavKey
 @android.annotation.SuppressLint("NonObservableLocale")
 fun AppInstallMonitorPage() {
     val mainVm = LocalMainViewModel.current
+    val activity = LocalActivity.current as? MainActivity
+    var exporting by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     val vm: AppInstallMonitorVm = viewModel()
     
     val monitoredApps by vm.monitoredAppsFlow.collectAsState()
     val heatmapData by vm.heatmapDataFlow.collectAsState()
-    val selectedDateLogs by vm.selectedDateLogs.collectAsState()
-    val presentApps by vm.presentAppsOnDate.collectAsState()
     
     var showAddDialog by remember { mutableStateOf(false) }
-    var selectedDate by remember { mutableStateOf<String?>(null) }
+    var selectedDate by remember { mutableStateOf<LocalDate?>(null) }
     
+    val presentApps by produceState<List<PresenceInfo>>(emptyList(), selectedDate) {
+        value = emptyList()
+        selectedDate?.let { value = vm.loadLogsForDate(it) }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -59,7 +74,25 @@ fun AppInstallMonitorPage() {
                     }
                 },
                 actions = {
-                    IconButton(onClick = { vm.exportToCsv() }) {
+                    IconButton(
+                        enabled = activity != null && !exporting,
+                        onClick = {
+                            scope.launch {
+                                exporting = true
+                                try {
+                                    val file = vm.exportToCsv()
+                                    if (file == null) toast("暂无数据可导出")
+                                    else activity?.shareFile(file, "导出安装记录", "text/csv")
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (_: Exception) {
+                                    toast("导出安装记录失败")
+                                } finally {
+                                    exporting = false
+                                }
+                            }
+                        },
+                    ) {
                         Icon(Icons.Default.Share, contentDescription = "导出")
                     }
                     IconButton(onClick = { showAddDialog = true }) {
@@ -89,7 +122,6 @@ fun AppInstallMonitorPage() {
                     data = heatmapData,
                     onDateClick = { date ->
                         selectedDate = date
-                        vm.loadLogsForDate(date)
                     }
                 )
             }
@@ -265,19 +297,11 @@ fun AppInstallMonitorPage() {
 }
 
 @Composable
-@android.annotation.SuppressLint("NonObservableLocale")
 private fun HeatmapGrid(
-    data: Map<String, Int>,
-    onDateClick: (String) -> Unit
+    data: Map<LocalDate, Int>,
+    onDateClick: (LocalDate) -> Unit,
 ) {
-    // 获取最近90天的日期
-    val calendar = Calendar.getInstance()
-    val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-    val dates = (0 until 90).map { daysAgo ->
-        calendar.timeInMillis = System.currentTimeMillis() - daysAgo * 24 * 60 * 60 * 1000L
-        dateFormat.format(calendar.time)
-    }.reversed()
-    
+    val dates = data.keys
     val maxCount = data.values.maxOrNull() ?: 1
     
     // 每行显示7天
@@ -305,6 +329,7 @@ private fun HeatmapGrid(
                                     else -> Color(0xFF00C853)
                                 }
                             )
+                            .semantics { contentDescription = "$date，$count 个应用" }
                             .clickable { onDateClick(date) },
                         contentAlignment = Alignment.Center
                     ) {}

@@ -2,8 +2,8 @@ package li.songe.gkd.sdp.util
 
 import li.songe.gkd.sdp.data.AppGroup
 import li.songe.gkd.sdp.data.BlockTimeRule
+import li.songe.gkd.sdp.data.parseTimeOrNull
 import java.time.LocalDateTime
-import java.time.LocalTime
 
 sealed interface AppBlockerDecision {
     data class Block(
@@ -25,7 +25,22 @@ object AppBlockerDecisionPolicy {
     data class Snapshot(
         val rules: List<BlockTimeRule> = emptyList(),
         val groups: List<AppGroup> = emptyList(),
-    )
+    ) {
+        // Built on the existing IO collector and published with the same snapshot.
+        private val groupsByPackage = buildMap<String, MutableList<AppGroup>> {
+            for (group in groups) {
+                for (pkg in group.getAppList().distinct()) {
+                    getOrPut(pkg) { mutableListOf() }.add(group)
+                }
+            }
+        }
+        private val appRules = rules.filter { it.targetType == BlockTimeRule.TARGET_TYPE_APP }
+            .groupBy { it.targetId }
+        internal val groupRules = rules.filter { it.targetType == BlockTimeRule.TARGET_TYPE_GROUP }
+
+        internal fun groupsFor(pkg: String): List<AppGroup> = groupsByPackage[pkg].orEmpty()
+        internal fun rulesFor(pkg: String): List<BlockTimeRule> = appRules[pkg].orEmpty()
+    }
 
     fun decide(
         packageName: String,
@@ -36,26 +51,18 @@ object AppBlockerDecisionPolicy {
         if (!enabled) return AppBlockerDecision.EngineDisabled
         if (packageName.isBlank()) return AppBlockerDecision.NoMatchingTarget
 
-        val matchingGroups = snapshot.groups.filter { group ->
-            group.containsApp(packageName)
+        val matchingGroups = snapshot.groupsFor(packageName)
+        val appRules = snapshot.rulesFor(packageName)
+        if (matchingGroups.isEmpty() && appRules.isEmpty()) return AppBlockerDecision.NoMatchingTarget
+
+        val groupIds = matchingGroups.filter { it.enabled }.mapTo(mutableSetOf()) { it.id.toString() }
+        // Preserve DAO order across groups when creation times tie.
+        val allTargetRules = if (groupIds.isEmpty()) appRules else {
+            appRules + snapshot.groupRules.filter { it.targetId in groupIds }
         }
-        val appRules = snapshot.rules.filter { rule ->
-            rule.targetType == BlockTimeRule.TARGET_TYPE_APP &&
-                rule.targetId == packageName
-        }
-        val groupIds = matchingGroups
-            .filter { it.enabled }
-            .map { it.id.toString() }
-            .toSet()
-        val groupRules = snapshot.rules.filter { rule ->
-            rule.targetType == BlockTimeRule.TARGET_TYPE_GROUP &&
-                rule.targetId in groupIds
-        }
-        val allTargetRules = appRules + groupRules
         if (allTargetRules.isEmpty()) {
             return when {
                 matchingGroups.any { !it.enabled } -> AppBlockerDecision.GroupDisabled
-                appRules.isEmpty() && matchingGroups.isEmpty() -> AppBlockerDecision.NoMatchingTarget
                 else -> AppBlockerDecision.NoEnabledRule
             }
         }
@@ -63,15 +70,10 @@ object AppBlockerDecisionPolicy {
         val enabledRules = allTargetRules.filter { it.enabled }
         if (enabledRules.isEmpty()) return AppBlockerDecision.NoEnabledRule
 
-        val invalidIds = enabledRules
-            .filterNot(::hasValidSchedule)
-            .map { it.id }
-        val validRules = enabledRules.filter(::hasValidSchedule)
-        val blockingRule = validRules
-            .asSequence()
-            .filter { rule -> rule.isBlockingAt(now) }
-            .sortedByDescending { it.createdAt }
-            .firstOrNull()
+        val (validRules, invalidRules) = enabledRules.partition(::hasValidSchedule)
+        val blockingRule = validRules.asSequence()
+            .filter { it.isActiveAt(now) }
+            .maxByOrNull { it.createdAt }
         if (blockingRule != null) {
             return AppBlockerDecision.Block(
                 ruleId = blockingRule.id,
@@ -79,7 +81,7 @@ object AppBlockerDecisionPolicy {
                 ruleSnapshot = blockingRule,
             )
         }
-        if (invalidIds.isNotEmpty()) return AppBlockerDecision.InvalidRule(invalidIds)
+        if (invalidRules.isNotEmpty()) return AppBlockerDecision.InvalidRule(invalidRules.map { it.id })
         return AppBlockerDecision.OutsideSchedule
     }
 
@@ -99,40 +101,4 @@ object AppBlockerDecisionPolicy {
     fun isValidTime(value: String): Boolean = parseTimeOrNull(value) != null
 
     fun isValidDays(value: String): Boolean = hasValidDays(value)
-
-    private fun parseTimeOrNull(value: String): LocalTime? = runCatching {
-        require(Regex("\\d{2}:\\d{2}").matches(value))
-        val parts = value.split(":")
-        require(parts.size == 2)
-        LocalTime.of(parts[0].toInt(), parts[1].toInt())
-    }.getOrNull()
-
-    private fun BlockTimeRule.isBlockingAt(now: LocalDateTime): Boolean {
-        val start = parseTimeOrNull(startTime) ?: return false
-        val end = parseTimeOrNull(endTime) ?: return false
-        val days = getDaysOfWeekList().toSet()
-        val currentDay = now.dayOfWeek.value
-        val currentTime = now.toLocalTime()
-
-        val inWindow = when {
-            start == end -> currentDay in days
-            end.isAfter(start) -> {
-                if (currentDay !in days) {
-                    false
-                } else if (end == LocalTime.of(23, 59)) {
-                    // Existing templates use 23:59 as the inclusive last
-                    // minute of the day, not as an exclusive boundary.
-                    !currentTime.isBefore(start)
-                } else {
-                    !currentTime.isBefore(start) && currentTime.isBefore(end)
-                }
-            }
-            else -> {
-                val previousDay = now.toLocalDate().minusDays(1).dayOfWeek.value
-                (currentDay in days && !currentTime.isBefore(start)) ||
-                    (previousDay in days && currentTime.isBefore(end))
-            }
-        }
-        return if (isAllowMode) !inWindow else inWindow
-    }
 }

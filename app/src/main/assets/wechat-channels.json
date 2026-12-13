@@ -1,0 +1,51 @@
+{
+  "key": 88080,
+  "name": "视频号-打开即退出",
+  "fastQuery": true,
+  "matchRoot": true,
+  "actionCd": 350,
+  "rules": [
+    {
+      "key": 1,
+      "name": "视频号首页和视频播放页",
+      "activityIds": [
+        ".plugin.finder."
+      ],
+      "anyMatches": [
+        "[vid=\"g8o\"]",
+        "[vid=\"fs3\"]"
+      ],
+      "action": "back",
+      "excludeActivityIds": [
+        ".plugin.finder.feed.ui.FinderLive",
+        ".plugin.finder.live."
+      ]
+    },
+    {
+      "key": 2,
+      "name": "关闭视频号直播",
+      "activityIds": [
+        ".plugin.finder.feed.ui.FinderLiveVisitor",
+        ".plugin.finder.live.view.FinderLiveVisitor"
+      ],
+      "anyMatches": [
+        "[vid=\"igy\"][clickable=true]",
+        "[vid=\"ih2\"][clickable=true]"
+      ],
+      "action": "clickNode"
+    },
+    {
+      "key": 3,
+      "name": "视频号作者主页",
+      "activityIds": [
+        ".plugin.finder.feed.ui.FinderProfileUI"
+      ],
+      "anyMatches": [
+        "[vid=\"fxf\"]",
+        "[vid=\"fzr\"]"
+      ],
+      "action": "back"
+    }
+  ],
+  "desc": "自动退出视频号首页、播放页和作者主页，关闭直播"
+}

@@ -6,6 +6,19 @@ All notable GKD-SDP changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Add an opt-in WeChat Channels preset to the WeChat app configuration page.
+  The local subscription keeps the rule and its existing enable/disable settings.
+
+### Fixed
+
+- Restore installation history CSV export using the configured file provider.
+  Quote CSV fields and guard against spreadsheet formula prefixes.
+- Count each installed app once per local calendar day across the 90-day
+  heatmap, including daylight saving transitions and same-day reinstalls.
+- Restore the default focus message “专注当下” and omit session data from focus diagnostics.
+
 ### Security
 
 - Upgrade Kotlin to `2.4.21` (with KSP `2.3.14`) and raise Gradle security
@@ -14,6 +27,17 @@ All notable GKD-SDP changes are documented here. The format follows
   (`33.7.2-jre` / `33.7.2-android`) to remediate open Dependabot alerts.
 
 ### Maintenance
+
+- Remove obsolete DAO queries, the unused focus selection state and redundant
+  build dependencies. Keep legacy tables and all existing migration paths.
+- Share selector traversal, date tracking and lock input logic. Use Gradle
+  configuration caching in the local fast verification mode.
+- Index app group membership and direct rules when the configuration changes.
+- Enable Gradle build caching and generate all seven dependency reports in one run.
+- Remove the unused WeChat contact picker, collection overlay, fetcher and DAO.
+  Existing databases retain their contact table and legacy focus columns.
+- Share weekly schedule evaluation across focus and blocking rules, and reuse
+  the time templates and lock dialog for app and URL blocking.
 
 - Streamline repository modules and CI/Nightly workflows by removing unused
   `baselineprofile`, `quality-lint`, Kover, screenshot-regression, and managed

@@ -71,7 +71,7 @@ GKD-SDP 是基于上游 GKD 的非官方 Android fork。项目保留选择器、
 # 检查本机 JDK 21 / Android SDK 状态
 bash scripts/verify-local.sh --doctor
 
-# 开发迭代期间快速验证（git diff --check + 单元测试 + gkd/play debug 编译）
+# 开发迭代期间快速验证（启用 Gradle 配置缓存，git diff --check + 单元测试 + gkd/play debug 编译）
 bash scripts/verify-local.sh --fast
 
 # 运行任意定向 Gradle 任务（可附加 --offline）

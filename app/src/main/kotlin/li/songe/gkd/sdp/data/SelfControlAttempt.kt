@@ -68,16 +68,6 @@ data class SelfControlAttempt(
             """
             SELECT * FROM self_control_attempt_event
             WHERE event_key = :eventKey
-            ORDER BY occurred_at DESC, id DESC
-            LIMIT :limit
-            """
-        )
-        suspend fun queryRecentEvents(eventKey: String, limit: Int): List<SelfControlAttemptEvent>
-
-        @Query(
-            """
-            SELECT * FROM self_control_attempt_event
-            WHERE event_key = :eventKey
               AND occurred_at >= :startAt
               AND occurred_at <= :endAt
               AND interval_ms IS NOT NULL

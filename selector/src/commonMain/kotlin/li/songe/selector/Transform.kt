@@ -4,6 +4,28 @@ import li.songe.selector.connect.ConnectExpression
 import kotlin.js.JsExport
 import kotlin.sequences.forEach
 
+private fun <T> traverseDescendantsDfs(
+    node: T,
+    getChildren: (T) -> Sequence<T>,
+    connectExpression: ConnectExpression? = null,
+): Sequence<T> = sequence {
+    val stack = getChildren(node).toMutableList()
+    stack.reverse()
+    val maxOffset = connectExpression?.maxOffset
+    var offset = 0
+    while (stack.isNotEmpty()) {
+        val top = stack.removeAt(stack.lastIndex)
+        if (connectExpression == null || connectExpression.checkOffset(offset)) yield(top)
+        if (maxOffset != null && offset >= maxOffset) return@sequence
+        offset++
+
+        // Reverse only the newly pushed children to visit siblings in source order.
+        val start = stack.size
+        stack.addAll(getChildren(top))
+        if (stack.size - start > 1) stack.subList(start, stack.size).reverse()
+    }
+}
+
 @Suppress("unused")
 @JsExport
 class Transform<T> @JsExport.Ignore constructor(
@@ -21,27 +43,7 @@ class Transform<T> @JsExport.Ignore constructor(
         parentVar
     },
     val getDescendants: (T) -> Sequence<T> = { node ->
-        sequence { //            深度优先 先序遍历
-            //            https://developer.mozilla.org/zh-CN/docs/Web/API/Document/querySelector
-            val stack = getChildren(node).toMutableList()
-            if (stack.isEmpty()) return@sequence
-            stack.reverse()
-            val tempNodes = mutableListOf<T>()
-            do {
-                val top = stack.removeAt(stack.lastIndex)
-                yield(top)
-                for (childNode in getChildren(top)) {
-                    // 可针对 sequence 优化
-                    tempNodes.add(childNode)
-                }
-                if (tempNodes.isNotEmpty()) {
-                    for (i in tempNodes.size - 1 downTo 0) {
-                        stack.add(tempNodes[i])
-                    }
-                    tempNodes.clear()
-                }
-            } while (stack.isNotEmpty())
-        }
+        traverseDescendantsDfs(node, getChildren)
     },
 
     val traverseChildren: (T, ConnectExpression) -> Sequence<T> = { node, connectExpression ->
@@ -110,34 +112,7 @@ class Transform<T> @JsExport.Ignore constructor(
         }
     },
     val traverseDescendants: (T, ConnectExpression) -> Sequence<T> = { node, connectExpression ->
-        sequence {
-            val stack = getChildren(node).toMutableList()
-            if (stack.isEmpty()) return@sequence
-            stack.reverse()
-            val tempNodes = mutableListOf<T>()
-            var offset = 0
-            do {
-                val top = stack.removeAt(stack.lastIndex)
-                if (connectExpression.checkOffset(offset)) {
-                    yield(top)
-                }
-                offset++
-                connectExpression.maxOffset?.let { maxOffset ->
-                    if (offset > maxOffset) {
-                        return@sequence
-                    }
-                }
-                for (childNode in getChildren(top)) {
-                    tempNodes.add(childNode)
-                }
-                if (tempNodes.isNotEmpty()) {
-                    for (i in tempNodes.size - 1 downTo 0) {
-                        stack.add(tempNodes[i])
-                    }
-                    tempNodes.clear()
-                }
-            } while (stack.isNotEmpty())
-        }
+        traverseDescendantsDfs(node, getChildren, connectExpression)
     },
 
     val traverseFastQueryDescendants: (T, List<FastQuery>) -> Sequence<T> = { _, _ -> emptySequence() }

@@ -95,11 +95,6 @@ data class BrowserConfig(
                 isBuiltin = true
             ),
         )
-
-        /**
-         * 获取所有内置浏览器的包名集合
-         */
-        val BUILTIN_PACKAGE_NAMES = BUILTIN_BROWSERS.map { it.packageName }.toSet()
     }
 
     @Dao
@@ -127,9 +122,6 @@ data class BrowserConfig(
 
         @Query("SELECT * FROM browser_config WHERE package_name = :packageName")
         suspend fun getByPackageName(packageName: String): BrowserConfig?
-
-        @Query("DELETE FROM browser_config WHERE package_name = :packageName AND is_builtin = 0")
-        suspend fun deleteByPackageName(packageName: String)
 
         @Query("SELECT COUNT(*) FROM browser_config WHERE enabled = 1")
         fun countEnabled(): Flow<Int>

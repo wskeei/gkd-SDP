@@ -1,6 +1,7 @@
 package li.songe.gkd.sdp.ui
 
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flattenConcat
@@ -8,8 +9,11 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import li.songe.gkd.sdp.app
+import li.songe.gkd.sdp.appScope
 import li.songe.gkd.sdp.data.RawSubscription
 import li.songe.gkd.sdp.data.SubsConfig
+import li.songe.gkd.sdp.data.WechatChannels
 import li.songe.gkd.sdp.db.DbSet
 import li.songe.gkd.sdp.store.storeFlow
 import li.songe.gkd.sdp.ui.component.ShowGroupState
@@ -17,12 +21,16 @@ import li.songe.gkd.sdp.ui.component.getActualGroupChecked
 import li.songe.gkd.sdp.ui.component.toGroupState
 import li.songe.gkd.sdp.ui.share.BaseViewModel
 import li.songe.gkd.sdp.ui.share.asMutableStateFlow
+import li.songe.gkd.sdp.util.LOCAL_SUBS_ID
 import li.songe.gkd.sdp.util.LogUtils
 import li.songe.gkd.sdp.util.RuleSortOption
 import li.songe.gkd.sdp.util.UsedSubsEntry
 import li.songe.gkd.sdp.util.collator
 import li.songe.gkd.sdp.util.findOption
+import li.songe.gkd.sdp.util.launchTry
 import li.songe.gkd.sdp.util.subsItemsFlow
+import li.songe.gkd.sdp.util.subsMapFlow
+import li.songe.gkd.sdp.util.updateSubscription
 import li.songe.gkd.sdp.util.usedSubsEntriesFlow
 
 
@@ -48,6 +56,19 @@ class AppConfigVm(val route: AppConfigRoute) : BaseViewModel() {
             configs.find { c -> c.subsId == it }?.enable != false
         }
     }.stateInit(usedSubsIdsFlow.value)
+
+    val localEnabledFlow = appUsedSubsIdsFlow.mapNew { LOCAL_SUBS_ID in it }
+
+    fun installWechatChannels() {
+        if (route.appId != WechatChannels.APP_ID || !localEnabledFlow.value) return
+        appScope.launchTry(Dispatchers.IO) {
+            val source = app.assets.open(WechatChannels.ASSET).bufferedReader().use { it.readText() }
+            updateSubscription {
+                val local = checkNotNull(subsMapFlow.value[LOCAL_SUBS_ID]) { "本地订阅尚未加载" }
+                WechatChannels.install(local, source).takeUnless { it === local }
+            }
+        }
+    }
 
     private val latestLogsFlow = ruleSortTypeFlow.map {
         if (it == RuleSortOption.ByActionTime) {
@@ -156,7 +177,9 @@ class AppConfigVm(val route: AppConfigRoute) : BaseViewModel() {
             val newList = mutableListOf<Pair<UsedSubsEntry, List<RawSubscription.RawGroupProps>>>()
             list.forEach { (entry, groups) ->
                 val newGroups = groups.filter { g ->
-                    checkedSet.contains(Triple(entry.subsItem.id, g.groupType, g.key))
+                    checkedSet.contains(Triple(entry.subsItem.id, g.groupType, g.key)) ||
+                        (route.appId == WechatChannels.APP_ID && entry.subsItem.id == LOCAL_SUBS_ID &&
+                            WechatChannels.isPreset(g))
                 }
                 if (newGroups.isNotEmpty()) {
                     newList.add(entry to newGroups)

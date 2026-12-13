@@ -60,10 +60,7 @@ class FocusModeVm : BaseViewModel() {
     var manualLockDurationMinutes by mutableIntStateOf(30)
 
     // 锁定时长选择
-    var selectedLockDuration by mutableIntStateOf(480)  // 默认 8 小时
-    var isCustomLockDuration by mutableStateOf(false)
-    var customLockDaysText by mutableStateOf("")
-    var customLockHoursText by mutableStateOf("")
+    internal val lockState = BlockerLockState()
 
     // 白名单选择器搜索和过滤
     var whitelistSearchQuery by mutableStateOf("")
@@ -180,20 +177,12 @@ class FocusModeVm : BaseViewModel() {
     }
 
     fun lockRule(rule: FocusRule) = viewModelScope.launch(Dispatchers.IO) {
-        val durationMinutes = if (isCustomLockDuration) {
-            val days = customLockDaysText.toIntOrNull() ?: 0
-            val hours = customLockHoursText.toIntOrNull() ?: 0
-            days * 24 * 60 + hours * 60
-        } else {
-            selectedLockDuration
-        }
-
-        if (durationMinutes <= 0) {
+        val durationMillis = lockState.durationMillis()
+        if (durationMillis == 0L) {
             toast("请输入有效的锁定时长")
             return@launch
         }
 
-        val durationMillis = durationMinutes * 60 * 1000L
         val now = System.currentTimeMillis()
         val currentEndTime = if (rule.isCurrentlyLocked) rule.lockEndTime else now
 
@@ -213,20 +202,8 @@ class FocusModeVm : BaseViewModel() {
         toast("规则已锁定")
     }
 
-    fun addToRuleWhitelist(packageName: String) {
-        if (!ruleWhitelistApps.contains(packageName)) {
-            ruleWhitelistApps = ruleWhitelistApps + packageName
-        }
-    }
-
     fun removeFromRuleWhitelist(packageName: String) {
         ruleWhitelistApps = ruleWhitelistApps - packageName
-    }
-
-    fun addToManualWhitelist(packageName: String) {
-        if (!manualWhitelistApps.contains(packageName)) {
-            manualWhitelistApps = manualWhitelistApps + packageName
-        }
     }
 
     fun removeFromManualWhitelist(packageName: String) {

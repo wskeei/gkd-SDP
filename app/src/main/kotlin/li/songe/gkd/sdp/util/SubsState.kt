@@ -125,9 +125,12 @@ val usedSubsEntriesFlow by lazy {
     }.stateIn(appScope, SharingStarted.Eagerly, emptyList())
 }
 
-fun updateSubscription(subscription: RawSubscription) {
+fun updateSubscription(subscription: RawSubscription) = updateSubscription { subscription }
+
+internal fun updateSubscription(resolve: () -> RawSubscription?) {
     appScope.launchTry {
         updateSubsMutex.withStateLock {
+            val subscription = resolve() ?: return@withStateLock
             val subsId = subscription.id
             val subsName = subscription.name
             val newMap = subsMapFlow.value.toMutableMap()

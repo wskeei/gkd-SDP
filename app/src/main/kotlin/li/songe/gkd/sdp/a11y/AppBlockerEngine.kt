@@ -98,46 +98,6 @@ object AppBlockerEngine {
         )
 
     /**
-     * 获取应用的所有规则（包括未生效的，用于冲突检测）
-     */
-    fun getAllRulesForApp(packageName: String): List<BlockTimeRule> {
-        // 应用的单独规则
-        val appRules = cachedRules.filter {
-            it.targetType == BlockTimeRule.TARGET_TYPE_APP &&
-            it.targetId == packageName
-        }
-
-        // 应用所属应用组的规则
-        val groupRules = mutableListOf<BlockTimeRule>()
-        for (group in cachedGroups) {
-            if (group.containsApp(packageName)) {
-                val rules = cachedRules.filter {
-                    it.targetType == BlockTimeRule.TARGET_TYPE_GROUP &&
-                    it.targetId == group.id.toString()
-                }
-                groupRules.addAll(rules)
-            }
-        }
-
-        return (appRules + groupRules).sortedByDescending { it.createdAt }
-    }
-
-    /**
-     * 检测应用是否有规则冲突
-     */
-    fun hasConflict(packageName: String): Boolean {
-        val rules = getAllRulesForApp(packageName)
-        return rules.size > 1
-    }
-
-    /**
-     * 获取应用所属的所有应用组
-     */
-    fun getGroupsContaining(packageName: String): List<AppGroup> {
-        return cachedGroups.filter { it.containsApp(packageName) }
-    }
-
-    /**
      * 处理应用切换事件
      */
     fun onAppChanged(
@@ -255,6 +215,4 @@ object AppBlockerEngine {
         cooldownMap.clear()
         sdpRuntimeFeatureCoordinator.invalidateCurrentApp("app-blocker-overlay-mount-failed")
     }
-
-    fun getRuleById(ruleId: Long): BlockTimeRule? = cachedRules.firstOrNull { it.id == ruleId }
 }

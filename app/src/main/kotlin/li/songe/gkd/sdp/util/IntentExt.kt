@@ -26,14 +26,14 @@ import li.songe.gkd.sdp.service.AccessibilityGuardRuntime
 import java.io.File
 import kotlin.reflect.KClass
 
-fun MainActivity.shareFile(file: File, title: String) {
+fun MainActivity.shareFile(file: File, title: String, mimeType: String? = null) {
     val uri = FileProvider.getUriForFile(
         app, "${app.packageName}.provider", file
     )
     val intent = Intent().apply {
         action = Intent.ACTION_SEND
         putExtra(Intent.EXTRA_STREAM, uri)
-        type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension)
+        type = mimeType ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
