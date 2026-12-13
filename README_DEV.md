@@ -2,11 +2,11 @@
 
 This document is for developers, collaborators, and coding agents working on this repository.
 
-`SwipeGap` is a fork of GKD that keeps the original selector/subscription automation core, then layers on self-control features intended to reduce compulsive phone usage. The repository still carries a lot of upstream naming (`gkd`, upstream URLs, selector terminology), so always verify whether a piece of code belongs to the original automation stack or to the self-discipline features added in this fork.
+SwipeGap is an Android focus tool built around deliberate app use, scheduled focus, and on-device review. The selector and subscription engine originates in GKD. Use [UPSTREAM.md](UPSTREAM.md) to distinguish that compatibility layer from SwipeGap's focus and blocking logic.
 
-## What This Fork Adds
+## Focus and Blocking Architecture
 
-Compared with upstream GKD, this project is not only an accessibility automation app. It also contains several intervention systems built around the same runtime:
+The main intervention systems share the same runtime:
 
 - `Focus Mode`: temporary or scheduled focus sessions with a whitelist, lock window, and blocking overlay.
 - `App Blocker`: time-based blocking for specific apps or app groups.
