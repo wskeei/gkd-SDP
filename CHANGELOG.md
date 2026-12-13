@@ -6,6 +6,25 @@ All notable SwipeGap changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Add a dedicated "分析" bottom navigation tab displaying Today, 7-day, and
+  30-day rhythm analytics: intercept/request bar charts, period-over-period
+  trend lines (usage ratio, unused gap, and intercept interval), and breakdown
+  donuts for intercept sources, top apps, and request tags.
+- Record mounted focus-mode interceptions (`KIND_FOCUS_INTERCEPT`) and resisted
+  usage-request cancellations (`KIND_USAGE_GUARD_CANCELLED`) without writing
+  synthetic `UsageGuardRecord` rows or resetting usage-gap anchors.
+
+### Changed
+
+- Redesign the Home tab to surface core protection controls (service status,
+  persistent notification, usage guard, focus mode, app blocker, URL blocker,
+  lock/guard, and logs) alongside a Today data overview linking directly to the
+  Analytics tab.
+- Resolve human-readable app names for app-blocker interceptions and merge
+  historical package-name labels across Home and Analytics breakdowns.
+
 ### Fixed
 
 - Preserve selected app rules and their scope links across subscriptions and

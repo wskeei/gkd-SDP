@@ -93,6 +93,15 @@ data class ActionLog(
         @Query("SELECT * FROM action_log ORDER BY id DESC LIMIT 1000")
         fun query(): Flow<List<ActionLog>>
 
+        @Query(
+            """
+            SELECT * FROM action_log
+            WHERE ctime >= :startAt AND ctime < :endAt
+            ORDER BY ctime ASC, id ASC
+            """
+        )
+        fun queryByCtimeRange(startAt: Long, endAt: Long): Flow<List<ActionLog>>
+
         @Query("SELECT * FROM action_log ORDER BY id DESC ")
         fun pagingSource(): PagingSource<Int, ActionLog>
 

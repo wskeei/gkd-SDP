@@ -40,6 +40,14 @@ data class AppInstallLog(
         @Query("SELECT * FROM app_install_log ORDER BY timestamp DESC")
         fun queryAll(): Flow<List<AppInstallLog>>
 
+        @Query(
+            """
+            SELECT COUNT(*) FROM app_install_log
+            WHERE timestamp >= :startAt AND timestamp < :endAt
+            """
+        )
+        fun countByTimestampRange(startAt: Long, endAt: Long): Flow<Int>
+
         @Query("SELECT * FROM app_install_log ORDER BY timestamp DESC")
         suspend fun getAll(): List<AppInstallLog>
 

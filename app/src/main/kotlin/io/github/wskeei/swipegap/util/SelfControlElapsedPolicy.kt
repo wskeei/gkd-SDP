@@ -124,4 +124,12 @@ object SelfControlElapsedPolicy {
     fun urlInterceptEventKey(ruleId: Long): String {
         return "url_intercept:$ruleId"
     }
+
+    fun focusInterceptEventKey(packageName: String): String {
+        return "focus_intercept:$packageName"
+    }
+
+    fun usageGuardCancelledEventKey(packageName: String): String {
+        return "usage_guard_cancelled:$packageName"
+    }
 }

@@ -23,6 +23,14 @@ data class SelfControlAttempt(
         const val KIND_APP_BLOCKER = 1
         const val KIND_SELECTOR_INTERCEPT = 2
         const val KIND_URL_INTERCEPT = 3
+        const val KIND_FOCUS_INTERCEPT = 4
+        const val KIND_USAGE_GUARD_CANCELLED = 5
+
+        fun isInterceptKind(kind: Int): Boolean =
+            kind == KIND_APP_BLOCKER ||
+                kind == KIND_SELECTOR_INTERCEPT ||
+                kind == KIND_URL_INTERCEPT ||
+                kind == KIND_FOCUS_INTERCEPT
 
         const val RETENTION_DAYS = 90L
         const val MAX_EVENT_ROWS = 10_000
