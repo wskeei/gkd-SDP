@@ -1,57 +1,64 @@
 package li.songe.selector
 
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.Transient
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.intOrNull
-import java.io.BufferedOutputStream
-import java.io.File
-import java.io.FileOutputStream
-import java.net.URI
-import java.util.zip.ZipInputStream
 
-@Serializable
-data class Node(
-    val id: Int,
-    val pid: Int,
-    val attr: Map<String, JsonPrimitive>,
-) {
-    @Transient
-    var parent: Node? = null
+class Node(val id: Int, val parent: Node?) {
+    // The loader appends this node after construction.
+    val index = parent?.children?.size ?: 0
+    val children = mutableListOf<Node>()
+    val attr = mutableMapOf<String, JsonPrimitive>()
 
-    @Transient
-    var children: MutableList<Node> = mutableListOf()
-
-    override fun toString(): String {
-        return id.toString()
-    }
+    override fun toString() = id.toString()
 }
 
 @Serializable
-data class Snapshot(
-    val nodes: List<Node>
-)
+private data class Snapshot(val parents: List<Int>, val attributes: List<Attribute>)
 
-private val assetsDir by lazy {
-    File("../.cache").apply {
-        if (!exists()) {
-            mkdir()
+@Serializable
+private data class Attribute(val name: String, val value: JsonPrimitive, val ids: List<Int>)
+
+// Preserve the original traversal order, not captured screens. An index in parents is the
+// node ID; attributes contain only synthetic values or literals needed by the selectors.
+internal object Snapshots {
+    val history by lazy { read("history") }
+    val reminder by lazy { read("reminder") }
+    val splash by lazy { read("splash") }
+    val layout by lazy { read("layout") }
+    val images by lazy { read("images") }
+    val tabs by lazy { read("tabs") }
+
+    private fun read(name: String): Node {
+        val path = "/snapshots/$name.json"
+        val data = checkNotNull(javaClass.getResourceAsStream(path)) { "Missing test resource: $path" }
+            .bufferedReader().use { it.readText() }
+        val (parents, attributes) = Json.decodeFromString<Snapshot>(data)
+        require(parents.first() == -1)
+        val nodes = ArrayList<Node>(parents.size)
+        parents.forEachIndexed { id, pid ->
+            val parent = if (id == 0) null else nodes[pid]
+            val node = Node(id, parent)
+            parent?.children?.add(node)
+            nodes.add(node)
         }
-    }
-}
-
-private val json by lazy {
-    Json {
-        ignoreUnknownKeys = true
+        for ((key, value, ids) in attributes) {
+            for (id in ids) {
+                check(nodes[id].attr.put(key, value) == null) { "Duplicate $key on $name node $id" }
+            }
+        }
+        return nodes.first()
     }
 }
 
 private fun getNodeAttr(node: Node, name: String): Any? {
     if (name == "_id") return node.id
-    if (name == "_pid") return node.pid
+    if (name == "_pid") return node.parent?.id ?: -1
+    if (name == "index") return node.index
+    if (name == "childCount") return node.children.size
     if (name == "parent") return node.parent
     val value = node.attr[name] ?: return null
     if (value is JsonNull) return null
@@ -108,48 +115,4 @@ val transform by lazy {
         getChildren = { node -> node.children.asSequence() },
         getParent = { node -> node.parent }
     )
-}
-
-private val idToSnapshot by lazy {
-    HashMap<String, Node>()
-}
-
-//val typeInfo by lazy { initDefaultTypeInfo(webField = true).globalType }
-
-fun getSnapshotNode(url: String): Node {
-    val githubAssetId = url.split('/').last()
-    idToSnapshot[githubAssetId]?.let { return it }
-    val file = assetsDir.resolve("$githubAssetId.json")
-    if (!file.exists()) {
-        val remoteUrl = URI.create("https://f.gkd.li/${githubAssetId}").toURL()
-        remoteUrl.openStream().use { inputStream ->
-            val zipInputStream = ZipInputStream(inputStream)
-            var entry = zipInputStream.nextEntry
-            while (entry != null) {
-                if (entry.name.endsWith(".json")) {
-                    val outputStream = BufferedOutputStream(FileOutputStream(file))
-                    val buffer = ByteArray(1024)
-                    var bytesRead: Int
-                    while (zipInputStream.read(buffer).also { bytesRead = it } != -1) {
-                        outputStream.write(buffer, 0, bytesRead)
-                    }
-                    outputStream.close()
-                    break
-                }
-                entry = zipInputStream.nextEntry
-            }
-            zipInputStream.closeEntry()
-            zipInputStream.close()
-        }
-    }
-    val nodes = json.decodeFromString<Snapshot>(file.readText()).nodes
-    nodes.forEach { node ->
-        node.parent = nodes.getOrNull(node.pid)
-        node.parent?.apply {
-            children.add(node)
-        }
-    }
-    return nodes.first().apply {
-        idToSnapshot[githubAssetId] = this
-    }
 }

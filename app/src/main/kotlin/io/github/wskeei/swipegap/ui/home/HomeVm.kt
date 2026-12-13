@@ -2,17 +2,21 @@ package io.github.wskeei.swipegap.ui.home
 
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import io.github.wskeei.swipegap.data.ConstraintConfig
-import io.github.wskeei.swipegap.data.SelfControlAttempt
 import io.github.wskeei.swipegap.db.DbSet
 import io.github.wskeei.swipegap.data.SelfControlIntervalRepository
 import io.github.wskeei.swipegap.store.actionCountFlow
 import io.github.wskeei.swipegap.store.blockMatchAppListFlow
 import io.github.wskeei.swipegap.store.storeFlow
+import io.github.wskeei.swipegap.ui.LocalDay
 import io.github.wskeei.swipegap.ui.localDayState
 import io.github.wskeei.swipegap.ui.share.BaseViewModel
 import io.github.wskeei.swipegap.ui.share.asMutableStateFlow
@@ -21,8 +25,6 @@ import io.github.wskeei.swipegap.util.AppSortOption
 import io.github.wskeei.swipegap.util.DigitalSelfDisciplineReviewPolicy
 import io.github.wskeei.swipegap.util.EMPTY_RULE_TIP
 import io.github.wskeei.swipegap.util.FocusLockUtils
-import io.github.wskeei.swipegap.util.UsageGuardHistoryPolicy
-import io.github.wskeei.swipegap.util.UsageGuardReviewPolicy
 import io.github.wskeei.swipegap.util.appInfoMapFlow
 import io.github.wskeei.swipegap.util.findOption
 import io.github.wskeei.swipegap.util.getSubsStatus
@@ -31,9 +33,14 @@ import io.github.wskeei.swipegap.util.usedSubsEntriesFlow
 import java.time.LocalDate
 import java.time.ZoneId
 
-data class DigitalSelfDisciplineTodaySummary(
-    val requestCount: Int,
-    val interceptCount: Int,
+// Day changes drive both pages. Re-entering Today must also refresh ongoing usage and retry
+// a previously failed query, but switching to or between historical ranges needs no Today restart.
+internal fun todayDashboardRefreshes(
+    days: StateFlow<LocalDay>,
+    range: StateFlow<DigitalSelfDisciplineReviewPolicy.Range>,
+) = merge(
+    days,
+    range.drop(1).filter { it == DigitalSelfDisciplineReviewPolicy.Range.Today }.map { days.value },
 )
 
 class HomeVm : BaseViewModel() {
@@ -81,22 +88,24 @@ class HomeVm : BaseViewModel() {
         nowEpochMs = System.currentTimeMillis(),
     )
 
-    val dashboardSnapshotFlow = combine(
-        dashboardRangeFlow,
-        todayFlow,
-    ) { range, clock ->
-        range to clock
-    }.flatMapLatest { (range, clock) ->
-        observeDashboardSnapshot(range, clock.date, clock.zoneId)
-    }.stateInit(emptyDashboardSnapshot())
+    val todayDashboardSnapshotFlow = todayDashboardRefreshes(todayFlow, dashboardRangeFlow)
+        .flatMapLatest { clock ->
+            observeDashboardSnapshot(
+                range = DigitalSelfDisciplineReviewPolicy.Range.Today,
+                today = clock.date,
+                zoneId = clock.zoneId,
+            )
+        }.stateInit(emptyDashboardSnapshot())
 
-    val todayDashboardSnapshotFlow = todayFlow.flatMapLatest { clock ->
-        observeDashboardSnapshot(
-            range = DigitalSelfDisciplineReviewPolicy.Range.Today,
-            today = clock.date,
-            zoneId = clock.zoneId,
-        )
-    }.stateInit(emptyDashboardSnapshot())
+    val dashboardSnapshotFlow = dashboardRangeFlow.flatMapLatest { range ->
+        if (range == DigitalSelfDisciplineReviewPolicy.Range.Today) {
+            todayDashboardSnapshotFlow
+        } else {
+            todayFlow.flatMapLatest { clock ->
+                observeDashboardSnapshot(range, clock.date, clock.zoneId)
+            }
+        }
+    }.stateInit(todayDashboardSnapshotFlow.value)
 
     private fun observeDashboardSnapshot(
         range: DigitalSelfDisciplineReviewPolicy.Range,
@@ -163,33 +172,6 @@ class HomeVm : BaseViewModel() {
                 locked(it.subsItem.id, it.appId, it.group.key)
             }
     }.stateInit(0)
-
-    val usageGuardReviewSummaryFlow = todayFlow.flatMapLatest { clock ->
-        val usageGuardTodayRange = UsageGuardHistoryPolicy.dayRange(clock.date, clock.zoneId)
-        DbSet.usageGuardRecordDao
-            .queryByRequestedAtRange(usageGuardTodayRange.first, usageGuardTodayRange.second)
-            .map { records -> UsageGuardReviewPolicy.summarize(records) }
-            .catch { emit(UsageGuardReviewPolicy.summarize(emptyList())) }
-    }
-        .stateInit(UsageGuardReviewPolicy.summarize(emptyList()))
-
-    val digitalSelfDisciplineTodaySummaryFlow = todayFlow.flatMapLatest { clock ->
-        val bounds = UsageGuardHistoryPolicy.dayRange(clock.date, clock.zoneId)
-        SelfControlIntervalRepository.fromDb()
-            .observeReviewSource(bounds.first, bounds.second)
-            .map { source ->
-                DigitalSelfDisciplineTodaySummary(
-                    requestCount = source.usageRows.count {
-                        it.requestedAt >= bounds.first && it.requestedAt < bounds.second
-                    },
-                    interceptCount = source.interceptEvents.count {
-                        SelfControlAttempt.isInterceptKind(it.eventKind) &&
-                            it.occurredAt >= bounds.first && it.occurredAt < bounds.second
-                    },
-                )
-            }
-            .catch { emit(DigitalSelfDisciplineTodaySummary(0, 0)) }
-    }.stateInit(DigitalSelfDisciplineTodaySummary(0, 0))
 
     val sortTypeFlow = storeFlow.asMutableStateFlow(
         getter = { AppSortOption.objects.findOption(it.appSort) },

@@ -1,22 +1,23 @@
 package li.songe.selector
 
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class QueryUnitTest {
-
-    val node1 by lazy { getSnapshotNode("https://i.gkd.li/i/13247733") }
-    val node2 by lazy { getSnapshotNode("https://i.gkd.li/i/14384152") }
-    val node3 by lazy { getSnapshotNode("https://i.gkd.li/i/13247610") }
-    val node4 by lazy { getSnapshotNode("https://i.gkd.li/i/16076188") }
-    val node5 by lazy { getSnapshotNode("https://i.gkd.li/i/25547842") }
 
     @Test
     fun regexp() {
         val selector = Selector.parse("[text~=`.*\\\\d+`]")
-        println(selector)
-        val nodes = transform.querySelectorAll(node1, selector).toList()
-        assert(nodes.size == 27)
-        assert(nodes.subList(0, 5).map { it.id } == listOf(126, 124, 105, 106, 102))
+        val nodes = transform.querySelectorAll(Snapshots.history, selector).toList()
+        assertEquals(
+            listOf(
+                126, 124, 105, 106, 102, 99, 96, 93, 94, 90, 91, 87, 88, 84,
+                85, 81, 78, 61, 58, 55, 52, 49, 46, 43, 40, 37, 34,
+            ),
+            nodes.map { it.id },
+        )
     }
 
     @Test
@@ -24,9 +25,8 @@ class QueryUnitTest {
         val selector = Selector.parse(
             "@TextView[getPrev(0).text=`签到提醒`] - [text=`签到提醒`] <<n [vid=`webViewContainer`]"
         )
-        println(selector)
-        val nodes = transform.querySelectorAll(node2, selector).toList()
-        assert(nodes.single().id == 32)
+        val nodes = transform.querySelectorAll(Snapshots.reminder, selector).toList()
+        assertEquals(32, nodes.single().id)
     }
 
     @Test
@@ -34,9 +34,8 @@ class QueryUnitTest {
         val selector = Selector.parse(
             "@[id=`com.byted.pangle.m:id/tt_splash_skip_btn`] <<n [id=`com.coolapk.market:id/ad_container`]"
         )
-        println(selector)
-        val nodes = transform.querySelectorAll(node3, selector).toList()
-        assert(nodes.single().id == 17)
+        val nodes = transform.querySelectorAll(Snapshots.splash, selector).toList()
+        assertEquals(17, nodes.single().id)
     }
 
     @Test
@@ -44,16 +43,13 @@ class QueryUnitTest {
         val selector = Selector.parse(
             "[text=`搜索历史`] + [_id=161] -> [text=`清除`] <2 [id=`com.coolapk.market:id/close_view`]"
         )
-        println(selector)
-        val nodes = transform.querySelectorAll(node1, selector).toList()
-        assert(nodes.single().id == 161)
-        val nodes2 = transform.querySelectorAllContext(node1, selector).toList()
-        val pathList = nodes2.single().unitResults.single().getNodeConnectPath(transform)
-        val pathText = pathList.map {
-            "${it.target.id} ${it.formatConnectOffset} ${it.source.id}"
-        }.toString()
-        println(pathText)
-        assert(pathText == "[163 <2 161, 161 -> 163, 160 + 161]")
+        val nodes = transform.querySelectorAll(Snapshots.history, selector).toList()
+        assertEquals(161, nodes.single().id)
+        val contexts = transform.querySelectorAllContext(Snapshots.history, selector).toList()
+        assertEquals(
+            listOf("163 <2 161", "161 -> 163", "160 + 161"),
+            contexts.single().unitResults.single().path(),
+        )
     }
 
     @Test
@@ -61,39 +57,37 @@ class QueryUnitTest {
         val selector = Selector.parse(
             "([_id=62] <<n [_id=28]) && (ImageView < FrameLayout <n ViewGroup[desc^=\"直播\"] - ViewGroup >4 FrameLayout[index=0] +2 FrameLayout > @TextView[index=parent.childCount.minus(1)] <<n FrameLayout[vid=\"content\"])"
         )
-        println(selector)
-        val nodes = transform.querySelectorAllContext(node4, selector).toList()
-        val pathList = nodes.single().unitResults
-        println(pathList.size)
-        assert(pathList.size == 2)
-        println(pathList.map { p ->
-            p.unitResults.single().getNodeConnectPath(transform).map {
-                "${it.target.id} ${it.formatConnectOffset} ${it.source.id}"
-            }
-        })
+        val nodes = transform.querySelectorAllContext(Snapshots.layout, selector).toList()
+        val result = nodes.single()
+        assertEquals(77, result.target.id)
+        assertEquals(
+            listOf(
+                listOf("62 <<34 28"),
+                listOf("77 <<49 28", "75 > 77", "69 +2 75", "65 >4 69", "82 - 65", "83 < 82", "84 < 83"),
+            ),
+            result.unitResults.map { it.path() },
+        )
     }
 
     @Test
     fun example5() {
         val selector =
             Selector.parse("ImageView[width>540] + View -> ImageView[width<71] - View[text=null][clickable=true]")
-        println(selector)
-        val nodes = transform.querySelectorAllContext(node5, selector).toList()
-        val pathList = nodes.single().unitResults
-        println(pathList.map { p ->
-            p.unitResults.single().getNodeConnectPath(transform).map {
-                "${it.target.id} ${it.formatConnectOffset} ${it.source.id}"
-            }
-        })
+        val nodes = transform.querySelectorAllContext(Snapshots.images, selector).toList()
+        val result = nodes.single()
+        assertEquals(43, result.target.id)
+        assertEquals(listOf("44 - 43", "43 -> 44", "42 + 43"), result.unitResults.single().path())
     }
 
     @Test
     fun example6() {
         val selector = Selector.parse("[parent=null]")
-        println(selector)
-        val targetNode = selector.match(node4, transform, MatchOption.default)
-        assert(node4 === targetNode)
-        val nodes = transform.querySelectorAllContext(node4, selector).toList()
-        assert(nodes.isEmpty())
+        val targetNode = selector.match(Snapshots.layout, transform, MatchOption.default)
+        assertSame(Snapshots.layout, targetNode)
+        val nodes = transform.querySelectorAllContext(Snapshots.layout, selector).toList()
+        assertTrue(nodes.isEmpty())
     }
+
+    private fun QueryResult.UnitResult<Node>.path() =
+        getNodeConnectPath(transform).map { "${it.target.id} ${it.formatConnectOffset} ${it.source.id}" }
 }

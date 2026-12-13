@@ -84,20 +84,18 @@ class SecurityDependencyReportTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_httpmime_is_checked_even_when_httpclient_is_safe(self) -> None:
-        report = FIXTURES / "httpmime-vulnerable.txt"
-        report.write_text(
-            "com.android.tools.build:gradle:9.3.0\n"
-            "org.apache.httpcomponents:httpclient:4.5.14\n"
-            "org.apache.httpcomponents:httpmime:4.5.6\n"
-            "SECURITY_DEPENDENCY_REPORT_COMPLETE=1\n",
-            encoding="utf-8",
-        )
-        try:
+        with tempfile.TemporaryDirectory() as directory:
+            report = Path(directory) / "httpmime-vulnerable.txt"
+            report.write_text(
+                "com.android.tools.build:gradle:9.3.0\n"
+                "org.apache.httpcomponents:httpclient:4.5.14\n"
+                "org.apache.httpcomponents:httpmime:4.5.6\n"
+                "SECURITY_DEPENDENCY_REPORT_COMPLETE=1\n",
+                encoding="utf-8",
+            )
             result = self.run_audit(report)
-        finally:
-            report.unlink(missing_ok=True)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("httpmime", result.stdout + result.stderr)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("org.apache.httpcomponents:httpmime", result.stderr)
 
     def write_fake_gradlew(self, directory: Path) -> Path:
         fake_gradle = directory / "gradlew"

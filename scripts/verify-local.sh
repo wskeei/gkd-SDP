@@ -223,8 +223,13 @@ resolve_android_sdk() {
   return 1
 }
 
-RESOLVED_JAVA_HOME="$(resolve_java_home || true)"
-RESOLVED_ANDROID_SDK="$(resolve_android_sdk || true)"
+# A command preview needs neither the JVM nor an installed SDK. Doctor still probes both.
+RESOLVED_JAVA_HOME=""
+RESOLVED_ANDROID_SDK=""
+if [[ "$DRY_RUN" != "true" || "$DOCTOR" == "true" ]]; then
+  RESOLVED_JAVA_HOME="$(resolve_java_home || true)"
+  RESOLVED_ANDROID_SDK="$(resolve_android_sdk || true)"
+fi
 
 if [[ -n "$RESOLVED_JAVA_HOME" ]]; then
   export JAVA_HOME="$RESOLVED_JAVA_HOME"
