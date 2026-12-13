@@ -51,7 +51,6 @@ import io.github.wskeei.swipegap.store.storeFlow
 import io.github.wskeei.swipegap.store.switchStoreEnableMatch
 import io.github.wskeei.swipegap.ui.SlowGroupRoute
 import io.github.wskeei.swipegap.ui.UpsertRuleGroupRoute
-import io.github.wskeei.swipegap.ui.WebViewRoute
 import io.github.wskeei.swipegap.ui.component.AnimationFloatingActionButton
 import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.component.PerfIconButton
@@ -68,7 +67,7 @@ import io.github.wskeei.swipegap.ui.style.EmptyHeight
 import io.github.wskeei.swipegap.util.LOCAL_SUBS_ID
 import io.github.wskeei.swipegap.util.AutoReenableDisableGuard
 import io.github.wskeei.swipegap.util.FocusLockUtils
-import io.github.wskeei.swipegap.util.ShortUrlSet
+import io.github.wskeei.swipegap.util.ProjectLinks
 import io.github.wskeei.swipegap.util.UpdateTimeOption
 import io.github.wskeei.swipegap.util.checkSubsUpdate
 import io.github.wskeei.swipegap.util.deleteSubscription
@@ -428,11 +427,7 @@ fun useSubsManagePage(): ScaffoldExt {
                                                     text = "查看耗电说明",
                                                     modifier = Modifier.clickable(onClick = throttle {
                                                         mainVm.dialogFlow.value = null
-                                                        mainVm.navigatePage(
-                                                            WebViewRoute(
-                                                                initUrl = ShortUrlSet.URL6
-                                                            )
-                                                        )
+                                                        mainVm.openUrl(ProjectLinks.PERFORMANCE)
                                                     }),
                                                     textDecoration = TextDecoration.Underline,
                                                     color = MaterialTheme.colorScheme.primary,

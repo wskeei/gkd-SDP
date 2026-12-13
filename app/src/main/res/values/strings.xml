@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" debug_suffix="true">SwipeGap</string>
-    <string name="a11y_desc">基于高级选择器和订阅规则的屏幕自定义点击服务\n\n通过自定义选择器和订阅规则，能帮助你实现点击任意位置控件，自定义快捷操作等高级功能</string>
+    <string name="app_motto">刷下一条前，先停一下。</string>
+    <string name="channel_direct">直装版</string>
+    <string name="channel_play">Play 版</string>
+    <string name="a11y_desc">SwipeGap 使用系统无障碍 API 读取屏幕内容，识别当前应用和页面。根据你启用的规则，它可以拦截访问、返回上一页或点击控件。快照功能还可以截取屏幕。</string>
     <string name="import_backup" debug_suffix="true">导入备份</string>
     <string name="capture_snapshot" debug_suffix="true">捕获快照</string>
     <string name="http_server" debug_suffix="true">HTTP服务</string>

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background_tint">@color/better_black</color>
-    <color name="ic_launcher_foreground_tint">@color/better_white</color>
+    <color name="swipegap_splash_surface">#0B2428</color>
+    <color name="swipegap_splash_accent">@color/swipegap_mint</color>
+    <color name="swipegap_splash_ink">@color/swipegap_snow</color>
 </resources>

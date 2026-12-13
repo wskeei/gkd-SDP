@@ -64,7 +64,7 @@ internal fun updateUsageGuardReviewWidgets(
                     context,
                     appWidgetId,
                     Intent(context, MainActivity::class.java).apply {
-                        data = Uri.parse("gkd://page?tab=0")
+                        data = Uri.parse("swipegap://page?tab=0")
                         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
                     },
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,

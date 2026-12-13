@@ -17,9 +17,8 @@ import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
-import io.github.wskeei.swipegap.ui.WebViewRoute
 import io.github.wskeei.swipegap.ui.share.LocalMainViewModel
-import io.github.wskeei.swipegap.util.ShortUrlSet
+import io.github.wskeei.swipegap.util.ProjectLinks
 import io.github.wskeei.swipegap.util.subsItemsFlow
 import io.github.wskeei.swipegap.util.throttle
 import io.github.wskeei.swipegap.util.toast
@@ -93,7 +92,7 @@ class InputSubsLinkOption {
                             contentDescription = "订阅帮助",
                             onClick = throttle {
                                 cancel()
-                                mainVm.navigatePage(WebViewRoute(initUrl = ShortUrlSet.URL5))
+                                mainVm.openUrl(ProjectLinks.SUBSCRIPTIONS)
                             })
                     }
                 },

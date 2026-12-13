@@ -16,6 +16,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withContext
 import io.github.wskeei.swipegap.MainActivity
 import io.github.wskeei.swipegap.ui.share.LocalMainViewModel
 import io.github.wskeei.swipegap.ui.share.asMutableState
@@ -45,8 +46,8 @@ fun ShareLogDlg(showShareLogDlgFlow: MutableStateFlow<Boolean>) {
                     text = "分享到其他应用", modifier = Modifier
                         .clickable(onClick = throttle {
                             visible = false
-                            mainVm.viewModelScope.launchTry(Dispatchers.IO) {
-                                val logZipFile = buildLogFile()
+                            mainVm.viewModelScope.launchTry {
+                                val logZipFile = withContext(Dispatchers.IO) { buildLogFile() }
                                 context.shareFile(logZipFile, "分享日志文件")
                             }
                         })
@@ -60,17 +61,6 @@ fun ShareLogDlg(showShareLogDlgFlow: MutableStateFlow<Boolean>) {
                                 val logZipFile = buildLogFile()
                                 context.saveFileToDownloads(logZipFile)
                             }
-                        })
-                        .then(modifier)
-                )
-                Text(
-                    text = "生成链接(需科学上网)",
-                    modifier = Modifier
-                        .clickable(onClick = throttle {
-                            visible = false
-                            mainVm.uploadOptions.startTask(
-                                getFile = { buildLogFile() }
-                            )
                         })
                         .then(modifier)
                 )

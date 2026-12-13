@@ -73,9 +73,9 @@ import io.github.wskeei.swipegap.ui.style.EmptyHeight
 import io.github.wskeei.swipegap.ui.style.itemPadding
 import io.github.wskeei.swipegap.ui.style.titleItemPadding
 import io.github.wskeei.swipegap.util.ISSUES_URL
-import io.github.wskeei.swipegap.util.PLAY_STORE_URL
+import io.github.wskeei.swipegap.util.RELEASES_PAGE_URL
 import io.github.wskeei.swipegap.util.REPOSITORY_URL
-import io.github.wskeei.swipegap.util.ShortUrlSet
+import io.github.wskeei.swipegap.util.ProjectLinks
 import io.github.wskeei.swipegap.util.UpdateChannelOption
 import io.github.wskeei.swipegap.util.findOption
 import io.github.wskeei.swipegap.util.format
@@ -109,7 +109,12 @@ fun AboutPage() {
                 ) {
                     Column {
                         Text(text = "构建渠道")
-                        Text(text = META.channel)
+                        val channelLabel = if (META.isGkdChannel) {
+                            R.string.channel_direct
+                        } else {
+                            R.string.channel_play
+                        }
+                        Text(text = context.getString(channelLabel))
                     }
                     Column {
                         Text(text = "版本代码")
@@ -185,7 +190,7 @@ fun AboutPage() {
                         .clickable(
                             indication = null,
                             interactionSource = remember { MutableInteractionSource() },
-                            onClick = throttle { toast("你干嘛~ 哎呦~") }
+                            onClick = throttle { toast(context.getString(R.string.app_motto)) }
                         )
                         .fillMaxWidth(0.33f)
                         .aspectRatio(1f)
@@ -213,27 +218,23 @@ fun AboutPage() {
                     mainVm.openUrl(REPOSITORY_URL)
                 },
             )
-            if (META.isGkdChannel) {
-                SettingItem(
-                    imageVector = null,
-                    title = "捐赠支持",
-                    onClick = {
-                        mainVm.navigateWebPage(ShortUrlSet.URL10)
-                    },
-                )
-            }
+            SettingItem(
+                imageVector = null,
+                title = "使用指南",
+                onClick = { mainVm.openUrl(ProjectLinks.GUIDE) },
+            )
             SettingItem(
                 imageVector = null,
                 title = "使用协议",
                 onClick = {
-                    mainVm.navigateWebPage(ShortUrlSet.URL12)
+                    mainVm.openUrl(ProjectLinks.TERMS)
                 },
             )
             SettingItem(
                 imageVector = null,
                 title = "隐私政策",
                 onClick = {
-                    mainVm.navigateWebPage(ShortUrlSet.URL11)
+                    mainVm.openUrl(ProjectLinks.PRIVACY)
                 },
             )
 
@@ -254,16 +255,16 @@ fun AboutPage() {
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary,
                                     )
-                                    append("感谢您愿意花时间反馈，")
+                                    append("感谢你的反馈。")
                                     withStyle(style = highlightStyle) {
-                                        append("GKD 默认不携带任何规则，只接受应用本体功能相关的反馈")
+                                        append("如果 SwipeGap 功能异常，请提供应用版本、系统版本和复现步骤。")
                                     }
                                     append("\n\n")
-                                    append("请先判断是不是第三方规则订阅的问题，如果是，您应该向规则提供者反馈，而不是在此处反馈。")
+                                    append("如果只有某条第三方订阅规则失效或误触，请先联系规则维护者。\n\n")
                                     withStyle(style = highlightStyle) {
-                                        append("如果您已经确信是 GKD 应用本体的问题")
+                                        append("提交前请遮挡账号、聊天内容等个人信息。")
                                     }
-                                    append("，可点击下方继续反馈")
+                                    append("\n点击「继续」前往反馈页面。")
                                 })
                             },
                             confirmText = "继续",
@@ -357,8 +358,8 @@ fun AboutPage() {
                     }
                     context.saveFileToDownloads(getShareApkFile())
                 },
-                "Google Play" to {
-                    mainVm.openUrl(PLAY_STORE_URL)
+                "SwipeGap 发布页" to {
+                    mainVm.openUrl(RELEASES_PAGE_URL)
                 },
             )
         )
@@ -371,7 +372,7 @@ private fun exportPlayTipTemplate(): AnnotatedString {
         append("当前导出的 APK 文件只能在已安装 Google 框架的设备上才能使用，否则安装打开后会提示报错，")
         withLink(
             LinkAnnotation.Url(
-                ShortUrlSet.URL13,
+                RELEASES_PAGE_URL,
                 TextLinkStyles(
                     style = SpanStyle(
                         fontWeight = FontWeight.Bold,
@@ -380,7 +381,7 @@ private fun exportPlayTipTemplate(): AnnotatedString {
                 )
             )
         ) {
-            append("建议点此从官网下载")
+            append("建议从 SwipeGap 发布页下载")
         }
         append("，或点击下方继续操作")
     }

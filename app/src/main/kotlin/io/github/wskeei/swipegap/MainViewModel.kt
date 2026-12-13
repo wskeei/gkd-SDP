@@ -36,11 +36,9 @@ import io.github.wskeei.swipegap.ui.AppOpsAllowRoute
 import io.github.wskeei.swipegap.ui.CrashReportRoute
 import io.github.wskeei.swipegap.ui.FocusLockRoute
 import io.github.wskeei.swipegap.ui.SnapshotPageRoute
-import io.github.wskeei.swipegap.ui.WebViewRoute
 import io.github.wskeei.swipegap.ui.component.AlertDialogOptions
 import io.github.wskeei.swipegap.ui.component.InputSubsLinkOption
 import io.github.wskeei.swipegap.ui.component.RuleGroupState
-import io.github.wskeei.swipegap.ui.component.UploadOptions
 import io.github.wskeei.swipegap.ui.home.BottomNavItem
 import io.github.wskeei.swipegap.ui.home.HomeRoute
 import io.github.wskeei.swipegap.ui.share.BaseViewModel
@@ -124,18 +122,12 @@ class MainViewModel : BaseViewModel(), OnSimpleLife by DefaultSimpleLifeImpl() {
         }
     }
 
-    fun navigateWebPage(url: String) = navigatePage(WebViewRoute(url))
-
     val dialogFlow = MutableStateFlow<AlertDialogOptions?>(null)
     val authReasonFlow = MutableStateFlow<AuthReason?>(null)
 
     val updateStatus = if (META.updateEnabled) UpdateStatus(viewModelScope) else null
 
     val shizukuErrorFlow = MutableStateFlow<Throwable?>(null)
-
-    val uploadOptions = UploadOptions(this)
-
-    val showEditCookieDlgFlow = MutableStateFlow(false)
 
     val inputSubsLinkOption = InputSubsLinkOption()
 
@@ -255,7 +247,8 @@ class MainViewModel : BaseViewModel(), OnSimpleLife by DefaultSimpleLifeImpl() {
         LogUtils.d(intent)
         val uri = intent.data?.normalizeScheme()
         val source = intent.getStringExtra(activityNavSourceName)
-        if (uri?.scheme == "gkd") {
+        if (uri != null && (uri.scheme == "swipegap" || uri.scheme == "gkd")) {
+            // Continue accepting previously issued shortcuts while using SwipeGap for new routes.
             handleGkdUri(uri)
         } else if (source == OpenFileActivity::class.jvmName && uri != null) {
             withContext(Dispatchers.IO) { BackupUtils.importBackUpData(uri) }
@@ -278,16 +271,6 @@ class MainViewModel : BaseViewModel(), OnSimpleLife by DefaultSimpleLifeImpl() {
                 tempTermsAccepted = value
             }
         }
-    }
-
-    val githubCookieFlow by lazy {
-        createTextFlow(
-            key = "github_cookie",
-            decode = { it ?: "" },
-            encode = { it },
-            private = true,
-            scope = viewModelScope,
-        )
     }
 
     fun switchEnableShizuku(value: Boolean) {
@@ -375,10 +358,6 @@ class MainViewModel : BaseViewModel(), OnSimpleLife by DefaultSimpleLifeImpl() {
             updateStatus.checkUpdate()
         }
 
-        viewModelScope.launch(Dispatchers.IO) {
-            // preload
-            githubCookieFlow.value
-        }
         viewModelScope.launchTry(Dispatchers.IO) {
             val list = (crashTempFolder.listFiles() ?: emptyArray()).mapNotNull {
                 try {

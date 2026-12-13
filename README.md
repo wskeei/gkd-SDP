@@ -94,7 +94,7 @@
 
 ### 选择器和订阅
 
-用选择器描述页面和控件，用订阅组织规则。快照和触发记录可帮助排查规则是否匹配；进阶用法参见[选择器文档](https://gkd.li/guide/selector)和[订阅规则文档](https://gkd.li/guide/subscription)。
+用选择器描述页面和控件，用订阅组织规则。快照和触发记录可帮助排查规则是否匹配；进阶用法参见[SwipeGap 选择器指南](docs/guide.md#selectors)和[SwipeGap 订阅指南](docs/guide.md#subscriptions)。
 
 ## 技术栈
 
