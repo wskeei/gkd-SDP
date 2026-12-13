@@ -62,22 +62,32 @@ GKD-SDP 是基于上游 GKD 的非官方 Android fork。项目保留选择器、
   严格无障碍能力可能只在 `gkd` 生效，不能用 `gkd` 的假设破坏 `play`。
 - 依赖版本集中在 `gradle/libs.versions.toml`。不要在源码、workflow 或文档中再硬编码
   一套版本；新增或升级依赖前说明必要性、许可证、APK/构建影响和安全影响。
-- 项目的权威 Android 验证环境是 GitHub Actions。本地没有 JDK、Android SDK 或可用网络
-  时，不要修改 Gradle wrapper、仓库或依赖来迁就本机，也不要把未运行写成“已通过”。
+- 开发与自测阶段优先使用本地 JDK 21 + Android SDK 进行快速验证，不要把 GitHub Actions 当成中间开发循环的远程编译/测试器；全部改动在本地验证通过后，再在最终提交 PR 时交给 GitHub Actions 完成合并前权威门禁。
+- 仅当本机确实没有 JDK 21、Android SDK 或可用网络时，才回退为不依赖 Android 环境的检查；不要修改 Gradle wrapper、仓库或依赖来迁就本机，也不要把未运行写成“已通过”。
 
-本地环境可用时，按改动范围运行：
+统一本地验证入口（自动识别本机 JDK 21 与 Android SDK，含 Homebrew/macOS 与 `local.properties`）：
 
 ```bash
-./gradlew :selector:jvmTest
-./gradlew :app:testGkdDebugUnitTest
-./gradlew :app:lintGkdDebug :app:lintPlayDebug
-./gradlew :app:assembleGkdDebug :app:assemblePlayDebug
+# 检查本机 JDK 21 / Android SDK 状态
+bash scripts/verify-local.sh --doctor
+
+# 开发迭代期间快速验证（git diff --check + 单元测试 + gkd/play debug 编译）
+bash scripts/verify-local.sh --fast
+
+# 运行任意定向 Gradle 任务（可附加 --offline）
+bash scripts/verify-local.sh --gradlew :app:testGkdDebugUnitTest
+
+# 推送 / 提 PR 前执行与 CI quality + build 等价的完整本地验证
+bash scripts/verify-local.sh --full
+# 若本机已安装 Android emulator 与 cmdline-tools，可附加 --smoke 运行 API 35 release 冒烟测试
 ```
 
-CI 的完整质量与构建基线是：
+CI 的完整质量与构建基线（与 `scripts/verify-local.sh --full` 对应）是：
 
 ```bash
 python3 -m unittest discover -s scripts/tests -p 'test_*.py' -v
+bash scripts/test-verify-release-metadata.sh
+bash scripts/test-generate-update-manifest.sh
 bash scripts/generate-security-dependency-report.sh
 ./gradlew \
   :selector:jvmTest \
@@ -89,12 +99,13 @@ python3 scripts/verify-security-dependency-report.py \
 ./gradlew \
   :app:assembleGkdDebug \
   :app:assemblePlayDebug \
-  :app:assembleGkdRelease
+  :app:assembleGkdRelease \
+  :app:assemblePlayRelease
 ```
 
-任何任务结束前至少运行 `git diff --check` 和所有可用的针对性测试。完整 Gradle 不可用时，
-运行不依赖 Android 环境的 shell/Python/静态检查，推送任务分支后以 Actions 为准，并在交接
-中明确列出未执行项和原因。
+任何任务结束前至少运行 `git diff --check` 和所有可用的本地针对性测试（提交 PR 前运行
+`bash scripts/verify-local.sh --full`）。只有在本机确实缺少完整 Gradle/Android 环境时，
+才退回不依赖 Android 环境的 shell/Python/静态检查，并在交接中明确列出未执行项和原因。
 
 ## 编码与设计约定
 
@@ -200,6 +211,9 @@ python3 scripts/verify-security-dependency-report.py \
   `refactor:`、`build:`、`ci:`、`chore:`。提交只包含本任务文件。
 - 除非用户或任务明确授权远端操作，不自行 push、创建 PR、合并或发布。远端流程在范围内
   时，禁止直接推送或强推 `main`；通过 PR 合并。
+- 开发中间过程在本地用 `bash scripts/verify-local.sh --fast`（或 `--gradlew`）迭代验证，
+  全部开发完成后运行 `bash scripts/verify-local.sh --full` 通过后再统一推送并提 PR，避免
+  频繁推送后干等远端 Actions。
 - PR 描述要写明目的、影响范围、明确未改内容、验证命令、Actions 链接、真机证据和未验证项。
 - PR 必须等待 `quality`、`build`、`dependency-review` 以及 CodeQL 的适用检查完成。失败
   就读取日志、修复并重新验证，不能在 pending/failing 状态下宣称完成。
