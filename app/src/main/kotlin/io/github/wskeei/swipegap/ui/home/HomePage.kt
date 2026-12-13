@@ -26,6 +26,12 @@ sealed class BottomNavItem(
         icon = PerfIcon.Home,
     )
 
+    object Analytics : BottomNavItem(
+        key = 4,
+        label = "分析",
+        icon = PerfIcon.Equalizer,
+    )
+
     object SubsManage : BottomNavItem(
         key = 1,
         label = "订阅",
@@ -45,7 +51,7 @@ sealed class BottomNavItem(
     )
 
     companion object {
-        val allSubObjects by lazy { arrayOf(Control, SubsManage, AppList, Settings) }
+        val allSubObjects by lazy { arrayOf(Control, Analytics, SubsManage, AppList, Settings) }
     }
 }
 
@@ -57,7 +63,13 @@ fun HomePage() {
     val mainVm = LocalMainViewModel.current
     viewModel<HomeVm>() // init state
     val tab by mainVm.tabFlow.collectAsState()
-    val pages = arrayOf(useControlPage(), useSubsManagePage(), useAppListPage(), useSettingsPage())
+    val pages = arrayOf(
+        useControlPage(),
+        useAnalyticsPage(),
+        useSubsManagePage(),
+        useAppListPage(),
+        useSettingsPage(),
+    )
     val page = pages.find { p -> p.navItem.key == tab } ?: pages.first()
 
     Scaffold(
