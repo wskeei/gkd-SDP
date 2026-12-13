@@ -992,17 +992,17 @@ fun LockDurationSheet(
                 options.forEach { (duration, label) ->
                     TextButton(
                         onClick = {
-                            vm.selectedDuration = duration
-                            vm.isCustomDuration = false
+                            vm.lockState.selectedLockDuration = duration
+                            vm.lockState.isCustomLockDuration = false
                         },
                         modifier = Modifier.weight(1f),
-                        border = if (!vm.isCustomDuration && vm.selectedDuration == duration) 
+                        border = if (!vm.lockState.isCustomLockDuration && vm.lockState.selectedLockDuration == duration)
                             androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary) 
                             else null
                     ) {
                         Text(
                             text = label,
-                            color = if (!vm.isCustomDuration && vm.selectedDuration == duration)
+                            color = if (!vm.lockState.isCustomLockDuration && vm.lockState.selectedLockDuration == duration)
                                 MaterialTheme.colorScheme.primary
                             else
                                 MaterialTheme.colorScheme.onSurface
@@ -1016,31 +1016,31 @@ fun LockDurationSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TextButton(
-                    onClick = { vm.isCustomDuration = true },
+                    onClick = { vm.lockState.isCustomLockDuration = true },
                     modifier = Modifier.width(100.dp),
-                     border = if (vm.isCustomDuration) 
+                     border = if (vm.lockState.isCustomLockDuration)
                             androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary) 
                             else null
                 ) {
                     Text(
                         text = "自定义",
-                        color = if (vm.isCustomDuration)
+                        color = if (vm.lockState.isCustomLockDuration)
                             MaterialTheme.colorScheme.primary
                         else
                             MaterialTheme.colorScheme.onSurface
                     )
                 }
                 Spacer(modifier = Modifier.width(16.dp))
-                if (vm.isCustomDuration) {
+                if (vm.lockState.isCustomLockDuration) {
                     Row(
                         modifier = Modifier.weight(1f),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         OutlinedTextField(
-                            value = vm.customDaysText,
+                            value = vm.lockState.customLockDaysText,
                             onValueChange = { newValue ->
                                 if (newValue.all { it.isDigit() }) {
-                                    vm.customDaysText = newValue
+                                    vm.lockState.customLockDaysText = newValue
                                 }
                             },
                             label = { Text("天") },
@@ -1049,10 +1049,10 @@ fun LockDurationSheet(
                             modifier = Modifier.weight(1f)
                         )
                         OutlinedTextField(
-                            value = vm.customHoursText,
+                            value = vm.lockState.customLockHoursText,
                             onValueChange = { newValue ->
                                 if (newValue.all { it.isDigit() }) {
-                                    vm.customHoursText = newValue
+                                    vm.lockState.customLockHoursText = newValue
                                 }
                             },
                             label = { Text("小时") },

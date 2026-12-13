@@ -82,13 +82,6 @@ data class FocusSession(
     val isCurrentlyLocked: Boolean
         get() = isLocked && lockEndTime > System.currentTimeMillis()
 
-    /**
-     * 检查包名是否在白名单中
-     */
-    fun isInWhitelist(packageName: String): Boolean {
-        return packageName in getWhitelistPackages()
-    }
-
     companion object {
         val EMPTY = FocusSession(
             id = 1,

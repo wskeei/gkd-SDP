@@ -53,13 +53,6 @@ data class UrlTimeRule(
     fun getDaysOfWeekList(): List<Int> = parseWeekdays(daysOfWeek)
 
     /**
-     * 设置星期几列表
-     */
-    fun withDaysOfWeek(days: List<Int>): UrlTimeRule {
-        return copy(daysOfWeek = days.joinToString(","))
-    }
-
-    /**
      * 检查当前时间是否应该拦截
      */
     fun isActiveNow(): Boolean = isActiveAt(LocalDateTime.now())

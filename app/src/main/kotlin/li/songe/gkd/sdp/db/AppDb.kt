@@ -126,7 +126,6 @@ abstract class AppDb : RoomDatabase() {
     abstract fun activityLogDao(): ActivityLog.ActivityLogDao
     abstract fun appVisitLogDao(): AppVisitLog.AppLogDao
     abstract fun a11yEventLogDao(): A11yEventLog.A11yEventLogDao
-    abstract fun focusLockDao(): FocusLock.FocusLockDao
     abstract fun interceptConfigDao(): InterceptConfig.InterceptConfigDao
     abstract fun constraintConfigDao(): ConstraintConfig.ConstraintConfigDao
     abstract fun urlBlockRuleDao(): UrlBlockRule.UrlBlockRuleDao
@@ -230,7 +229,6 @@ object DbSet {
     val appConfigDao get() = db.appConfigDao()
     val appVisitLogDao get() = db.appVisitLogDao()
     val a11yEventLogDao get() = db.a11yEventLogDao()
-    val focusLockDao get() = db.focusLockDao()
     val interceptConfigDao get() = db.interceptConfigDao()
     val constraintConfigDao get() = db.constraintConfigDao()
     val urlBlockRuleDao get() = db.urlBlockRuleDao()

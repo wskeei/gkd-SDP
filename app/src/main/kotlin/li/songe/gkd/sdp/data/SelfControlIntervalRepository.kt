@@ -6,7 +6,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import li.songe.gkd.sdp.db.DbSet
 import li.songe.gkd.sdp.util.SelfControlInsightWindowPolicy
-import li.songe.gkd.sdp.util.SelfControlIntervalPolicy
 
 /**
  * Adapts Room records to the interval domain without exposing database entities to UI code.
@@ -88,14 +87,6 @@ class SelfControlIntervalRepository(
         val subjectLabel: String,
     )
 
-    data class UsageRequestOverlay(
-        val latestRequestedAt: Long?,
-        val recentCompletedIntervalsMs: List<Long>,
-    ) {
-        val hasHistory: Boolean
-            get() = latestRequestedAt != null
-    }
-
     enum class UsageGapAnchorStatus {
         NoPreviousRequest,
         Available,
@@ -120,19 +111,6 @@ class SelfControlIntervalRepository(
         val usageRows: List<UsageReviewRow>,
         val interceptEvents: List<SelfControlAttemptEvent>,
     )
-
-    suspend fun loadUsageRequestOverlay(appId: String): UsageRequestOverlay {
-        val data = loadUsageRequestOverlayData(
-            appId = appId,
-            insightAnchorAt = System.currentTimeMillis(),
-        )
-        return UsageRequestOverlay(
-            latestRequestedAt = data.latestRequestedAt,
-            recentCompletedIntervalsMs = SelfControlIntervalPolicy.recentCompletedIntervals(
-                intervalsMs = data.samples.mapNotNull { it.gapMs },
-            ),
-        )
-    }
 
     suspend fun loadUsageRequestOverlayData(
         appId: String,

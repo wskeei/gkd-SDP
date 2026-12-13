@@ -215,6 +215,4 @@ object AppBlockerEngine {
         cooldownMap.clear()
         sdpRuntimeFeatureCoordinator.invalidateCurrentApp("app-blocker-overlay-mount-failed")
     }
-
-    fun getRuleById(ruleId: Long): BlockTimeRule? = cachedRules.firstOrNull { it.id == ruleId }
 }

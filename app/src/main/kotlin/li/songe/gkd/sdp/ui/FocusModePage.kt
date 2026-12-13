@@ -1131,16 +1131,16 @@ private fun LockRuleSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
-                            vm.selectedLockDuration = minutes
-                            vm.isCustomLockDuration = false
+                            vm.lockState.selectedLockDuration = minutes
+                            vm.lockState.isCustomLockDuration = false
                         }
                         .padding(vertical = 12.dp)
                 ) {
                     Checkbox(
-                        checked = !vm.isCustomLockDuration && vm.selectedLockDuration == minutes,
+                        checked = !vm.lockState.isCustomLockDuration && vm.lockState.selectedLockDuration == minutes,
                         onCheckedChange = {
-                            vm.selectedLockDuration = minutes
-                            vm.isCustomLockDuration = false
+                            vm.lockState.selectedLockDuration = minutes
+                            vm.lockState.isCustomLockDuration = false
                         }
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -1153,33 +1153,33 @@ private fun LockRuleSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { vm.isCustomLockDuration = true }
+                    .clickable { vm.lockState.isCustomLockDuration = true }
                     .padding(vertical = 12.dp)
             ) {
                 Checkbox(
-                    checked = vm.isCustomLockDuration,
-                    onCheckedChange = { vm.isCustomLockDuration = it }
+                    checked = vm.lockState.isCustomLockDuration,
+                    onCheckedChange = { vm.lockState.isCustomLockDuration = it }
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text("自定义")
             }
 
-            if (vm.isCustomLockDuration) {
+            if (vm.lockState.isCustomLockDuration) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     OutlinedTextField(
-                        value = vm.customLockDaysText,
-                        onValueChange = { vm.customLockDaysText = it },
+                        value = vm.lockState.customLockDaysText,
+                        onValueChange = { vm.lockState.customLockDaysText = it },
                         label = { Text("天") },
                         modifier = Modifier.weight(1f),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true
                     )
                     OutlinedTextField(
-                        value = vm.customLockHoursText,
-                        onValueChange = { vm.customLockHoursText = it },
+                        value = vm.lockState.customLockHoursText,
+                        onValueChange = { vm.lockState.customLockHoursText = it },
                         label = { Text("小时") },
                         modifier = Modifier.weight(1f),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),

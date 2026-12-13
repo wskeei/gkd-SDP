@@ -84,13 +84,6 @@ data class FocusRule(
     fun getDaysOfWeekList(): List<Int> = parseWeekdays(daysOfWeek)
 
     /**
-     * 设置星期几列表
-     */
-    fun withDaysOfWeek(days: List<Int>): FocusRule {
-        return copy(daysOfWeek = days.joinToString(","))
-    }
-
-    /**
      * 检查当前时间是否在规则时间段内
      * 注意：快速启动模板始终返回 false，需要手动启动
      */

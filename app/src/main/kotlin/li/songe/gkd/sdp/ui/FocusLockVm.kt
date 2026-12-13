@@ -1,9 +1,5 @@
 package li.songe.gkd.sdp.ui
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,9 +9,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import li.songe.gkd.sdp.data.ConstraintConfig
-import li.songe.gkd.sdp.data.FocusLock
 import li.songe.gkd.sdp.data.InterceptConfig
-import li.songe.gkd.sdp.data.ResolvedAppGroup
 import li.songe.gkd.sdp.data.ResolvedGroup
 import li.songe.gkd.sdp.db.DbSet
 import li.songe.gkd.sdp.store.storeFlow
@@ -30,8 +24,7 @@ import kotlinx.coroutines.flow.update
 
 data class RuleState(
     val group: ResolvedGroup,
-    val interceptConfig: InterceptConfig?, // Changed from Boolean to Config object
-    val isSelectedForLock: Boolean,
+    val interceptConfig: InterceptConfig?,
     val isLocked: Boolean,
     val lockEndTime: Long,
     val lockedBy: Int // 0=None, 1=Self, 2=Parent(App), 3=Parent(Subs)
@@ -74,11 +67,7 @@ data class AutoReenableUiState(
 )
 
 class FocusLockVm : BaseViewModel() {
-    private val selectedRulesSetFlow = MutableStateFlow<Set<FocusLock.LockedRule>>(emptySet())
-    var selectedDuration by mutableIntStateOf(480)
-    var isCustomDuration by mutableStateOf(false)
-    var customDaysText by mutableStateOf("")
-    var customHoursText by mutableStateOf("")
+    internal val lockState = BlockerLockState()
 
     // Map expanded states for Subscriptions and Apps
     val expandedSubs = MutableStateFlow<Set<Long>>(emptySet())
@@ -87,26 +76,14 @@ class FocusLockVm : BaseViewModel() {
     val subStatesFlow: StateFlow<List<SubscriptionState>> = combine(
         ruleSummaryFlow,
         DbSet.interceptConfigDao.queryAll(),
-        selectedRulesSetFlow,
         FocusLockUtils.allConstraintsFlow
-    ) { summary, interceptConfigs, selectedRules, constraints ->
+    ) { summary, interceptConfigs, constraints ->
         val now = System.currentTimeMillis()
         val latestConfigByKey = latestInterceptConfigByKey(interceptConfigs)
 
-        // Helper to check constraints
-        fun getLockStatus(targetType: Int, subsId: Long, appId: String?, groupKey: Int?): Pair<Boolean, Long> {
-            val constraint = constraints.find { 
-                it.targetType == targetType && 
-                it.subsId == subsId && 
-                it.appId == appId && 
-                it.groupKey == groupKey 
-            }
-            return if (constraint != null && constraint.lockEndTime > now) {
-                true to constraint.lockEndTime
-            } else {
-                false to 0L
-            }
-        }
+        val constraintsByKey = firstConstraintByKey(constraints)
+        fun getLockStatus(targetType: Int, subsId: Long, appId: String?, groupKey: Int?) =
+            constraintsByKey.getLockStatus(targetType, subsId, appId, groupKey, now)
 
         // Group by Subscription
         val subsGroups = summary.appIdToAllGroups.values.flatten().groupBy { it.subscription }
@@ -118,7 +95,7 @@ class FocusLockVm : BaseViewModel() {
 
             // Process Apps under this Subs
             val appGroups = subsGroups[subs] ?: emptyList()
-            val apps = appGroups.groupBy { (it as ResolvedAppGroup).app }.map { (app, groups) ->
+            val apps = appGroups.groupBy { it.app }.map { (app, groups) ->
                 val (appLocked, appEndTime) = getLockStatus(ConstraintConfig.TYPE_APP, subs.id, app.id, null)
                 val effectiveAppLocked = subsLocked || appLocked
                 val effectiveAppEndTime = maxOf(subsEndTime, appEndTime)
@@ -133,13 +110,11 @@ class FocusLockVm : BaseViewModel() {
                         subsLocked -> 3
                         else -> 0
                     }
-                    val ruleKey = FocusLock.LockedRule(subs.id, group.group.key, app.id)
                     val config = latestConfigByKey[Triple(subs.id, app.id, group.group.key)]
                     
                     RuleState(
                         group = group,
                         interceptConfig = config,
-                        isSelectedForLock = selectedRules.contains(ruleKey),
                         isLocked = effectiveRuleLocked,
                         lockEndTime = effectiveRuleEndTime,
                         lockedBy = lockedBy
@@ -167,21 +142,19 @@ class FocusLockVm : BaseViewModel() {
                     subsLocked -> 3 // Global rules skipped App level
                     else -> 0
                 }
-                val ruleKey = FocusLock.LockedRule(subs.id, group.group.key, null)
                 val config = latestConfigByKey[Triple(subs.id, "", group.group.key)]
 
                 RuleState(
                     group = group,
                     interceptConfig = config,
-                    isSelectedForLock = selectedRules.contains(ruleKey),
                     isLocked = effectiveRuleLocked,
                     lockEndTime = effectiveRuleEndTime,
                     lockedBy = lockedBy
                 )
             }
 
-            val allG = if (gRuleStates.isEmpty()) true else gRuleStates.all { it.interceptConfig?.enabled == true }
-            val allA = if (apps.isEmpty()) true else apps.all { it.allInterceptEnabled }
+            val allG = gRuleStates.all { it.interceptConfig?.enabled == true }
+            val allA = apps.all { it.allInterceptEnabled }
             val allSubsEnabled = (gRuleStates.isNotEmpty() || apps.isNotEmpty()) && allG && allA
 
             SubscriptionState(
@@ -206,32 +179,14 @@ class FocusLockVm : BaseViewModel() {
         expandedApps.value = if (current.contains(key)) current - key else current + key
     }
 
-    fun toggleRuleSelection(group: ResolvedGroup) {
-        val rule = FocusLock.LockedRule(group.subsItem.id, group.group.key, group.appId)
-        val current = selectedRulesSetFlow.value
-        selectedRulesSetFlow.value = if (current.contains(rule)) {
-            current - rule
-        } else {
-            current + rule
-        }
-    }
-
     // Lock a specific target (Subs, App, or Rule)
     fun lockTarget(targetType: Int, subsId: Long, appId: String? = null, groupKey: Int? = null) = viewModelScope.launchTry(Dispatchers.IO) {
-        val durationMinutes = if (isCustomDuration) {
-            val days = customDaysText.toIntOrNull() ?: 0
-            val hours = customHoursText.toIntOrNull() ?: 0
-            days * 24 * 60 + hours * 60
-        } else {
-            selectedDuration
-        }
-
-        if (durationMinutes <= 0) {
+        val durationMillis = lockState.durationMillis()
+        if (durationMillis == 0L) {
             toast("请输入有效的锁定时长")
             return@launchTry
         }
 
-        val durationMillis = durationMinutes * 60 * 1000L
         val now = System.currentTimeMillis()
 
         val existing = FocusLockUtils.allConstraintsFlow.value.find {

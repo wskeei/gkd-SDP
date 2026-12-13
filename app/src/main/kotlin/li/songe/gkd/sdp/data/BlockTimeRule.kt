@@ -53,13 +53,6 @@ data class BlockTimeRule(
     fun getDaysOfWeekList(): List<Int> = parseWeekdays(daysOfWeek)
 
     /**
-     * 设置星期几列表
-     */
-    fun withDaysOfWeek(days: List<Int>): BlockTimeRule {
-        return copy(daysOfWeek = days.joinToString(","))
-    }
-
-    /**
      * 检查当前时间是否应该拦截
      * - 禁止模式：时间段内拦截 (返回 true)
      * - 允许模式：时间段外拦截 (时间段内返回 false，时间段外返回 true)
