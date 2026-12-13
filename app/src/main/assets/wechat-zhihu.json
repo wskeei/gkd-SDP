@@ -1,0 +1,19 @@
+{
+  "key": 88081,
+  "name": "知乎小程序-打开即退出",
+  "fastQuery": true,
+  "matchRoot": true,
+  "actionCd": 350,
+  "rules": [
+    {
+      "key": 1,
+      "name": "关闭已确认的知乎小程序窗口",
+      "activityIds": [".plugin.appbrand.ui.AppBrandUI"],
+      "matches": [
+        "[vid=\"gn\"][clickable=true][visibleToUser=true][wechatZhihuLaunch=true]"
+      ],
+      "action": "clickNode"
+    }
+  ],
+  "desc": "打开知乎小程序时自动关闭。漏拦时可能短暂打开微信菜单核实身份"
+}

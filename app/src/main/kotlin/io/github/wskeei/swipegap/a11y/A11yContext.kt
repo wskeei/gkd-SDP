@@ -278,6 +278,7 @@ class A11yContext(
         "editable" -> node.isEditable
         "longClickable" -> node.isLongClickable
         "visibleToUser" -> node.isVisibleToUser
+        "wechatZhihuLaunch" -> a11yEngine.isZhihuWindow(node)
 
         "left" -> node.casted.boundsInScreen.left
         "top" -> node.casted.boundsInScreen.top

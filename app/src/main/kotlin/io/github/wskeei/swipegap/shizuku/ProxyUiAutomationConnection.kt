@@ -196,7 +196,8 @@ class ProxyUiAutomationConnection : IUiAutomationConnection.Stub() {
         // see app/src/main/res/xml/ab_desc.xml
         val info = AccessibilityServiceInfo().apply {
             eventTypes =
-                AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED or AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED or
+                    AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or AccessibilityEvent.TYPE_VIEW_CLICKED
             feedbackType = AccessibilityServiceInfo.FEEDBACK_ALL_MASK
             this.flags = (this.flags or
                     AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS or
