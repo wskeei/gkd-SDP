@@ -220,10 +220,12 @@ fun updateTopTaskAppId(value: String) {
 fun initA11yWhiteAppList() {
     val actualFlow = topAppIdFlow.drop(1)
     appScope.launch(Dispatchers.Main) {
-        actualFlow.collect {
+        actualFlow.collect { appId ->
             lastAppIdChangeTime = System.currentTimeMillis()
             if (!currentAppBlocked) {
-                if (topActivityFlow.value.sameAs(systemRecentCn) && currentAppUseA11y) {
+                if (appId == systemRecentCn.packageName &&
+                    topActivityFlow.value.sameAs(systemRecentCn) && currentAppUseA11y
+                ) {
                     // 切换无障碍会造成卡顿，在最近任务界面时，延迟这个卡顿
                     val tempTime = lastAppIdChangeTime
                     runMainPost(A11Y_WHITE_APP_AWAIT_TIME) {

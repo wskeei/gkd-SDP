@@ -20,6 +20,12 @@ SwipeGap 是基于 [gkd-kit/gkd](https://github.com/gkd-kit/gkd) 的非官方 fo
 | 跨订阅复制 | [8fb7ed01](https://github.com/gkd-kit/gkd/commit/8fb7ed010843de7622a6ac72c224a7efc4f984d6) InkCrow、[8c2b3856](https://github.com/gkd-kit/gkd/commit/8c2b3856d4a7029a4fd1e79382292d9923dfbd20) 二刺螈 | 按来源订阅和组编号区分，合并复制只保留同源已选组间的关联；复制与追加共用防溢出编号分配。 |
 | 类别开关 | [809586ee](https://github.com/gkd-kit/gkd/commit/809586ee8682f184743da5d7ad02372eb0006aa2) 二刺螈 | 修复三态无障碍语义，保留点击顺序和边缘防误触。 |
 | Shizuku 兼容 | [0b75375c](https://github.com/gkd-kit/gkd/commit/0b75375c0f40df62e93866e0e157d4e1ebc45c67)、[d3ad0521](https://github.com/gkd-kit/gkd/commit/d3ad0521bff8fb27f90415392cd7ee0870cbac2c) 二刺螈 | 用户名缺失时改显用户编号；仅在注销任务栈监听器时容忍远端退出，不改授权与连接策略。 |
+| 诊断打包 | [a0976f3b](https://github.com/gkd-kit/gkd/commit/a0976f3b8f63b8f80bc281246ee0e4138b907e1d) 二刺螈 | 只跳过已确认的空目录；不改备份、诊断内容或上传逻辑。 |
+| 手势执行结果 | [6f88ff32](https://github.com/gkd-kit/gkd/commit/6f88ff32a19b1e117356e664dc5e589be7f19326) 二刺螈、[53ecefb9](https://github.com/gkd-kit/gkd/commit/53ecefb9228f38b04e49c56e7a9b0a54a75ab6be) 二刺螈 | 两条审阅线索对应同一处修复：平台拒绝手势不记为成功；不改服务和权限。 |
+| 本地应用名单 | [0b7e3a08](https://github.com/gkd-kit/gkd/commit/0b7e3a0887d5331f0e45ba105572c5c1f56f3c01) 二刺螈 | 保留系统包 android 与兼容 CRLF，只用于本地名单，不改订阅格式。 |
+| 自动化旋转 | [42c6b4ba](https://github.com/gkd-kit/gkd/commit/42c6b4ba79c93efac36e53ead4946d30f005c83c) 二刺螈 | 连接和断开不读取或恢复过时的旋转锁定状态；不改截图。 |
+| 最近任务切换 | [8bb6dc4d](https://github.com/gkd-kit/gkd/commit/8bb6dc4d23f9e4d9ded599a9192009ce658679cb) 二刺螈 | 只修复已切出最近任务仍额外等待，不引入规则引擎重构。 |
+| 快照归属 | [e83a6683](https://github.com/gkd-kit/gkd/commit/e83a66830b29e38b5112d0b966e00b78eb12da51) 二刺螈 | 仅接收同包的任务 Activity；异包仍走原有回退。 |
 
 不引入桌面端、模块与包名重构、Room 3、存储迁移、上游发布链或新权限。R8 所需的 hidden API 编译依赖在本项目中已有。涉及前台识别、系统窗口读取、截图与特权服务重构的改动，需要先在两种运行模式下验证拦截、隐私和恢复行为，不能单独套用上游补丁。
 
