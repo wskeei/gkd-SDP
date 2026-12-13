@@ -44,6 +44,7 @@ import kotlinx.serialization.Serializable
 import io.github.wskeei.swipegap.data.ActionLog
 import io.github.wskeei.swipegap.data.RawSubscription
 import io.github.wskeei.swipegap.data.WechatChannels
+import io.github.wskeei.swipegap.data.prepareAppGroupsForCopy
 import io.github.wskeei.swipegap.store.storeFlow
 import io.github.wskeei.swipegap.ui.component.AnimatedBooleanContent
 import io.github.wskeei.swipegap.ui.component.AnimationFloatingActionButton
@@ -175,18 +176,32 @@ fun AppConfigPage(route: AppConfigRoute) {
                                 imageVector = PerfIcon.ContentCopy,
                                 enabled = selectedDataSet.any { a -> a.appId != null },
                                 onClick = throttle(vm.viewModelScope.launchAsFn(Dispatchers.Default) {
-                                    val selectGroups = mutableListOf<RawSubscription.RawAppGroup>()
-                                    vm.subsPairsFlow.value.forEach { (entry, groups) ->
-                                        groups.forEach { g ->
-                                            if (g is RawSubscription.RawAppGroup && selectedDataSet.any { v -> entry.subsItem.id == v.subsId && g.key == v.groupKey }) {
-                                                selectGroups.add(g)
+                                    val selectedKeys = selectedDataSet.mapNotNullTo(mutableSetOf()) {
+                                        if (it.appId == appId && it.groupKey != null) {
+                                            it.subsId to it.groupKey
+                                        } else {
+                                            null
+                                        }
+                                    }
+                                    val selectedGroups = vm.subsPairsFlow.value.flatMap { (entry, groups) ->
+                                        val source = entry.subsItem.id
+                                        groups.mapNotNull { group ->
+                                            if (group is RawSubscription.RawAppGroup &&
+                                                (source to group.key) in selectedKeys
+                                            ) {
+                                                source to group
+                                            } else {
+                                                null
                                             }
                                         }
+                                    }
+                                    check(selectedGroups.isNotEmpty() && selectedGroups.size == selectedKeys.size) {
+                                        "所选应用规则已变化，请重新选择"
                                     }
                                     val a = RawSubscription.RawApp(
                                         id = appId,
                                         name = appInfoMapFlow.value[appId]?.name,
-                                        groups = selectGroups,
+                                        groups = prepareAppGroupsForCopy(selectedGroups),
                                     )
                                     copyText(toJson5String(a))
                                 })

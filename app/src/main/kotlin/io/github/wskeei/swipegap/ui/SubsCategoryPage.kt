@@ -1,5 +1,6 @@
 package io.github.wskeei.swipegap.ui
 
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,10 +28,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
+import io.github.wskeei.swipegap.R
 import io.github.wskeei.swipegap.appScope
 import io.github.wskeei.swipegap.data.CategoryConfig
 import io.github.wskeei.swipegap.data.RawSubscription
@@ -187,11 +194,18 @@ private fun CategoryItemCard(
                     )
                 }
             }
+            val checked = getCategoryEnable(category, categoryConfig)
+            val followSubscription = stringResource(R.string.rule_category_follow_subscription)
             PerfTriStateSwitch(
                 modifier = Modifier
-                    .noRippleClickable(onClick = {})
-                    .padding(8.dp),
-                checked = getCategoryEnable(category, categoryConfig),
+                    // Consume taps on the gutter without exposing an extra no-op click to TalkBack.
+                    .pointerInput(Unit) { detectTapGestures { } }
+                    .padding(8.dp)
+                    .semantics {
+                        contentDescription = category.name
+                        if (checked == null) stateDescription = followSubscription
+                    },
+                checked = checked,
                 onCheckedChange = throttle(appScope.launchAsFn<Boolean?> {
                     val option = EnableGroupOption.objects.findOption(it)
                     DbSet.categoryConfigDao.insert(

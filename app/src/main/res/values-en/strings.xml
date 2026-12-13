@@ -11,6 +11,7 @@ With custom selectors and subscription rules, you can click any control and defi
     <string name="rule_match" formatted="false">Rule match</string>
     <string name="record_activity" formatted="false">Activity service</string>
     <string name="record_a11y_event" formatted="false">Event service</string>
+    <string name="rule_category_follow_subscription" formatted="false">Follow subscription</string>
     <string name="usage_guard_control_title" formatted="false">Usage control</string>
     <string name="usage_guard_screenshot_explanation" formatted="false">Hiding the countdown does not pause this session; ending it early resets the countdown and returns to the home screen.</string>
     <string name="usage_guard_hide_for_screenshot" formatted="false">Hide for 10 seconds to take a screenshot</string>

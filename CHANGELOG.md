@@ -6,6 +6,16 @@ All notable SwipeGap changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Preserve selected app rules and their scope links across subscriptions and
+  key collisions. Fill missing keys without displacing explicit ones, and
+  reject ambiguous batches instead of silently dropping groups.
+- Distinguish “follow subscription” from “off” in the category switch for
+  screen readers. Keep the same tap cycle and padding.
+- Handle unnamed Android profiles and a disconnected Shizuku task listener
+  during cleanup. See the [selective upstream review](UPSTREAM.md#selective-backports).
+
 ## [3.0.0] - 2026-12-13
 
 ### Changed
