@@ -32,6 +32,22 @@ APK under the old `update.json` channel. Before the first public SwipeGap
 release, use a new MAJOR tag and a strictly higher Android version code.
 See the [migration guide](migrating-to-swipegap.md).
 
+## 每次发版怎么定版本
+
+1. **从上一个正式版算起。** 从 GitHub Releases 找最新的公开稳定版，比较该 tag 与候选提交的全部变更，不只看最后一个 PR。只实现一个修复或合并一个 PR，不代表必须发版。
+2. **按影响最大的一项进位。** 不能覆盖安装、旧配置或更新渠道不再兼容：升主版本，后两位归零。兼容地增加用户可见能力：升次版本，补丁位归零。只有兼容修复、性能、安全或工程维护：升补丁版本。不因改动行数多、依赖升级或改名本身而升主版本，先判断兼容性。有疑问时先验证旧版安装和数据迁移。
+3. **Android 安装序号独立递增。** `gradle/version.properties` 是唯一版本来源。每个新正式版的 `versionCode` 默认取所有历史发布标签（含历史预发布、已打标签但构建失败的版本）中最大值 + 1，且必须大于 `upstreamVersionCode`；若上游值更高，取两者最大值 + 1。不把 `3.1.0` 编码成 `310`，不复用或回退序号。未同步上游时，不改两项上游元数据。
+4. **在发布 PR 中落地，不在打 tag 时临时改。** 一次改 `versionName`、`versionCode`、`CHANGELOG.md` 的版本和日期，将本次发布的条目从 `[Unreleased]` 移入正式版，并保留空的 `[Unreleased]`。合并前验证元数据、PR CI，合并后等 main CI 通过，再在验过的提交上打与 `versionName` 一致的 annotated tag。标签已推送就不移动；只遇到临时构建故障时原样重跑，需要改代码时用新的补丁版本及更大的序号。
+
+以当前版本线为例：
+
+| 待发变更 | 版本迭代示例 |
+| --- | --- |
+| GKD-SDP 换新 Android application ID，不能覆盖安装 | `2.3.0 → 3.0.0`（`versionCode: 105 → 106`） |
+| 只修复快速重进时漏拦，保持兼容 | `3.0.0 → 3.0.1` |
+| 兼容地增加可选拦截规则 | `3.0.0 → 3.1.0` |
+| 再次引入无法兼容的安装、数据或更新变化 | `3.0.0 → 4.0.0` |
+
 ## Release flow
 
 ```text
