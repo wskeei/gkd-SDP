@@ -272,6 +272,10 @@ When you change entities:
 - preserve legacy columns when needed for compatibility
 - check [`app/schemas`](app/schemas) diffs as part of review
 
+The legacy `focus_lock` and `wechat_contact` tables are retained for database
+compatibility. Current subscription, app and group locks use `constraint_config`.
+The legacy tables have no active DAO.
+
 ### File-backed store
 
 [`app/src/main/kotlin/li/songe/gkd/sdp/store/StorageExt.kt`](app/src/main/kotlin/li/songe/gkd/sdp/store/StorageExt.kt) implements persistent `MutableStateFlow`s backed by JSON/TXT files.
@@ -326,6 +330,10 @@ URL blocking depends on `BrowserConfig.urlBarId`. Built-in browser definitions a
 Gradle is configured with `-Dfile.encoding=UTF-8` in [`gradle.properties`](gradle.properties). Keep edits UTF-8. Some files already contain historical mojibake in comments or strings; do not spread that further when patching adjacent code.
 
 ## Build and Test
+
+Local `--fast` verification uses Gradle’s configuration cache. The Git commit,
+timestamp and exact tag are tracked inputs for Android manifest metadata.
+Full verification and release workflows retain their existing Gradle flags.
 
 The Gradle daemon reserves up to 512 MiB for JIT-compiled code to avoid
 exhausting the code cache during repeated Lint and R8 runs.

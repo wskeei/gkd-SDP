@@ -21,7 +21,7 @@ Run local verification and builds without waiting on GitHub Actions during devel
 Use fast mode while iterating, then run full mode once before pushing a PR.
 
 Modes:
-  --mode fast       (default) git diff --check + unit tests + GKD/Play debug builds
+  --mode fast       (default) git diff --check + unit tests + GKD/Play debug builds with configuration cache
   --mode quality    CI quality parity: Python/shell contract tests, security floor audit, unit tests, lint
   --mode build      Build all 4 APK variants (gkd/play x debug/release)
   --mode full       Full pre-push gate: git diff --check + quality + build
@@ -331,7 +331,7 @@ run_diff_check() {
 
 run_fast() {
   run_diff_check
-  run_gradlew \
+  run_gradlew --configuration-cache \
     :selector:jvmTest \
     :app:testGkdDebugUnitTest \
     :app:assembleGkdDebug \

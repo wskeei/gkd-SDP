@@ -46,6 +46,7 @@ class VerifyLocalScriptTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         for token in (
             "git diff --check",
+            "--configuration-cache",
             ":selector:jvmTest",
             ":app:testGkdDebugUnitTest",
             ":app:assembleGkdDebug",
