@@ -1,6 +1,5 @@
 package li.songe.gkd.sdp.ui
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,8 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -51,7 +48,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -341,11 +337,11 @@ fun AppBlockerPage() {
 
     // 全局锁定 Sheet
     if (showGlobalLockSheet) {
-        LockSheet(
+        BlockerLockSheet(
             title = if (globalLock?.isCurrentlyLocked == true) "延长全局锁定" else "全局锁定",
             description = "锁定后无法删除或修改任何应用/组/规则，但可以新增。",
             currentLockEndTime = globalLock?.lockEndTime,
-            vm = vm,
+            state = vm.lockState,
             onDismiss = { showGlobalLockSheet = false },
             onLock = {
                 vm.lockGlobal()
@@ -356,11 +352,11 @@ fun AppBlockerPage() {
 
     // 应用组锁定 Sheet
     if (showGroupLockSheet && lockTargetGroup != null) {
-        LockSheet(
+        BlockerLockSheet(
             title = if (lockTargetGroup!!.isCurrentlyLocked) "延长锁定" else "锁定应用组",
             description = "锁定后无法关闭、删除或修改此应用组。",
             currentLockEndTime = if (lockTargetGroup!!.isCurrentlyLocked) lockTargetGroup!!.lockEndTime else null,
-            vm = vm,
+            state = vm.lockState,
             onDismiss = {
                 showGroupLockSheet = false
                 lockTargetGroup = null
@@ -375,11 +371,11 @@ fun AppBlockerPage() {
 
     // 规则锁定 Sheet
     if (showRuleLockSheet && lockTargetRule != null) {
-        LockSheet(
+        BlockerLockSheet(
             title = if (lockTargetRule!!.isCurrentlyLocked) "延长锁定" else "锁定规则",
             description = "锁定后无法关闭、删除或修改此规则。",
             currentLockEndTime = if (lockTargetRule!!.isCurrentlyLocked) lockTargetRule!!.lockEndTime else null,
-            vm = vm,
+            state = vm.lockState,
             onDismiss = {
                 showRuleLockSheet = false
                 lockTargetRule = null
@@ -1323,181 +1319,5 @@ private fun RuleEditorSheet(
                 showTemplateDialog = false
             }
         )
-    }
-}
-
-@Composable
-private fun TemplatePickerDialog(
-    onDismiss: () -> Unit,
-    onSelect: (BlockTimeRule.Companion.TimeTemplate) -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("选择时间模板") },
-        text = {
-            LazyColumn {
-                items(BlockTimeRule.Companion.TEMPLATES) { template ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onSelect(template) }
-                            .padding(vertical = 12.dp)
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = template.name,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = template.description,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text("取消")
-            }
-        }
-    )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun LockSheet(
-    title: String,
-    description: String,
-    currentLockEndTime: Long?,
-    vm: AppBlockerVm,
-    onDismiss: () -> Unit,
-    onLock: () -> Unit
-) {
-    val durationOptions = listOf(
-        480 to "8小时",
-        1440 to "1天",
-        4320 to "3天"
-    )
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(24.dp)
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
-
-            if (currentLockEndTime != null && currentLockEndTime > System.currentTimeMillis()) {
-                val remaining = currentLockEndTime - System.currentTimeMillis()
-                val remainingMinutes = (remaining / 60000).coerceAtLeast(0)
-                Text(
-                    text = "当前剩余: ${if (remainingMinutes >= 60) "${remainingMinutes / 60}小时${remainingMinutes % 60}分钟" else "${remainingMinutes}分钟"}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(bottom = 16.dp)
-                )
-            } else {
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 16.dp)
-                )
-            }
-
-            Text(
-                text = "选择时长",
-                style = MaterialTheme.typography.labelMedium,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                durationOptions.forEach { (minutes, label) ->
-                    val isSelected = !vm.isCustomLockDuration && vm.selectedLockDuration == minutes
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier
-                            .border(
-                                width = if (isSelected) 2.dp else 1.dp,
-                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                                shape = CircleShape
-                            )
-                            .clickable {
-                                vm.isCustomLockDuration = false
-                                vm.selectedLockDuration = minutes
-                            }
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.clickable { vm.isCustomLockDuration = !vm.isCustomLockDuration }
-            ) {
-                Switch(
-                    checked = vm.isCustomLockDuration,
-                    onCheckedChange = { vm.isCustomLockDuration = it }
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("自定义时长", style = MaterialTheme.typography.bodyMedium)
-            }
-
-            if (vm.isCustomLockDuration) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    OutlinedTextField(
-                        value = vm.customLockDaysText,
-                        onValueChange = { vm.customLockDaysText = it },
-                        label = { Text("天") },
-                        modifier = Modifier.weight(1f),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true
-                    )
-                    OutlinedTextField(
-                        value = vm.customLockHoursText,
-                        onValueChange = { vm.customLockHoursText = it },
-                        label = { Text("小时") },
-                        modifier = Modifier.weight(1f),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Button(
-                onClick = onLock,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("确认锁定")
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-        }
     }
 }

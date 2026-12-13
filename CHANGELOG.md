@@ -20,6 +20,11 @@ All notable GKD-SDP changes are documented here. The format follows
 
 ### Maintenance
 
+- Remove the unused WeChat contact picker, collection overlay, fetcher and DAO.
+  Existing databases retain their contact table and legacy focus columns.
+- Share weekly schedule evaluation across focus and blocking rules, and reuse
+  the time templates and lock dialog for app and URL blocking.
+
 - Streamline repository modules and CI/Nightly workflows by removing unused
   `baselineprofile`, `quality-lint`, Kover, screenshot-regression, and managed
   device gates while keeping unit tests, Android Lint, dependency security

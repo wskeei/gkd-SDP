@@ -2,8 +2,8 @@ package li.songe.gkd.sdp.util
 
 import li.songe.gkd.sdp.data.AppGroup
 import li.songe.gkd.sdp.data.BlockTimeRule
+import li.songe.gkd.sdp.data.parseTimeOrNull
 import java.time.LocalDateTime
-import java.time.LocalTime
 
 sealed interface AppBlockerDecision {
     data class Block(
@@ -63,15 +63,10 @@ object AppBlockerDecisionPolicy {
         val enabledRules = allTargetRules.filter { it.enabled }
         if (enabledRules.isEmpty()) return AppBlockerDecision.NoEnabledRule
 
-        val invalidIds = enabledRules
-            .filterNot(::hasValidSchedule)
-            .map { it.id }
-        val validRules = enabledRules.filter(::hasValidSchedule)
-        val blockingRule = validRules
-            .asSequence()
-            .filter { rule -> rule.isBlockingAt(now) }
-            .sortedByDescending { it.createdAt }
-            .firstOrNull()
+        val (validRules, invalidRules) = enabledRules.partition(::hasValidSchedule)
+        val blockingRule = validRules.asSequence()
+            .filter { it.isActiveAt(now) }
+            .maxByOrNull { it.createdAt }
         if (blockingRule != null) {
             return AppBlockerDecision.Block(
                 ruleId = blockingRule.id,
@@ -79,7 +74,7 @@ object AppBlockerDecisionPolicy {
                 ruleSnapshot = blockingRule,
             )
         }
-        if (invalidIds.isNotEmpty()) return AppBlockerDecision.InvalidRule(invalidIds)
+        if (invalidRules.isNotEmpty()) return AppBlockerDecision.InvalidRule(invalidRules.map { it.id })
         return AppBlockerDecision.OutsideSchedule
     }
 
@@ -99,40 +94,4 @@ object AppBlockerDecisionPolicy {
     fun isValidTime(value: String): Boolean = parseTimeOrNull(value) != null
 
     fun isValidDays(value: String): Boolean = hasValidDays(value)
-
-    private fun parseTimeOrNull(value: String): LocalTime? = runCatching {
-        require(Regex("\\d{2}:\\d{2}").matches(value))
-        val parts = value.split(":")
-        require(parts.size == 2)
-        LocalTime.of(parts[0].toInt(), parts[1].toInt())
-    }.getOrNull()
-
-    private fun BlockTimeRule.isBlockingAt(now: LocalDateTime): Boolean {
-        val start = parseTimeOrNull(startTime) ?: return false
-        val end = parseTimeOrNull(endTime) ?: return false
-        val days = getDaysOfWeekList().toSet()
-        val currentDay = now.dayOfWeek.value
-        val currentTime = now.toLocalTime()
-
-        val inWindow = when {
-            start == end -> currentDay in days
-            end.isAfter(start) -> {
-                if (currentDay !in days) {
-                    false
-                } else if (end == LocalTime.of(23, 59)) {
-                    // Existing templates use 23:59 as the inclusive last
-                    // minute of the day, not as an exclusive boundary.
-                    !currentTime.isBefore(start)
-                } else {
-                    !currentTime.isBefore(start) && currentTime.isBefore(end)
-                }
-            }
-            else -> {
-                val previousDay = now.toLocalDate().minusDays(1).dayOfWeek.value
-                (currentDay in days && !currentTime.isBefore(start)) ||
-                    (previousDay in days && currentTime.isBefore(end))
-            }
-        }
-        return if (isAllowMode) !inWindow else inWindow
-    }
 }

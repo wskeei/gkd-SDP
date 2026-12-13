@@ -63,10 +63,7 @@ class UrlBlockVm : BaseViewModel() {
     var editingBrowser by mutableStateOf<BrowserConfig?>(null)
 
     // 锁定时长选择
-    var selectedLockDuration by mutableIntStateOf(480)  // 默认 8 小时
-    var isCustomLockDuration by mutableStateOf(false)
-    var customLockDaysText by mutableStateOf("")
-    var customLockHoursText by mutableStateOf("")
+    internal val lockState = BlockerLockState()
 
     // --- 规则组表单 ---
     var groupName by mutableStateOf("")
@@ -372,7 +369,7 @@ class UrlBlockVm : BaseViewModel() {
         showTimeRuleEditor = true
     }
 
-    fun applyTimeTemplate(template: UrlTimeRule.Companion.TimeTemplate) {
+    fun applyTimeTemplate(template: TimeTemplate) {
         timeRuleStartTime = template.startTime
         timeRuleEndTime = template.endTime
         timeRuleDaysOfWeek = template.daysOfWeek.split(",").mapNotNull { it.toIntOrNull() }
@@ -461,23 +458,8 @@ class UrlBlockVm : BaseViewModel() {
 
     // ======================== 锁定 Logic ========================
 
-    private fun calculateLockEndTime(durationMinutes: Int = -1): Long {
-         val minutes = if (durationMinutes > 0) durationMinutes else {
-             if (isCustomLockDuration) {
-                val days = customLockDaysText.toIntOrNull() ?: 0
-                val hours = customLockHoursText.toIntOrNull() ?: 0
-                days * 24 * 60 + hours * 60
-            } else {
-                selectedLockDuration
-            }
-         }
-         
-         if (minutes <= 0) return 0L
-         return minutes * 60 * 1000L
-    }
-
     fun lockGlobal() = viewModelScope.launch(Dispatchers.IO) {
-        val durationMillis = calculateLockEndTime()
+        val durationMillis = lockState.durationMillis()
         if (durationMillis == 0L) {
             toast("请输入有效的锁定时长")
             return@launch
@@ -504,7 +486,7 @@ class UrlBlockVm : BaseViewModel() {
     }
 
     fun lockGroup(group: UrlRuleGroup) = viewModelScope.launch(Dispatchers.IO) {
-        val durationMillis = calculateLockEndTime()
+        val durationMillis = lockState.durationMillis()
         if (durationMillis == 0L) {
             toast("请输入有效的锁定时长")
             return@launch
@@ -530,7 +512,7 @@ class UrlBlockVm : BaseViewModel() {
     }
 
     fun lockUrlRule(rule: UrlBlockRule) = viewModelScope.launch(Dispatchers.IO) {
-        val durationMillis = calculateLockEndTime()
+        val durationMillis = lockState.durationMillis()
         if (durationMillis == 0L) {
             toast("请输入有效的锁定时长")
             return@launch
@@ -556,7 +538,7 @@ class UrlBlockVm : BaseViewModel() {
     }
 
     fun lockTimeRule(rule: UrlTimeRule) = viewModelScope.launch(Dispatchers.IO) {
-        val durationMillis = calculateLockEndTime()
+        val durationMillis = lockState.durationMillis()
         if (durationMillis == 0L) {
              toast("请输入有效的锁定时长")
             return@launch

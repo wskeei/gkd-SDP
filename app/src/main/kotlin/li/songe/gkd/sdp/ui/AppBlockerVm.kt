@@ -57,10 +57,7 @@ class AppBlockerVm : BaseViewModel() {
     var ruleIsAllowMode by mutableStateOf(false)  // 是否为允许模式（反选）
 
     // 锁定时长选择
-    var selectedLockDuration by mutableIntStateOf(480)  // 默认 8 小时
-    var isCustomLockDuration by mutableStateOf(false)
-    var customLockDaysText by mutableStateOf("")
-    var customLockHoursText by mutableStateOf("")
+    internal val lockState = BlockerLockState()
 
     fun resetGroupForm() {
         editingGroup = null
@@ -184,7 +181,7 @@ class AppBlockerVm : BaseViewModel() {
         showRuleEditor = true
     }
 
-    fun applyTemplate(template: BlockTimeRule.Companion.TimeTemplate) {
+    fun applyTemplate(template: TimeTemplate) {
         ruleStartTime = template.startTime
         ruleEndTime = template.endTime
         ruleDaysOfWeek = template.daysOfWeek.split(",").mapNotNull { it.toIntOrNull() }
@@ -287,20 +284,12 @@ class AppBlockerVm : BaseViewModel() {
     }
 
     fun lockGlobal() = viewModelScope.launch(Dispatchers.IO) {
-        val durationMinutes = if (isCustomLockDuration) {
-            val days = customLockDaysText.toIntOrNull() ?: 0
-            val hours = customLockHoursText.toIntOrNull() ?: 0
-            days * 24 * 60 + hours * 60
-        } else {
-            selectedLockDuration
-        }
-
-        if (durationMinutes <= 0) {
+        val durationMillis = lockState.durationMillis()
+        if (durationMillis == 0L) {
             toast("请输入有效的锁定时长")
             return@launch
         }
 
-        val durationMillis = durationMinutes * 60 * 1000L
         val now = System.currentTimeMillis()
         val currentLock = globalLockFlow.value
         val currentEndTime = currentLock?.lockEndTime ?: now
@@ -322,20 +311,12 @@ class AppBlockerVm : BaseViewModel() {
     }
 
     fun lockGroup(group: AppGroup) = viewModelScope.launch(Dispatchers.IO) {
-        val durationMinutes = if (isCustomLockDuration) {
-            val days = customLockDaysText.toIntOrNull() ?: 0
-            val hours = customLockHoursText.toIntOrNull() ?: 0
-            days * 24 * 60 + hours * 60
-        } else {
-            selectedLockDuration
-        }
-
-        if (durationMinutes <= 0) {
+        val durationMillis = lockState.durationMillis()
+        if (durationMillis == 0L) {
             toast("请输入有效的锁定时长")
             return@launch
         }
 
-        val durationMillis = durationMinutes * 60 * 1000L
         val now = System.currentTimeMillis()
         val currentEndTime = if (group.isCurrentlyLocked) group.lockEndTime else now
 
@@ -356,20 +337,12 @@ class AppBlockerVm : BaseViewModel() {
     }
 
     fun lockRule(rule: BlockTimeRule) = viewModelScope.launch(Dispatchers.IO) {
-        val durationMinutes = if (isCustomLockDuration) {
-            val days = customLockDaysText.toIntOrNull() ?: 0
-            val hours = customLockHoursText.toIntOrNull() ?: 0
-            days * 24 * 60 + hours * 60
-        } else {
-            selectedLockDuration
-        }
-
-        if (durationMinutes <= 0) {
+        val durationMillis = lockState.durationMillis()
+        if (durationMillis == 0L) {
             toast("请输入有效的锁定时长")
             return@launch
         }
 
-        val durationMillis = durationMinutes * 60 * 1000L
         val now = System.currentTimeMillis()
         val currentEndTime = if (rule.isCurrentlyLocked) rule.lockEndTime else now
 

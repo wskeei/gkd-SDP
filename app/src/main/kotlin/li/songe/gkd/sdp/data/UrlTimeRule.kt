@@ -12,7 +12,6 @@ import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
 import java.time.LocalDateTime
-import java.time.LocalTime
 
 @Serializable
 @Entity(tableName = "url_time_rule")
@@ -46,40 +45,12 @@ data class UrlTimeRule(
     companion object {
         const val TARGET_TYPE_RULE = 0
         const val TARGET_TYPE_GROUP = 1
-
-        fun parseTime(timeStr: String): LocalTime {
-            val parts = timeStr.split(":")
-            return LocalTime.of(parts[0].toInt(), parts[1].toInt())
-        }
-
-        // 预设模板
-        data class TimeTemplate(
-            val name: String,
-            val startTime: String,
-            val endTime: String,
-            val daysOfWeek: String,
-            val description: String
-        )
-
-        val TEMPLATES = listOf(
-            TimeTemplate("工作日", "09:00", "18:00", "1,2,3,4,5", "周一至周五 9:00-18:00"),
-            TimeTemplate("周末", "00:00", "23:59", "6,7", "周六日全天"),
-            TimeTemplate("每晚", "22:00", "08:00", "1,2,3,4,5,6,7", "每天 22:00-次日08:00"),
-            TimeTemplate("午休", "12:00", "14:00", "1,2,3,4,5", "周一至周五 12:00-14:00"),
-            TimeTemplate("全天候", "00:00", "23:59", "1,2,3,4,5,6,7", "每天全天"),
-        )
     }
 
     /**
      * 获取星期几列表
      */
-    fun getDaysOfWeekList(): List<Int> {
-        return if (daysOfWeek.isBlank()) {
-            emptyList()
-        } else {
-            daysOfWeek.split(",").mapNotNull { it.trim().toIntOrNull() }
-        }
-    }
+    fun getDaysOfWeekList(): List<Int> = parseWeekdays(daysOfWeek)
 
     /**
      * 设置星期几列表
@@ -93,35 +64,8 @@ data class UrlTimeRule(
      */
     fun isActiveNow(): Boolean = isActiveAt(LocalDateTime.now())
 
-    fun isActiveAt(now: LocalDateTime): Boolean {
-        if (!enabled) return false
-
-        val currentDayOfWeek = now.dayOfWeek.value  // 1=周一, 7=周日
-        val currentTime = now.toLocalTime()
-        val start = runCatching { parseTime(startTime) }.getOrNull() ?: return false
-        val end = runCatching { parseTime(endTime) }.getOrNull() ?: return false
-        if (!Regex("\\d{2}:\\d{2}").matches(startTime) ||
-            !Regex("\\d{2}:\\d{2}").matches(endTime)
-        ) return false
-        val days = getDaysOfWeekList().filter { it in 1..7 }.toSet()
-        val inWindow = when {
-            start == end -> currentDayOfWeek in days
-            end.isAfter(start) && currentDayOfWeek in days -> {
-                if (end == LocalTime.of(23, 59)) {
-                    !currentTime.isBefore(start)
-                } else {
-                    !currentTime.isBefore(start) && currentTime.isBefore(end)
-                }
-            }
-            end.isAfter(start) -> false
-            else -> {
-                val previousDay = now.toLocalDate().minusDays(1).dayOfWeek.value
-                (currentDayOfWeek in days && !currentTime.isBefore(start)) ||
-                    (previousDay in days && currentTime.isBefore(end))
-            }
-        }
-        return if (isAllowMode) !inWindow else inWindow
-    }
+    fun isActiveAt(now: LocalDateTime): Boolean =
+        enabled && matchesSchedule(now, startTime, endTime, daysOfWeek, isAllowMode)
 
     /**
      * 检查是否已锁定
@@ -132,19 +76,7 @@ data class UrlTimeRule(
     /**
      * 格式化星期几显示
      */
-    fun formatDaysOfWeek(): String {
-        val days = getDaysOfWeekList()
-        if (days.isEmpty()) return "未设置"
-        if (days.size == 7) return "每天"
-        if (days == listOf(1, 2, 3, 4, 5)) return "工作日"
-        if (days == listOf(6, 7)) return "周末"
-
-        val dayNames = mapOf(
-            1 to "周一", 2 to "周二", 3 to "周三", 4 to "周四",
-            5 to "周五", 6 to "周六", 7 to "周日"
-        )
-        return days.mapNotNull { dayNames[it] }.joinToString("、")
-    }
+    fun formatDaysOfWeek(): String = formatWeekdays(getDaysOfWeekList())
 
     /**
      * 格式化时间段显示

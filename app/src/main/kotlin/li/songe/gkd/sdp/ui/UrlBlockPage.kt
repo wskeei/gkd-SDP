@@ -424,11 +424,11 @@ fun UrlBlockPage() {
 
     // 全局锁定 Sheet
     if (showGlobalLockSheet) {
-        UrlLockSheet(
+        BlockerLockSheet(
             title = if (globalLock?.isCurrentlyLocked == true) "延长全局锁定" else "全局锁定",
             description = "锁定后无法删除或修改任何规则/组，但可以新增。",
             currentLockEndTime = globalLock?.lockEndTime,
-            vm = vm,
+            state = vm.lockState,
             onDismiss = { showGlobalLockSheet = false },
             onLock = {
                 vm.lockGlobal()
@@ -439,11 +439,11 @@ fun UrlBlockPage() {
 
     // 规则组锁定 Sheet
     if (showGroupLockSheet && lockTargetGroup != null) {
-        UrlLockSheet(
+        BlockerLockSheet(
             title = if (lockTargetGroup!!.isCurrentlyLocked) "延长锁定" else "锁定规则组",
             description = "锁定后无法关闭、删除或修改此规则组。",
             currentLockEndTime = if (lockTargetGroup!!.isCurrentlyLocked) lockTargetGroup!!.lockEndTime else null,
-            vm = vm,
+            state = vm.lockState,
             onDismiss = {
                 showGroupLockSheet = false
                 lockTargetGroup = null
@@ -458,11 +458,11 @@ fun UrlBlockPage() {
 
     // 时间规则锁定 Sheet
     if (showTimeRuleLockSheet && lockTargetTimeRule != null) {
-        UrlLockSheet(
+        BlockerLockSheet(
             title = if (lockTargetTimeRule!!.isCurrentlyLocked) "延长锁定" else "锁定时间规则",
             description = "锁定后无法关闭、删除或修改此时间规则。",
             currentLockEndTime = if (lockTargetTimeRule!!.isCurrentlyLocked) lockTargetTimeRule!!.lockEndTime else null,
-            vm = vm,
+            state = vm.lockState,
             onDismiss = {
                 showTimeRuleLockSheet = false
                 lockTargetTimeRule = null
@@ -481,11 +481,11 @@ fun UrlBlockPage() {
 
     // 网址规则锁定 Sheet
     if (showUrlRuleLockSheet && lockTargetUrlRule != null) {
-        UrlLockSheet(
+        BlockerLockSheet(
             title = if (lockTargetUrlRule!!.isCurrentlyLocked) "延长锁定" else "锁定规则",
             description = "锁定后无法关闭或删除此规则。",
             currentLockEndTime = if (lockTargetUrlRule!!.isCurrentlyLocked) lockTargetUrlRule!!.lockEndTime else null,
-            vm = vm,
+            state = vm.lockState,
             onDismiss = {
                 showUrlRuleLockSheet = false
                 lockTargetUrlRule = null
