@@ -6,11 +6,18 @@ All notable SwipeGap changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-13
+
+> **GKD-SDP users:** SwipeGap installs as a separate app. Back up the settings
+> and subscriptions the old app can export before switching. Usage history and
+> some rules do not transfer; re-enable permissions in SwipeGap and avoid
+> running both accessibility services at once.
+
 ### Changed
 
 - Rename the Android app and project to SwipeGap. The application ID and
   Kotlin namespace are now `io.github.wskeei.swipegap`. Install it separately
-  from GKD-SDP and follow the [migration guide](docs/migrating-to-swipegap.md).
+  from GKD-SDP and follow the [migration guide](https://github.com/wskeei/SwipeGap/blob/v3.0.0/docs/migrating-to-swipegap.md).
 - Publish the SwipeGap APK and its updater manifest under separate names so
   the old and new application IDs do not share an update channel.
 
@@ -58,6 +65,11 @@ All notable SwipeGap changes are documented here. The format follows
   device gates while keeping unit tests, Android Lint, dependency security
   floors, four-variant builds, and API 35 minified release APK cold-start smoke
   checks.
+
+### Known limitations
+
+- Automated emulator checks do not establish physical-device behavior. Rapid
+  re-entry and migration from GKD-SDP have not been verified on physical devices.
 
 ## [2.3.0] - 2026-08-28
 
@@ -272,7 +284,8 @@ since that base rather than repeating upstream release notes.
   when the required service permission is disabled.
 - Added screenshot protection for the usage reason overlay.
 
-[Unreleased]: https://github.com/wskeei/SwipeGap/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/wskeei/SwipeGap/compare/v3.0.0...HEAD
+[3.0.0]: https://github.com/wskeei/SwipeGap/compare/v2.3.0...v3.0.0
 [2.3.0]: https://github.com/wskeei/SwipeGap/compare/v2.1.0...v2.3.0
 [2.1.0]: https://github.com/wskeei/SwipeGap/compare/v2.0.0-beta.6...v2.1.0
 [2.0.0-beta.6]: https://github.com/wskeei/SwipeGap/compare/v2.0.0-beta.5...v2.0.0-beta.6
