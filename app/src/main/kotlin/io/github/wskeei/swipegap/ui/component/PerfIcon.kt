@@ -65,6 +65,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import io.github.wskeei.swipegap.ui.style.LiquidGlassPillButton
+import io.github.wskeei.swipegap.ui.style.LiquidGlassPolicy
 
 @Composable
 fun PerfIcon(
@@ -91,20 +94,50 @@ fun PerfIconButton(
 ) = TooltipIconButtonBox(
     contentDescription = contentDescription,
 ) {
-    IconButton(
-        modifier = modifier.semantics {
-            if (onClickLabel != null) {
-                this.onClick(label = onClickLabel, action = null)
-            }
-        },
-        enabled = enabled,
-        onClick = onClick,
-        colors = colors,
-    ) {
-        PerfIcon(
-            imageVector = imageVector,
-            contentDescription = contentDescription,
-        )
+    if (LocalTopBarGlassChrome.current) {
+        val contentColor = if (enabled) colors.contentColor else colors.disabledContentColor
+        val effectiveTint = if (contentColor == Color.Unspecified) LocalContentColor.current else contentColor
+        val hasTintedContainer = colors.containerColor != Color.Transparent && colors.containerColor != Color.Unspecified
+        LiquidGlassPillButton(
+            onClick = onClick,
+            modifier = modifier.semantics {
+                if (onClickLabel != null) {
+                    this.onClick(label = onClickLabel, action = null)
+                }
+            },
+            enabled = enabled,
+            size = 40.dp,
+            variant = if (hasTintedContainer) {
+                LiquidGlassPolicy.GlassVariant.Tinted
+            } else {
+                LiquidGlassPolicy.GlassVariant.Regular
+            },
+            tintColor = if (hasTintedContainer) colors.containerColor else null,
+            contentColor = effectiveTint,
+            onClickLabel = onClickLabel,
+        ) {
+            PerfIcon(
+                imageVector = imageVector,
+                contentDescription = contentDescription,
+                tint = effectiveTint,
+            )
+        }
+    } else {
+        IconButton(
+            modifier = modifier.semantics {
+                if (onClickLabel != null) {
+                    this.onClick(label = onClickLabel, action = null)
+                }
+            },
+            enabled = enabled,
+            onClick = onClick,
+            colors = colors,
+        ) {
+            PerfIcon(
+                imageVector = imageVector,
+                contentDescription = contentDescription,
+            )
+        }
     }
 }
 
@@ -133,20 +166,50 @@ fun PerfIconButton(
 ) = TooltipIconButtonBox(
     contentDescription = contentDescription,
 ) {
-    IconButton(
-        modifier = modifier.semantics {
-            if (onClickLabel != null) {
-                this.onClick(label = onClickLabel, action = null)
-            }
-        },
-        enabled = enabled,
-        onClick = onClick,
-        colors = colors,
-    ) {
-        PerfIcon(
-            id = id,
-            contentDescription = contentDescription,
-        )
+    if (LocalTopBarGlassChrome.current) {
+        val contentColor = if (enabled) colors.contentColor else colors.disabledContentColor
+        val effectiveTint = if (contentColor == Color.Unspecified) LocalContentColor.current else contentColor
+        val hasTintedContainer = colors.containerColor != Color.Transparent && colors.containerColor != Color.Unspecified
+        LiquidGlassPillButton(
+            onClick = onClick,
+            modifier = modifier.semantics {
+                if (onClickLabel != null) {
+                    this.onClick(label = onClickLabel, action = null)
+                }
+            },
+            enabled = enabled,
+            size = 40.dp,
+            variant = if (hasTintedContainer) {
+                LiquidGlassPolicy.GlassVariant.Tinted
+            } else {
+                LiquidGlassPolicy.GlassVariant.Regular
+            },
+            tintColor = if (hasTintedContainer) colors.containerColor else null,
+            contentColor = effectiveTint,
+            onClickLabel = onClickLabel,
+        ) {
+            PerfIcon(
+                id = id,
+                contentDescription = contentDescription,
+                tint = effectiveTint,
+            )
+        }
+    } else {
+        IconButton(
+            modifier = modifier.semantics {
+                if (onClickLabel != null) {
+                    this.onClick(label = onClickLabel, action = null)
+                }
+            },
+            enabled = enabled,
+            onClick = onClick,
+            colors = colors,
+        ) {
+            PerfIcon(
+                id = id,
+                contentDescription = contentDescription,
+            )
+        }
     }
 }
 

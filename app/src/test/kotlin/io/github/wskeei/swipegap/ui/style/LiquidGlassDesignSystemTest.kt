@@ -1,0 +1,144 @@
+package io.github.wskeei.swipegap.ui.style
+
+import androidx.compose.ui.graphics.toArgb
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LiquidGlassDesignSystemTest {
+
+    @Test
+    fun concentricRadiusMatchesOuterMinusInsetAndClampsToMinimum() {
+        assertEquals(16f, LiquidGlassGeometry.concentricRadiusDp(outerRadiusDp = 24f, insetPaddingDp = 8f), 0.001f)
+        assertEquals(26f, LiquidGlassGeometry.concentricRadiusDp(outerRadiusDp = 31f, insetPaddingDp = 5f), 0.001f)
+        assertEquals(
+            LiquidGlassGeometry.MinConcentricRadiusDp,
+            LiquidGlassGeometry.concentricRadiusDp(outerRadiusDp = 12f, insetPaddingDp = 16f),
+            0.001f,
+        )
+        assertEquals(31f, LiquidGlassGeometry.capsuleRadiusDp(heightDp = 62f), 0.001f)
+    }
+
+    @Test
+    fun noGlassOnGlassRuleDowngradesNestedControls() {
+        val topLevel = LiquidGlassPolicy.resolveEffectiveGlassMode(
+            requested = LiquidGlassPolicy.GlassVariant.Regular,
+            isInsideGlassContainer = false,
+            reduceTransparency = false,
+        )
+        assertEquals(
+            LiquidGlassPolicy.EffectiveGlassMode.LiquidGlass(LiquidGlassPolicy.GlassVariant.Regular),
+            topLevel,
+        )
+
+        val nested = LiquidGlassPolicy.resolveEffectiveGlassMode(
+            requested = LiquidGlassPolicy.GlassVariant.Tinted,
+            isInsideGlassContainer = true,
+            reduceTransparency = false,
+        )
+        assertEquals(LiquidGlassPolicy.EffectiveGlassMode.NestedOnGlass, nested)
+    }
+
+    @Test
+    fun reduceTransparencyOverridesGlassToOpaqueAccessible() {
+        val regular = LiquidGlassPolicy.resolveEffectiveGlassMode(
+            requested = LiquidGlassPolicy.GlassVariant.Regular,
+            isInsideGlassContainer = false,
+            reduceTransparency = true,
+        )
+        val nested = LiquidGlassPolicy.resolveEffectiveGlassMode(
+            requested = LiquidGlassPolicy.GlassVariant.Clear,
+            isInsideGlassContainer = true,
+            reduceTransparency = true,
+        )
+        assertEquals(LiquidGlassPolicy.EffectiveGlassMode.OpaqueAccessible, regular)
+        assertEquals(LiquidGlassPolicy.EffectiveGlassMode.OpaqueAccessible, nested)
+    }
+
+    @Test
+    fun reduceMotionRespectsUserAndSystemAnimatorScale() {
+        assertFalse(LiquidGlassPolicy.resolveReduceMotion(userReduceMotion = false, systemAnimatorDurationScale = 1f))
+        assertTrue(LiquidGlassPolicy.resolveReduceMotion(userReduceMotion = true, systemAnimatorDurationScale = 1f))
+        assertTrue(LiquidGlassPolicy.resolveReduceMotion(userReduceMotion = false, systemAnimatorDurationScale = 0f))
+
+        assertEquals(
+            LiquidGlassPolicy.PressedGelScale,
+            LiquidGlassPolicy.pressScaleTarget(pressed = true, reduceMotion = false),
+            0.0001f,
+        )
+        assertEquals(
+            LiquidGlassPolicy.RestScale,
+            LiquidGlassPolicy.pressScaleTarget(pressed = true, reduceMotion = true),
+            0.0001f,
+        )
+    }
+
+    @Test
+    fun lightAndDarkTextContrastMeetsAppleHigMinimum() {
+        // Light content layer
+        val lightPrimaryOnCard = LiquidGlassPolicy.contrastRatio(
+            LiquidGlassColors.LightLabelPrimary.toArgb(),
+            LiquidGlassColors.LightCard.toArgb(),
+        )
+        val lightSecondaryOnCard = LiquidGlassPolicy.contrastRatio(
+            LiquidGlassColors.LightLabelSecondary.toArgb(),
+            LiquidGlassColors.LightCard.toArgb(),
+        )
+        val lightSecondaryOnCanvas = LiquidGlassPolicy.contrastRatio(
+            LiquidGlassColors.LightLabelSecondary.toArgb(),
+            LiquidGlassColors.LightCanvas.toArgb(),
+        )
+        assertTrue("Light primary on card ($lightPrimaryOnCard) < 4.5", lightPrimaryOnCard >= LiquidGlassPolicy.MinAccessibleTextContrast)
+        assertTrue("Light secondary on card ($lightSecondaryOnCard) < 4.5", lightSecondaryOnCard >= LiquidGlassPolicy.MinAccessibleTextContrast)
+        assertTrue("Light secondary on canvas ($lightSecondaryOnCanvas) < 4.5", lightSecondaryOnCanvas >= LiquidGlassPolicy.MinAccessibleTextContrast)
+
+        // Light regular glass composited over light canvas
+        val lightGlassComposite = LiquidGlassPolicy.compositeOver(
+            LightLiquidGlassPalette.regularTopFill.toArgb(),
+            LiquidGlassColors.LightCanvas.toArgb(),
+        )
+        val lightInkOnGlass = LiquidGlassPolicy.contrastRatio(
+            LiquidGlassColors.LightLabelPrimary.toArgb(),
+            lightGlassComposite,
+        )
+        assertTrue("Light ink on glass ($lightInkOnGlass) < 4.5", lightInkOnGlass >= LiquidGlassPolicy.MinAccessibleTextContrast)
+
+        // Dark content layer
+        val darkPrimaryOnCard = LiquidGlassPolicy.contrastRatio(
+            LiquidGlassColors.DarkLabelPrimary.toArgb(),
+            LiquidGlassColors.DarkCard.toArgb(),
+        )
+        val darkSecondaryOnCard = LiquidGlassPolicy.contrastRatio(
+            LiquidGlassColors.DarkLabelSecondary.toArgb(),
+            LiquidGlassColors.DarkCard.toArgb(),
+        )
+        assertTrue("Dark primary on card ($darkPrimaryOnCard) < 4.5", darkPrimaryOnCard >= LiquidGlassPolicy.MinAccessibleTextContrast)
+        assertTrue("Dark secondary on card ($darkSecondaryOnCard) < 4.5", darkSecondaryOnCard >= LiquidGlassPolicy.MinAccessibleTextContrast)
+
+        // Dark regular glass composited over dark canvas
+        val darkGlassComposite = LiquidGlassPolicy.compositeOver(
+            DarkLiquidGlassPalette.regularTopFill.toArgb(),
+            LiquidGlassColors.DarkCanvas.toArgb(),
+        )
+        val darkInkOnGlass = LiquidGlassPolicy.contrastRatio(
+            LiquidGlassColors.DarkLabelPrimary.toArgb(),
+            darkGlassComposite,
+        )
+        assertTrue("Dark ink on glass ($darkInkOnGlass) < 4.5", darkInkOnGlass >= LiquidGlassPolicy.MinAccessibleTextContrast)
+    }
+
+    @Test
+    fun dynamicColorHarmonizationPreservesNeutralGlassSurfaces() {
+        val harmonized = LiquidGlassColors.harmonizeDynamicColorScheme(
+            base = LiquidGlassColors.LightColorScheme,
+            dynamic = LiquidGlassColors.DarkColorScheme,
+        )
+        // Adopts dynamic primary accent
+        assertEquals(LiquidGlassColors.DarkColorScheme.primary, harmonized.primary)
+        // Preserves Apple Liquid Glass neutral canvas & elevated card surface
+        assertEquals(LiquidGlassColors.LightCanvas, harmonized.background)
+        assertEquals(LiquidGlassColors.LightCard, harmonized.surfaceContainer)
+        assertEquals(LiquidGlassColors.LightLabelPrimary, harmonized.onSurface)
+    }
+}

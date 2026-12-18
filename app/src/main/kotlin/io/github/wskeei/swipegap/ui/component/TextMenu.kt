@@ -16,6 +16,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import io.github.wskeei.swipegap.ui.style.LiquidGlassShapes
+import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassAccessibility
+import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassPalette
 import io.github.wskeei.swipegap.ui.style.itemPadding
 import io.github.wskeei.swipegap.util.Option
 import io.github.wskeei.swipegap.util.OptionIcon
@@ -29,6 +32,8 @@ fun <T> TextMenu(
     onOptionChange: ((Option<T>) -> Unit),
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val glassPalette = LocalLiquidGlassPalette.current
+    val glassA11y = LocalLiquidGlassAccessibility.current
     Row(
         modifier = Modifier
             .clickable {
@@ -54,21 +59,40 @@ fun <T> TextMenu(
             Text(
                 text = option.label,
                 style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             PerfIcon(
                 imageVector = PerfIcon.UnfoldMore,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             DropdownMenu(
                 expanded = expanded,
-                onDismissRequest = { expanded = false }
+                onDismissRequest = { expanded = false },
+                shape = LiquidGlassShapes.Menu,
+                containerColor = if (glassA11y.reduceTransparency) {
+                    glassPalette.opaqueAccessibleFill
+                } else {
+                    glassPalette.regularTopFill
+                },
             ) {
                 option.options.forEach { otherOption ->
-                    val selected = remember { otherOption.value == option.value }
+                    val selected = otherOption.value == option.value
                     DropdownMenuItem(
-                        modifier = if (selected) Modifier.background(MaterialTheme.colorScheme.onSecondary) else Modifier,
+                        modifier = if (selected) {
+                            Modifier.background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f))
+                        } else {
+                            Modifier
+                        },
                         leadingIcon = if (otherOption is OptionIcon) ({
                             PerfIcon(
                                 imageVector = otherOption.icon,
+                                tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                            )
+                        }) else null,
+                        trailingIcon = if (selected) ({
+                            PerfIcon(
+                                imageVector = PerfIcon.Check,
+                                tint = MaterialTheme.colorScheme.primary,
                             )
                         }) else null,
                         text = {
@@ -77,7 +101,10 @@ fun <T> TextMenu(
                             } else {
                                 otherOption.label
                             }
-                            Text(text = text)
+                            Text(
+                                text = text,
+                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                            )
                         },
                         onClick = {
                             expanded = false

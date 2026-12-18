@@ -85,6 +85,7 @@ fun SettingItem(
         if (imageVector != null) {
             PerfIcon(
                 imageVector = imageVector,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 contentDescription = null,
             )
         }

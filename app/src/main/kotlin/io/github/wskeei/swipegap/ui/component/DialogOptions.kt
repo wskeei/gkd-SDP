@@ -11,6 +11,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
+import io.github.wskeei.swipegap.ui.style.LiquidGlassShapes
+import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassAccessibility
+import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassPalette
 import io.github.wskeei.swipegap.util.stopCoroutine
 import io.github.wskeei.swipegap.util.throttle
 import kotlin.coroutines.resume
@@ -64,6 +67,8 @@ private fun buildDialogOptions(
 @Composable
 fun BuildDialog(stateFlow: MutableStateFlow<AlertDialogOptions?>) {
     val options by stateFlow.collectAsState()
+    val palette = LocalLiquidGlassPalette.current
+    val a11y = LocalLiquidGlassAccessibility.current
     options?.let {
         AlertDialog(
             text = it.text,
@@ -71,6 +76,12 @@ fun BuildDialog(stateFlow: MutableStateFlow<AlertDialogOptions?>) {
             onDismissRequest = it.onDismissRequest ?: { stateFlow.value = null },
             confirmButton = it.confirmButton,
             dismissButton = it.dismissButton,
+            shape = LiquidGlassShapes.Dialog,
+            containerColor = if (a11y.reduceTransparency) {
+                palette.opaqueAccessibleFill
+            } else {
+                palette.regularTopFill
+            },
         )
     }
 }

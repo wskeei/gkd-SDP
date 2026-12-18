@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -77,6 +78,9 @@ import io.github.wskeei.swipegap.ui.share.LocalMainViewModel
 import io.github.wskeei.swipegap.ui.share.asMutableState
 import io.github.wskeei.swipegap.ui.share.noRippleClickable
 import io.github.wskeei.swipegap.ui.style.EmptyHeight
+import io.github.wskeei.swipegap.ui.style.LiquidGlassShapes
+import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassAccessibility
+import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassPalette
 import io.github.wskeei.swipegap.ui.style.appItemPadding
 import io.github.wskeei.swipegap.util.AppGroupOption
 import io.github.wskeei.swipegap.util.AppSortOption
@@ -239,9 +243,17 @@ fun useAppListPage(): ScaffoldExt {
                     modifier = Modifier
                         .wrapContentSize(Alignment.TopStart)
                 ) {
+                    val glassPalette = LocalLiquidGlassPalette.current
+                    val glassA11y = LocalLiquidGlassAccessibility.current
                     DropdownMenu(
                         expanded = expanded,
-                        onDismissRequest = { expanded = false }
+                        onDismissRequest = { expanded = false },
+                        shape = LiquidGlassShapes.Menu,
+                        containerColor = if (glassA11y.reduceTransparency) {
+                            glassPalette.opaqueAccessibleFill
+                        } else {
+                            glassPalette.regularTopFill
+                        },
                     ) {
                         MenuGroupCard(inTop = true, title = "排序") {
                             var sortType by vm.sortTypeFlow.asMutableState()
@@ -288,14 +300,15 @@ fun useAppListPage(): ScaffoldExt {
     ) { contentPadding ->
         val canQueryPkg by canQueryPkgState.stateFlow.collectAsState()
         PullToRefreshBox(
-            modifier = Modifier.padding(contentPadding),
+            modifier = Modifier.padding(top = contentPadding.calculateTopPadding()),
             state = pullToRefreshState,
             isRefreshing = refreshing,
             onRefresh = { updateAllAppInfo() }
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                state = listState
+                state = listState,
+                contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
             ) {
                 if (!canQueryPkg) {
                     item(key = 1, contentType = 1) {

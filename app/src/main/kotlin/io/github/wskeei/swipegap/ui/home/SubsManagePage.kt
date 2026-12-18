@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.flow.update
@@ -64,6 +66,9 @@ import io.github.wskeei.swipegap.ui.component.waitResult
 import io.github.wskeei.swipegap.ui.share.ListPlaceholder
 import io.github.wskeei.swipegap.ui.share.LocalMainViewModel
 import io.github.wskeei.swipegap.ui.style.EmptyHeight
+import io.github.wskeei.swipegap.ui.style.LiquidGlassShapes
+import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassAccessibility
+import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassPalette
 import io.github.wskeei.swipegap.util.LOCAL_SUBS_ID
 import io.github.wskeei.swipegap.util.AutoReenableDisableGuard
 import io.github.wskeei.swipegap.util.FocusLockUtils
@@ -267,10 +272,18 @@ fun useSubsManagePage(): ScaffoldExt {
                 Box(
                     modifier = Modifier.wrapContentSize(Alignment.TopStart)
                 ) {
+                    val glassPalette = LocalLiquidGlassPalette.current
+                    val glassA11y = LocalLiquidGlassAccessibility.current
                     key(isSelectedMode) {
                         DropdownMenu(
                             expanded = expanded,
-                            onDismissRequest = { expanded = false }
+                            onDismissRequest = { expanded = false },
+                            shape = LiquidGlassShapes.Menu,
+                            containerColor = if (glassA11y.reduceTransparency) {
+                                glassPalette.opaqueAccessibleFill
+                            } else {
+                                glassPalette.regularTopFill
+                            },
                         ) {
                             if (isSelectedMode) {
                                 DropdownMenuItem(
@@ -363,7 +376,7 @@ fun useSubsManagePage(): ScaffoldExt {
                 draggedFlag.value = true
             }
         PullToRefreshBox(
-            modifier = Modifier.padding(contentPadding),
+            modifier = Modifier.padding(top = contentPadding.calculateTopPadding()),
             state = pullToRefreshState,
             isRefreshing = refreshing,
             onRefresh = { checkSubsUpdate(true) }
@@ -371,6 +384,7 @@ fun useSubsManagePage(): ScaffoldExt {
             LazyColumn(
                 state = lazyListState,
                 modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
             ) {
                 itemsIndexed(orderSubItems, { _, subItem -> subItem.id }) { index, subItem ->
                     val canDrag = !refreshing && orderSubItems.size > 1

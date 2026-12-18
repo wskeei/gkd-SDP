@@ -75,12 +75,12 @@ internal fun rememberAnalyticsPalette(): AnalyticsPalette {
     val isDark = LocalDarkTheme.current
     val cs = MaterialTheme.colorScheme
     return remember(isDark, cs) {
-        val blue = if (isDark) Color(0xFF60A5FA) else Color(0xFF2563EB)
-        val indigo = if (isDark) Color(0xFFA78BFA) else Color(0xFF7C3AED)
-        val green = if (isDark) Color(0xFF34D399) else Color(0xFF059669)
-        val coral = if (isDark) Color(0xFFFB7185) else Color(0xFFE11D48)
-        val amber = if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
-        val neutral = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B)
+        val blue = if (isDark) Color(0xFF0A84FF) else Color(0xFF007AFF)
+        val indigo = if (isDark) Color(0xFF5E5CE6) else Color(0xFF5856D6)
+        val green = if (isDark) Color(0xFF30D158) else Color(0xFF34C759)
+        val coral = if (isDark) Color(0xFFFF453A) else Color(0xFFFF3B30)
+        val amber = if (isDark) Color(0xFFFF9F0A) else Color(0xFFFF9500)
+        val neutral = if (isDark) Color(0xFF8E8E93) else Color(0xFF636366)
 
         AnalyticsPalette(
             intercept = indigo,
