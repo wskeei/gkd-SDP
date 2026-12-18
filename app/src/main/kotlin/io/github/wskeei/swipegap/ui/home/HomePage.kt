@@ -379,7 +379,7 @@ private fun LiquidGlassFloatingTabBar(
                                 }
                                 .clip(CircleShape)
                                 .semantics {
-                                    selected = isSelected
+                                    selected = index == selectedIndex
                                 }
                                 .clickable(
                                     interactionSource = interactionSource,

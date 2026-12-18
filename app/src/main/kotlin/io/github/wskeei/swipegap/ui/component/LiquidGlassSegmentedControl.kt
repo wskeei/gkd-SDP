@@ -298,8 +298,8 @@ fun <T> LiquidGlassSegmentedControl(
                         .fillMaxHeight()
                         .clip(CircleShape)
                         .semantics {
-                            selected = isSelected
-                            stateDescription = if (isSelected) "$label，已选择" else "$label，未选择"
+                            selected = index == safeIndex
+                            stateDescription = if (index == safeIndex) "$label，已选择" else "$label，未选择"
                         }
                         .clickable(
                             interactionSource = interactionSource,
