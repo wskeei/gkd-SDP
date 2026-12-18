@@ -132,7 +132,7 @@ fun AnimationFloatingActionButton(
                 variant = LiquidGlassPolicy.GlassVariant.Tinted,
                 tintColor = MaterialTheme.colorScheme.primary,
                 elevation = 12.dp,
-                pressHighlight = pressGlow,
+                pressHighlight = { pressGlow },
                 contentAlignment = Alignment.Center,
             ) {
                 CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onPrimary) {

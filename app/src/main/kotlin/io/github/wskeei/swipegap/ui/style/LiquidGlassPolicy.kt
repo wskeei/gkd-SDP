@@ -121,7 +121,8 @@ object LiquidGlassPolicy {
             refractionBandDp = 0f,
             dispersionPx = 0f,
             backdropTintAlpha = if (isDark) 0.42f else 0.48f,
-            downsampleScale = 0.5f,
+            // 18dp Gaussian suppresses high frequencies; keep content/labels at native resolution.
+            downsampleScale = 0.375f,
         )
 
         OpticalSurfaceRole.ModalSurface -> OpticalPreset(

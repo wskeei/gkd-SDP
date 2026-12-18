@@ -67,15 +67,13 @@ fun PerfTopAppBar(
     val topInsets = (LocalActivity.current as MainActivity).topBarWindowInsets
     val density = LocalDensity.current
     val statusBarHeightDp = with(density) { topInsets.getTop(density).toDp() }
-    val scrollIntensity = (actualScrollBehavior?.state?.overlappedFraction ?: 0.35f)
-        .coerceIn(0.28f, 1f)
 
     Box(modifier = modifier.fillMaxWidth()) {
         // Apple iOS 26 progressive scroll-edge veil behind transparent floating bar
         LiquidGlassScrollEdge(
             fromTop = true,
             height = statusBarHeightDp + expandedHeight + 10.dp,
-            intensity = scrollIntensity,
+            liveIntensity = { (actualScrollBehavior?.state?.overlappedFraction ?: 0.35f).coerceIn(0.28f, 1f) },
             modifier = Modifier.align(Alignment.TopCenter),
         )
         key(MaterialTheme.colorScheme.surface) {

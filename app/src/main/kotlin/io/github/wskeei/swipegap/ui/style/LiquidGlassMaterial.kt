@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -101,7 +102,7 @@ fun rememberLiquidGlassBackdropState(
     val state = remember(contentLayer) { LiquidGlassBackdropState(contentLayer) }
     val a11y = LocalLiquidGlassAccessibility.current
     val isInspection = LocalInspectionMode.current
-    val tiltEnabled = enableSpecularTilt &&
+    val tiltEnabled = AndroidTarget.S && enableSpecularTilt &&
         !isInspection &&
         LiquidGlassPolicy.shouldEnableTiltHighlight(
             reduceMotion = a11y.reduceMotion,
@@ -239,8 +240,6 @@ private const val LIQUID_GLASS_BACKDROP_REFRACTION_AGSL = """
     uniform float4 uTopColor;
     uniform float4 uBottomColor;
     uniform float uIsDark;
-    uniform float uPressBoost;
-    uniform float2 uTilt;
 
     float sdRoundedBox(float2 p, float2 b, float r) {
         float2 q = abs(p) - b + float2(r);
@@ -248,12 +247,11 @@ private const val LIQUID_GLASS_BACKDROP_REFRACTION_AGSL = """
     }
 
     float2 sdfNormal(float2 p, float2 b, float r) {
-        float eps = 1.5;
-        float dx = sdRoundedBox(p + float2(eps, 0.0), b, r) - sdRoundedBox(p - float2(eps, 0.0), b, r);
-        float dy = sdRoundedBox(p + float2(0.0, eps), b, r) - sdRoundedBox(p - float2(0.0, eps), b, r);
-        float2 grad = float2(dx, dy);
-        float len = max(length(grad), 0.0001);
-        return grad / len;
+        float2 q = abs(p) - b + float2(r);
+        float2 corner = max(q, float2(0.0));
+        float len = length(corner);
+        if (len > 0.0001) return sign(p) * corner / len;
+        return q.x > q.y ? float2(sign(p.x), 0.0) : float2(0.0, sign(p.y));
     }
 
     half4 main(float2 fragCoord) {
@@ -276,14 +274,15 @@ private const val LIQUID_GLASS_BACKDROP_REFRACTION_AGSL = """
         float2 rCoord = clamp(sampleCoord + disp, float2(0.5), max(uSize - float2(0.5), float2(0.5)));
         float2 bCoord = clamp(sampleCoord - disp, float2(0.5), max(uSize - float2(0.5), float2(0.5)));
 
-        half4 sR = uBackdrop.eval(rCoord);
         half4 sG = uBackdrop.eval(sampleCoord);
-        half4 sB = uBackdrop.eval(bCoord);
-        float3 bgRgb = float3(
-            sR.r / max(float(sR.a), 0.001),
-            sG.g / max(float(sG.a), 0.001),
-            sB.b / max(float(sB.a), 0.001)
-        );
+        float3 bgRgb = float3(sG.rgb) / max(float(sG.a), 0.001);
+        // Interior rays coincide. Only the curved rim needs separate red/blue taps.
+        if (bend > 0.0) {
+            half4 sR = uBackdrop.eval(rCoord);
+            half4 sB = uBackdrop.eval(bCoord);
+            bgRgb.r = float(sR.r) / max(float(sR.a), 0.001);
+            bgRgb.b = float(sB.b) / max(float(sB.a), 0.001);
+        }
         bgRgb = clamp(bgRgb, 0.0, 1.0);
 
         // Vibrancy / saturation boost so glass stays luminous and never turns muddy grey
@@ -294,27 +293,23 @@ private const val LIQUID_GLASS_BACKDROP_REFRACTION_AGSL = """
         float ny = clamp(fragCoord.y / max(uSize.y, 1.0), 0.0, 1.0);
         float4 body = mix(uTopColor, uBottomColor, smoothstep(0.0, 1.0, ny));
         float adaptiveBoost = mix((1.0 - lum) * 0.22, lum * 0.24, uIsDark);
-        float veilAlpha = clamp(body.a + adaptiveBoost + uPressBoost * 0.06, 0.35, 0.92);
+        float veilAlpha = clamp(body.a + adaptiveBoost, 0.35, 0.92);
         float3 composited = mix(bgRgb, body.rgb, veilAlpha);
 
         // Directional Fresnel specular rim + subtle tilt-reactive incident light
         float meniscus = exp(-edgeDist * 0.26);
         float outerRim = exp(-edgeDist * 0.90);
-        float2 lightDir = normalize(float2(-0.42 + uTilt.x * 0.35, -0.88 + uTilt.y * 0.22));
+        float2 lightDir = normalize(float2(-0.42, -0.88));
         float topLeftLight = clamp(dot(nrm, lightDir) * 0.55 + 0.45, 0.0, 1.0);
         float bottomRightBounce = clamp(dot(nrm, -lightDir), 0.0, 1.0);
 
-        float specIntensity = mix(0.46, 0.26, uIsDark) + uPressBoost * 0.16;
+        float specIntensity = mix(0.46, 0.26, uIsDark);
         float3 specular = float3(1.0) * (
             outerRim * (topLeftLight * 0.95 + bottomRightBounce * 0.32) * specIntensity +
             meniscus * (1.0 - ny) * mix(0.14, 0.08, uIsDark)
         );
 
-        // Interactive gel press bloom across center
-        float centerDist = length(p / max(halfSize, float2(1.0)));
-        float centerBloom = clamp(1.0 - centerDist * 0.65, 0.0, 1.0) * uPressBoost * 0.12;
-
-        float3 finalRgb = clamp(composited + specular + float3(centerBloom), 0.0, 1.0);
+        float3 finalRgb = clamp(composited + specular, 0.0, 1.0);
         return half4(finalRgb, 1.0);
     }
 """
@@ -329,7 +324,6 @@ private const val LIQUID_GLASS_PROGRESSIVE_EDGE_AGSL = """
     uniform float2 uSize;
     uniform float uFromTop;
     uniform float4 uEdgeColor;
-    uniform float uIntensity;
     uniform float uSaturation;
 
     half4 main(float2 fragCoord) {
@@ -337,7 +331,7 @@ private const val LIQUID_GLASS_PROGRESSIVE_EDGE_AGSL = """
         float progress = uFromTop > 0.5 ? (1.0 - ny) : ny;
 
         // Smooth Hermite progressive blur envelope: zero hard seam on content side
-        float blurMask = smoothstep(0.02, 0.88, progress) * uIntensity;
+        float blurMask = smoothstep(0.02, 0.95, progress);
         if (blurMask <= 0.002) {
             return half4(0.0);
         }
@@ -347,7 +341,7 @@ private const val LIQUID_GLASS_PROGRESSIVE_EDGE_AGSL = """
         float lum = dot(bg, float3(0.2126, 0.7152, 0.0722));
         bg = clamp(mix(float3(lum), bg, uSaturation), 0.0, 1.0);
 
-        float veil = smoothstep(0.12, 1.0, progress) * uEdgeColor.a * uIntensity;
+        float veil = smoothstep(0.12, 1.0, progress) * uEdgeColor.a;
         float3 rgb = clamp(mix(bg, uEdgeColor.rgb, veil), 0.0, 1.0);
         return half4(rgb * blurMask, blurMask);
     }
@@ -443,8 +437,6 @@ private fun buildAgslRefractionRenderEffect(
     topFill: Color,
     bottomFill: Color,
     isDark: Boolean,
-    pressBoost: Float,
-    tilt: Offset,
 ): RenderEffect? = runCatching {
     val safeBlur = blurPx.coerceAtLeast(1f)
     val blur = RenderEffect.createBlurEffect(safeBlur, safeBlur, Shader.TileMode.MIRROR)
@@ -462,8 +454,6 @@ private fun buildAgslRefractionRenderEffect(
         bottomFill.alpha,
     )
     shader.setFloatUniform("uIsDark", if (isDark) 1f else 0f)
-    shader.setFloatUniform("uPressBoost", pressBoost.coerceIn(0f, 1f))
-    shader.setFloatUniform("uTilt", tilt.x, tilt.y)
     val runtimeEffect = RenderEffect.createRuntimeShaderEffect(shader, "uBackdrop")
     RenderEffect.createChainEffect(runtimeEffect, blur)
 }.getOrNull()
@@ -477,7 +467,6 @@ private fun buildProgressiveEdgeRenderEffect(
     fromTop: Boolean,
     edgeColor: Color,
     edgeVeilAlpha: Float,
-    intensity: Float,
     saturation: Float,
 ): RenderEffect? = runCatching {
     val safeBlur = blurPx.coerceAtLeast(1f)
@@ -485,14 +474,41 @@ private fun buildProgressiveEdgeRenderEffect(
     shader.setFloatUniform("uSize", sampleW, sampleH)
     shader.setFloatUniform("uFromTop", if (fromTop) 1f else 0f)
     shader.setFloatUniform("uEdgeColor", edgeColor.red, edgeColor.green, edgeColor.blue, edgeVeilAlpha)
-    shader.setFloatUniform("uIntensity", intensity.coerceIn(0f, 1f))
     shader.setFloatUniform("uSaturation", saturation)
     val runtimeEffect = RenderEffect.createRuntimeShaderEffect(shader, "uBackdrop")
     RenderEffect.createChainEffect(runtimeEffect, blur)
 }.getOrNull()
 
-private class BackdropEffectCache {
-    var lastKey: Int = 0
+/**
+ * A retained viewport, not a bitmap snapshot. Its display list references the live content layer;
+ * Android replays the current source (including nested scrolling layers). Re-record only when
+ * geometry/position changes. The Android blur stays attached while press, tilt and opacity change.
+ */
+private class BackdropViewport {
+    var relativeOrigin = Offset.Unspecified
+}
+
+private fun DrawScope.drawBackdropViewport(
+    viewport: BackdropViewport,
+    sample: GraphicsLayer,
+    source: LiquidGlassBackdropState,
+    origin: Offset,
+    sampleSize: IntSize,
+    base: Color,
+) {
+    val relative = origin - source.rootOriginInRoot
+    val sx = size.width / sampleSize.width
+    val sy = size.height / sampleSize.height
+    if (relative != viewport.relativeOrigin) {
+        sample.record(size = sampleSize) {
+            drawRect(base)
+            scale(1f / sx, 1f / sy, Offset.Zero) {
+                translate(-relative.x, -relative.y) { drawLayer(source.contentLayer) }
+            }
+        }
+        viewport.relativeOrigin = relative
+    }
+    scale(sx, sy, Offset.Zero) { drawLayer(sample) }
 }
 
 /**
@@ -512,7 +528,7 @@ fun Modifier.liquidGlassSurface(
     elevation: Dp = 10.dp,
     borderWidth: Dp = 1.dp,
     cornerRadiusHint: Dp = 28.dp,
-    pressHighlight: Float = 0f,
+    pressHighlight: () -> Float = { 0f },
 ): Modifier = composed {
     val palette = LocalLiquidGlassPalette.current
     val a11y = LocalLiquidGlassAccessibility.current
@@ -631,7 +647,7 @@ fun Modifier.liquidGlassSurface(
                 }
             }
 
-            val analyticalShader = if (AndroidTarget.TIRAMISU) {
+            val analyticalShader = if (AndroidTarget.TIRAMISU && !hasLiveBackdrop && !a11y.powerSaveMode) {
                 remember { createOpticalGlassShader() }
             } else {
                 null
@@ -642,7 +658,6 @@ fun Modifier.liquidGlassSurface(
                 null
             }
             val sampleLayer = if (hasLiveBackdrop) rememberGraphicsLayer() else null
-            val effectCache = remember { BackdropEffectCache() }
             var myOriginInRoot by remember { mutableStateOf(Offset.Zero) }
 
             val shadowMod = if (elevation > 0.dp) {
@@ -682,7 +697,7 @@ fun Modifier.liquidGlassSurface(
                     val topBevelBrush = Brush.verticalGradient(
                         colors = listOf(
                             palette.innerTopGlow.copy(
-                                alpha = (palette.innerTopGlow.alpha + pressHighlight * 0.14f).coerceAtMost(0.95f)
+                                alpha = palette.innerTopGlow.alpha
                             ),
                             Color.Transparent,
                         ),
@@ -690,107 +705,71 @@ fun Modifier.liquidGlassSurface(
                         endY = (size.height * 0.45f).coerceAtLeast(1f),
                     )
 
+                    val sampleScale = preset.downsampleScale
+                    val sampleSize = IntSize(
+                        (size.width * sampleScale).toInt().coerceAtLeast(2),
+                        (size.height * sampleScale).toInt().coerceAtLeast(2),
+                    )
+                    val refractedEffect = if (AndroidTarget.TIRAMISU && refractionShader != null) {
+                        buildAgslRefractionRenderEffect(
+                            shader = refractionShader,
+                            blurPx = blurPx * sampleScale,
+                            sampleW = sampleSize.width.toFloat(),
+                            sampleH = sampleSize.height.toFloat(),
+                            radiusPx = radiusPx * sampleScale,
+                            saturation = preset.saturationBoost,
+                            refractionPx = refractionPx * sampleScale,
+                            dispersionPx = preset.dispersionPx * sampleScale,
+                            topFill = topFill,
+                            bottomFill = bottomFill,
+                            isDark = palette.isDark,
+                        )
+                    } else null
+                    val liveEffect = refractedEffect ?: if (AndroidTarget.S && hasLiveBackdrop) {
+                        buildRenderEffectBackdrop(blurPx * sampleScale, preset.saturationBoost)
+                    } else null
+                    if (sampleLayer != null && liveEffect != null) {
+                        sampleLayer.renderEffect = liveEffect.asComposeRenderEffect()
+                    }
+                    val viewport = BackdropViewport()
+                    val analyticalBrush = if (AndroidTarget.TIRAMISU && analyticalShader != null) {
+                        ShaderBrush(analyticalShader)
+                    } else null
+                    val pressLight = Brush.radialGradient(
+                        listOf(Color.White, Color.Transparent), center = Offset(size.width * 0.5f, size.height * 0.5f),
+                        radius = maxOf(size.width, size.height, 1f) * 0.62f,
+                    )
+                    val leadingLight = Brush.linearGradient(
+                        listOf(Color.White, Color.Transparent), Offset.Zero,
+                        Offset(size.width.coerceAtLeast(1f), size.height.coerceAtLeast(1f)),
+                    )
+                    val trailingLight = Brush.linearGradient(
+                        listOf(Color.Transparent, Color.White), Offset.Zero,
+                        Offset(size.width.coerceAtLeast(1f), size.height.coerceAtLeast(1f)),
+                    )
+
                     onDrawBehind {
-                        // Read tilt in draw phase so 25Hz sensor updates never trigger composition
                         val tilt = backdrop?.tiltOffset ?: Offset.Zero
-                        val canSampleLive = hasLiveBackdrop &&
-                            backdrop != null &&
-                            backdrop.isCaptured &&
-                            sampleLayer != null &&
-                            size.width > 2f &&
-                            size.height > 2f
-
-                        if (canSampleLive) {
-                            val downsample = preset.downsampleScale.coerceIn(0.35f, 1f)
-                            val sampleW = (size.width * downsample).toInt().coerceAtLeast(2)
-                            val sampleH = (size.height * downsample).toInt().coerceAtLeast(2)
-                            val scaleUpX = size.width / sampleW.toFloat()
-                            val scaleUpY = size.height / sampleH.toFloat()
-                            val dx = myOriginInRoot.x - backdrop.rootOriginInRoot.x
-                            val dy = myOriginInRoot.y - backdrop.rootOriginInRoot.y
-
-                            val effectKey = ((((sampleW * 31 + sampleH) * 31 +
-                                (pressHighlight * 100).toInt()) * 31 +
-                                ((tilt.x * 50).toInt() * 17 + (tilt.y * 50).toInt())) * 31 +
-                                (if (palette.isDark) 1 else 0)) * 31 +
-                                topFill.hashCode() * 31 + bottomFill.hashCode() +
-                                radiusPx.toInt() * 13 + blurPx.toInt()
-
-                            var renderedAgsl = false
-                            if (
-                                AndroidTarget.TIRAMISU &&
-                                blurTier == LiquidGlassPolicy.OpticalBlurTier.AgslRefractionBackdrop &&
-                                refractionShader != null
-                            ) {
-                                if (effectCache.lastKey != effectKey || sampleLayer.renderEffect == null) {
-                                    val effect = buildAgslRefractionRenderEffect(
-                                        shader = refractionShader,
-                                        blurPx = blurPx * downsample,
-                                        sampleW = sampleW.toFloat(),
-                                        sampleH = sampleH.toFloat(),
-                                        radiusPx = radiusPx * downsample,
-                                        saturation = preset.saturationBoost,
-                                        refractionPx = refractionPx * downsample,
-                                        dispersionPx = preset.dispersionPx * downsample,
-                                        topFill = topFill,
-                                        bottomFill = bottomFill,
-                                        isDark = palette.isDark,
-                                        pressBoost = pressHighlight,
-                                        tilt = tilt,
-                                    )
-                                    sampleLayer.renderEffect = effect?.asComposeRenderEffect()
-                                    effectCache.lastKey = effectKey
-                                }
-                                if (sampleLayer.renderEffect != null) {
-                                    sampleLayer.record(size = IntSize(sampleW, sampleH)) {
-                                        drawRect(color = palette.scrollEdgeColor)
-                                        scale(scaleX = 1f / scaleUpX, scaleY = 1f / scaleUpY, pivot = Offset.Zero) {
-                                            translate(left = -dx, top = -dy) {
-                                                drawLayer(backdrop.contentLayer)
-                                            }
-                                        }
-                                    }
-                                    scale(scaleX = scaleUpX, scaleY = scaleUpY, pivot = Offset.Zero) {
-                                        drawLayer(sampleLayer)
-                                    }
-                                    renderedAgsl = true
-                                }
-                            } else if (
-                                AndroidTarget.S &&
-                                blurTier == LiquidGlassPolicy.OpticalBlurTier.RenderEffectBackdrop
-                            ) {
-                                if (effectCache.lastKey != effectKey || sampleLayer.renderEffect == null) {
-                                    val effect = buildRenderEffectBackdrop(
-                                        blurPx = blurPx * downsample,
-                                        saturationBoost = preset.saturationBoost,
-                                    )
-                                    sampleLayer.renderEffect = effect?.asComposeRenderEffect()
-                                    effectCache.lastKey = effectKey
-                                }
-                                if (sampleLayer.renderEffect != null) {
-                                    sampleLayer.record(size = IntSize(sampleW, sampleH)) {
-                                        drawRect(color = palette.scrollEdgeColor)
-                                        scale(scaleX = 1f / scaleUpX, scaleY = 1f / scaleUpY, pivot = Offset.Zero) {
-                                            translate(left = -dx, top = -dy) {
-                                                drawLayer(backdrop.contentLayer)
-                                            }
-                                        }
-                                    }
-                                    scale(scaleX = scaleUpX, scaleY = scaleUpY, pivot = Offset.Zero) {
-                                        drawLayer(sampleLayer)
-                                    }
-                                    // Composite translucent Liquid Glass veil + top bevel over blurred backdrop
-                                    drawRect(brush = fallbackBodyBrush)
-                                    drawRect(brush = topBevelBrush)
-                                    renderedAgsl = true
-                                }
+                        val press = pressHighlight().coerceIn(0f, 1f)
+                        if (liveEffect != null && sampleLayer != null && backdrop != null &&
+                            backdrop.isCaptured && size.width > 2f && size.height > 2f
+                        ) {
+                            drawBackdropViewport(viewport, sampleLayer, backdrop, myOriginInRoot,
+                                sampleSize, palette.scrollEdgeColor)
+                            if (refractedEffect == null) {
+                                drawRect(brush = fallbackBodyBrush)
+                                drawRect(brush = topBevelBrush)
                             }
-
-                            if (renderedAgsl) return@onDrawBehind
+                            // Glancing light follows the device and finger without rebuilding blur.
+                            val incident = tilt.x * 0.65f + tilt.y * 0.35f
+                            if (incident > 0f) drawRect(leadingLight, alpha = incident * 0.09f)
+                            if (incident < 0f) drawRect(trailingLight, alpha = -incident * 0.09f)
+                            if (press > 0f) drawRect(pressLight, alpha = press * 0.18f)
+                            return@onDrawBehind
                         }
 
                         // Analytical AGSL / layered gradient fallback (API 26-30, Power Save, or standalone)
-                        if (AndroidTarget.TIRAMISU && analyticalShader != null && size.width > 1f && size.height > 1f) {
+                        if (AndroidTarget.TIRAMISU && analyticalShader != null && analyticalBrush != null && size.width > 1f && size.height > 1f) {
                             analyticalShader.setFloatUniform("uSize", size.width, size.height)
                             analyticalShader.setFloatUniform("uRadius", radiusPx)
                             analyticalShader.setFloatUniform(
@@ -808,12 +787,13 @@ fun Modifier.liquidGlassSurface(
                                 bottomFill.alpha,
                             )
                             analyticalShader.setFloatUniform("uIsDark", if (palette.isDark) 1f else 0f)
-                            analyticalShader.setFloatUniform("uPressBoost", pressHighlight.coerceIn(0f, 1f))
+                            analyticalShader.setFloatUniform("uPressBoost", press)
                             analyticalShader.setFloatUniform("uTilt", tilt.x, tilt.y)
-                            drawRect(brush = ShaderBrush(analyticalShader))
+                            drawRect(brush = analyticalBrush)
                         } else {
                             drawRect(brush = fallbackBodyBrush)
                             drawRect(brush = topBevelBrush)
+                            if (press > 0f) drawRect(pressLight, alpha = press * 0.18f)
                         }
                     }
                 }
@@ -839,7 +819,7 @@ fun LiquidGlassContainer(
     elevation: Dp = 10.dp,
     borderWidth: Dp = 1.dp,
     cornerRadiusHint: Dp = 28.dp,
-    pressHighlight: Float = 0f,
+    pressHighlight: () -> Float = { 0f },
     contentAlignment: Alignment = Alignment.Center,
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -916,7 +896,7 @@ fun LiquidGlassPillButton(
         opticalRole = LiquidGlassPolicy.OpticalSurfaceRole.TopBarChrome,
         tintColor = tintColor,
         elevation = 6.dp,
-        pressHighlight = pressGlow,
+        pressHighlight = { pressGlow },
         contentAlignment = Alignment.Center,
     ) {
         CompositionLocalProvider(LocalContentColor provides contentColor) {
@@ -938,6 +918,7 @@ fun LiquidGlassScrollEdge(
     height: Dp,
     modifier: Modifier = Modifier,
     intensity: Float = 1f,
+    liveIntensity: (() -> Float)? = null,
 ) {
     val palette = LocalLiquidGlassPalette.current
     val a11y = LocalLiquidGlassAccessibility.current
@@ -962,18 +943,18 @@ fun LiquidGlassScrollEdge(
 
     val topAlpha = if (a11y.reduceTransparency) 0.96f else 0.86f
     val midAlpha = if (a11y.reduceTransparency) 0.72f else 0.44f
-    val fallbackColors = remember(fromTop, edge, topAlpha, midAlpha, effectiveIntensity) {
+    val fallbackColors = remember(fromTop, edge, topAlpha, midAlpha) {
         if (fromTop) {
             listOf(
-                edge.copy(alpha = topAlpha * effectiveIntensity),
-                edge.copy(alpha = midAlpha * effectiveIntensity),
+                edge.copy(alpha = topAlpha),
+                edge.copy(alpha = midAlpha),
                 Color.Transparent,
             )
         } else {
             listOf(
                 Color.Transparent,
-                edge.copy(alpha = midAlpha * effectiveIntensity),
-                edge.copy(alpha = topAlpha * effectiveIntensity),
+                edge.copy(alpha = midAlpha),
+                edge.copy(alpha = topAlpha),
             )
         }
     }
@@ -992,21 +973,20 @@ fun LiquidGlassScrollEdge(
         null
     }
     val edgeLayer = if (useLiveProgressiveBlur) rememberGraphicsLayer() else null
-    val effectCache = remember { BackdropEffectCache() }
     var edgeOriginInRoot by remember { mutableStateOf(Offset.Zero) }
 
-    val dstInMaskColors = remember(fromTop, effectiveIntensity) {
+    val dstInMaskColors = remember(fromTop) {
         if (fromTop) {
             listOf(
-                Color.White.copy(alpha = effectiveIntensity),
-                Color.White.copy(alpha = effectiveIntensity * 0.55f),
+                Color.White,
+                Color.White.copy(alpha = 0.55f),
                 Color.Transparent,
             )
         } else {
             listOf(
                 Color.Transparent,
-                Color.White.copy(alpha = effectiveIntensity * 0.55f),
-                Color.White.copy(alpha = effectiveIntensity),
+                Color.White.copy(alpha = 0.55f),
+                Color.White,
             )
         }
     }
@@ -1015,6 +995,12 @@ fun LiquidGlassScrollEdge(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
+            .graphicsLayer {
+                // One edge primitive (one already-isolated mask layer on API 31/32): opacity
+                // does not need another full-resolution offscreen framebuffer.
+                compositingStrategy = CompositingStrategy.ModulateAlpha
+                alpha = (liveIntensity?.invoke() ?: effectiveIntensity).coerceIn(0f, 1f)
+            }
             .then(
                 if (useApi31ProgressiveBlur) {
                     Modifier.graphicsLayer {
@@ -1037,92 +1023,37 @@ fun LiquidGlassScrollEdge(
                 val fallbackBrush = Brush.verticalGradient(fallbackColors)
                 val maskBrush = Brush.verticalGradient(dstInMaskColors)
                 val blurPx = preset.blurRadiusDp.dp.toPx()
-                val downsample = preset.downsampleScale.coerceIn(0.35f, 1f)
+                val downsample = preset.downsampleScale
+                val sampleSize = IntSize(
+                    (size.width * downsample).toInt().coerceAtLeast(2),
+                    (size.height * downsample).toInt().coerceAtLeast(2),
+                )
+                val effect = when {
+                    AndroidTarget.TIRAMISU && useProgressiveAgsl && progressiveShader != null -> buildProgressiveEdgeRenderEffect(
+                        shader = progressiveShader,
+                        blurPx = blurPx * downsample,
+                        sampleW = sampleSize.width.toFloat(),
+                        sampleH = sampleSize.height.toFloat(),
+                        fromTop = fromTop,
+                        edgeColor = edge,
+                        edgeVeilAlpha = preset.backdropTintAlpha,
+                        saturation = preset.saturationBoost,
+                    )
+                    AndroidTarget.S && useApi31ProgressiveBlur -> buildRenderEffectBackdrop(blurPx * downsample, preset.saturationBoost)
+                    else -> null
+                }
+                if (edgeLayer != null && effect != null) edgeLayer.renderEffect = effect.asComposeRenderEffect()
+                val viewport = BackdropViewport()
                 onDrawBehind {
-                    if (
-                        useProgressiveAgsl &&
-                        backdrop.isCaptured &&
-                        progressiveShader != null &&
-                        edgeLayer != null &&
-                        size.width > 2f &&
-                        size.height > 2f
+                    if (effect != null && edgeLayer != null && backdrop != null &&
+                        backdrop.isCaptured && size.width > 2f && size.height > 2f
                     ) {
-                        val sampleW = (size.width * downsample).toInt().coerceAtLeast(2)
-                        val sampleH = (size.height * downsample).toInt().coerceAtLeast(2)
-                        val scaleUpX = size.width / sampleW.toFloat()
-                        val scaleUpY = size.height / sampleH.toFloat()
-                        val dx = edgeOriginInRoot.x - backdrop.rootOriginInRoot.x
-                        val dy = edgeOriginInRoot.y - backdrop.rootOriginInRoot.y
-                        val effectKey = (((sampleW * 31 + sampleH) * 31 + (effectiveIntensity * 100).toInt()) * 31 +
-                            (if (fromTop) 1 else 0)) * 31 + edge.hashCode() + (if (palette.isDark) 17 else 0)
-                        if (effectCache.lastKey != effectKey || edgeLayer.renderEffect == null) {
-                            val effect = buildProgressiveEdgeRenderEffect(
-                                shader = progressiveShader,
-                                blurPx = blurPx * downsample,
-                                sampleW = sampleW.toFloat(),
-                                sampleH = sampleH.toFloat(),
-                                fromTop = fromTop,
-                                edgeColor = edge,
-                                edgeVeilAlpha = preset.backdropTintAlpha,
-                                intensity = effectiveIntensity,
-                                saturation = preset.saturationBoost,
-                            )
-                            edgeLayer.renderEffect = effect?.asComposeRenderEffect()
-                            effectCache.lastKey = effectKey
-                        }
-                        if (edgeLayer.renderEffect != null) {
-                            edgeLayer.record(size = IntSize(sampleW, sampleH)) {
-                                drawRect(color = edge)
-                                scale(scaleX = 1f / scaleUpX, scaleY = 1f / scaleUpY, pivot = Offset.Zero) {
-                                    translate(left = -dx, top = -dy) {
-                                        drawLayer(backdrop.contentLayer)
-                                    }
-                                }
-                            }
-                            scale(scaleX = scaleUpX, scaleY = scaleUpY, pivot = Offset.Zero) {
-                                drawLayer(edgeLayer)
-                            }
-                            return@onDrawBehind
-                        }
-                    } else if (
-                        useApi31ProgressiveBlur &&
-                        backdrop.isCaptured &&
-                        edgeLayer != null &&
-                        size.width > 2f &&
-                        size.height > 2f
-                    ) {
-                        val sampleW = (size.width * downsample).toInt().coerceAtLeast(2)
-                        val sampleH = (size.height * downsample).toInt().coerceAtLeast(2)
-                        val scaleUpX = size.width / sampleW.toFloat()
-                        val scaleUpY = size.height / sampleH.toFloat()
-                        val dx = edgeOriginInRoot.x - backdrop.rootOriginInRoot.x
-                        val dy = edgeOriginInRoot.y - backdrop.rootOriginInRoot.y
-                        val effectKey = ((sampleW * 31 + sampleH) * 31 + (if (fromTop) 1 else 0)) * 31 +
-                            (if (palette.isDark) 1 else 0) * 17 + edge.hashCode() + blurPx.toInt()
-                        if (effectCache.lastKey != effectKey || edgeLayer.renderEffect == null) {
-                            val effect = buildRenderEffectBackdrop(
-                                blurPx = blurPx * downsample,
-                                saturationBoost = preset.saturationBoost,
-                            )
-                            edgeLayer.renderEffect = effect?.asComposeRenderEffect()
-                            effectCache.lastKey = effectKey
-                        }
-                        if (edgeLayer.renderEffect != null) {
-                            edgeLayer.record(size = IntSize(sampleW, sampleH)) {
-                                drawRect(color = edge)
-                                scale(scaleX = 1f / scaleUpX, scaleY = 1f / scaleUpY, pivot = Offset.Zero) {
-                                    translate(left = -dx, top = -dy) {
-                                        drawLayer(backdrop.contentLayer)
-                                    }
-                                }
-                            }
-                            scale(scaleX = scaleUpX, scaleY = scaleUpY, pivot = Offset.Zero) {
-                                drawLayer(edgeLayer)
-                            }
+                        drawBackdropViewport(viewport, edgeLayer, backdrop, edgeOriginInRoot, sampleSize, edge)
+                        if (useApi31ProgressiveBlur) {
                             drawRect(brush = fallbackBrush, alpha = 0.55f)
                             drawRect(brush = maskBrush, blendMode = BlendMode.DstIn)
-                            return@onDrawBehind
                         }
+                        return@onDrawBehind
                     }
                     drawRect(brush = fallbackBrush)
                 }
