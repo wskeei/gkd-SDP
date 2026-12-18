@@ -103,7 +103,7 @@ object LiquidGlassPolicy {
             refractionBandDp = 10f,
             dispersionPx = 1.15f,
             backdropTintAlpha = if (isDark) 0.54f else 0.62f,
-            downsampleScale = 0.5f,
+            downsampleScale = 0.4f,
         )
 
         OpticalSurfaceRole.TopBarChrome -> OpticalPreset(
@@ -112,7 +112,7 @@ object LiquidGlassPolicy {
             refractionBandDp = 8f,
             dispersionPx = 0.95f,
             backdropTintAlpha = if (isDark) 0.52f else 0.60f,
-            downsampleScale = 0.5f,
+            downsampleScale = 0.375f,
         )
 
         OpticalSurfaceRole.ScrollEdge -> OpticalPreset(

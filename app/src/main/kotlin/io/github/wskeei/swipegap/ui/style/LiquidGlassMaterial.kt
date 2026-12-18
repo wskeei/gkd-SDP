@@ -234,6 +234,8 @@ private const val LIQUID_GLASS_BACKDROP_REFRACTION_AGSL = """
     uniform shader uBackdrop;
     uniform float2 uSize;
     uniform float uRadius;
+    uniform float uGutter;
+    uniform float uRimScale;
     uniform float uSaturation;
     uniform float uRefractionPx;
     uniform float uDispersionPx;
@@ -254,7 +256,9 @@ private const val LIQUID_GLASS_BACKDROP_REFRACTION_AGSL = """
         return q.x > q.y ? float2(sign(p.x), 0.0) : float2(0.0, sign(p.y));
     }
 
-    half4 main(float2 fragCoord) {
+    half4 main(float2 layerCoord) {
+        // The filter input extends beyond the view. Geometry stays in the original surface space.
+        float2 fragCoord = layerCoord - float2(uGutter);
         float2 halfSize = uSize * 0.5;
         float2 p = fragCoord - halfSize;
         float r = clamp(uRadius, 1.0, min(halfSize.x, halfSize.y));
@@ -274,12 +278,12 @@ private const val LIQUID_GLASS_BACKDROP_REFRACTION_AGSL = """
         float2 rCoord = clamp(sampleCoord + disp, float2(0.5), max(uSize - float2(0.5), float2(0.5)));
         float2 bCoord = clamp(sampleCoord - disp, float2(0.5), max(uSize - float2(0.5), float2(0.5)));
 
-        half4 sG = uBackdrop.eval(sampleCoord);
+        half4 sG = uBackdrop.eval(sampleCoord + float2(uGutter));
         float3 bgRgb = float3(sG.rgb) / max(float(sG.a), 0.001);
         // Interior rays coincide. Only the curved rim needs separate red/blue taps.
         if (bend > 0.0) {
-            half4 sR = uBackdrop.eval(rCoord);
-            half4 sB = uBackdrop.eval(bCoord);
+            half4 sR = uBackdrop.eval(rCoord + float2(uGutter));
+            half4 sB = uBackdrop.eval(bCoord + float2(uGutter));
             bgRgb.r = float(sR.r) / max(float(sR.a), 0.001);
             bgRgb.b = float(sB.b) / max(float(sB.a), 0.001);
         }
@@ -297,8 +301,8 @@ private const val LIQUID_GLASS_BACKDROP_REFRACTION_AGSL = """
         float3 composited = mix(bgRgb, body.rgb, veilAlpha);
 
         // Directional Fresnel specular rim + subtle tilt-reactive incident light
-        float meniscus = exp(-edgeDist * 0.26);
-        float outerRim = exp(-edgeDist * 0.90);
+        float meniscus = exp(-edgeDist * uRimScale * 0.26);
+        float outerRim = exp(-edgeDist * uRimScale * 0.90);
         float2 lightDir = normalize(float2(-0.42, -0.88));
         float topLeftLight = clamp(dot(nrm, lightDir) * 0.55 + 0.45, 0.0, 1.0);
         float bottomRightBounce = clamp(dot(nrm, -lightDir), 0.0, 1.0);
@@ -431,6 +435,8 @@ private fun buildAgslRefractionRenderEffect(
     sampleW: Float,
     sampleH: Float,
     radiusPx: Float,
+    gutter: Int,
+    sampleScale: Float,
     saturation: Float,
     refractionPx: Float,
     dispersionPx: Float,
@@ -442,6 +448,8 @@ private fun buildAgslRefractionRenderEffect(
     val blur = RenderEffect.createBlurEffect(safeBlur, safeBlur, Shader.TileMode.MIRROR)
     shader.setFloatUniform("uSize", sampleW, sampleH)
     shader.setFloatUniform("uRadius", radiusPx)
+    shader.setFloatUniform("uGutter", gutter.toFloat())
+    shader.setFloatUniform("uRimScale", 0.5f / sampleScale)
     shader.setFloatUniform("uSaturation", saturation)
     shader.setFloatUniform("uRefractionPx", refractionPx)
     shader.setFloatUniform("uDispersionPx", dispersionPx)
@@ -495,20 +503,25 @@ private fun DrawScope.drawBackdropViewport(
     origin: Offset,
     sampleSize: IntSize,
     base: Color,
+    gutter: Int = 0,
 ) {
     val relative = origin - source.rootOriginInRoot
     val sx = size.width / sampleSize.width
     val sy = size.height / sampleSize.height
     if (relative != viewport.relativeOrigin) {
-        sample.record(size = sampleSize) {
+        sample.record(size = IntSize(sampleSize.width + gutter * 2, sampleSize.height + gutter * 2)) {
             drawRect(base)
-            scale(1f / sx, 1f / sy, Offset.Zero) {
-                translate(-relative.x, -relative.y) { drawLayer(source.contentLayer) }
+            translate(gutter.toFloat(), gutter.toFloat()) {
+                scale(1f / sx, 1f / sy, Offset.Zero) {
+                    translate(-relative.x, -relative.y) { drawLayer(source.contentLayer) }
+                }
             }
         }
         viewport.relativeOrigin = relative
     }
-    scale(sx, sy, Offset.Zero) { drawLayer(sample) }
+    scale(sx, sy, Offset.Zero) {
+        translate(-gutter.toFloat(), -gutter.toFloat()) { drawLayer(sample) }
+    }
 }
 
 /**
@@ -710,6 +723,9 @@ fun Modifier.liquidGlassSurface(
                         (size.width * sampleScale).toInt().coerceAtLeast(2),
                         (size.height * sampleScale).toInt().coerceAtLeast(2),
                     )
+                    // Pull neighboring source pixels into the blur kernel instead of mirroring the
+                    // pill's own edge. Six dp is a bounded gutter, not a full-screen capture.
+                    val gutter = (6.dp.toPx() * sampleScale).toInt().coerceAtLeast(1)
                     val refractedEffect = if (AndroidTarget.TIRAMISU && refractionShader != null) {
                         buildAgslRefractionRenderEffect(
                             shader = refractionShader,
@@ -717,6 +733,8 @@ fun Modifier.liquidGlassSurface(
                             sampleW = sampleSize.width.toFloat(),
                             sampleH = sampleSize.height.toFloat(),
                             radiusPx = radiusPx * sampleScale,
+                            gutter = gutter,
+                            sampleScale = sampleScale,
                             saturation = preset.saturationBoost,
                             refractionPx = refractionPx * sampleScale,
                             dispersionPx = preset.dispersionPx * sampleScale,
@@ -755,7 +773,7 @@ fun Modifier.liquidGlassSurface(
                             backdrop.isCaptured && size.width > 2f && size.height > 2f
                         ) {
                             drawBackdropViewport(viewport, sampleLayer, backdrop, myOriginInRoot,
-                                sampleSize, palette.scrollEdgeColor)
+                                sampleSize, palette.scrollEdgeColor, gutter)
                             if (refractedEffect == null) {
                                 drawRect(brush = fallbackBodyBrush)
                                 drawRect(brush = topBevelBrush)
