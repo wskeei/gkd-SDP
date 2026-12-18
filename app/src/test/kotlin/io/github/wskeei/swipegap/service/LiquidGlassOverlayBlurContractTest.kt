@@ -105,6 +105,30 @@ class LiquidGlassOverlayBlurContractTest {
         assertTrue(controls.contains("LiquidGlassHaptics.reject(view)"))
     }
 
+    @Test
+    fun glassConsolidatesLayerWorkWithoutDroppingMasksOrLiveLighting() {
+        val material = sourceFile(
+            "app/src/main/kotlin/io/github/wskeei/swipegap/ui/style/LiquidGlassMaterial.kt",
+        ).readText()
+        val shadow = material.substringAfter("private fun Modifier.clippedGlassShadow(")
+            .substringBefore("/**")
+        assertTrue(shadow.contains("clip = true"))
+        assertTrue(shadow.contains("clip(shape)"))
+        val edge = material.substringAfter("fun LiquidGlassScrollEdge(")
+        assertTrue(edge.substringBefore(".drawWithCache").split(".graphicsLayer {").size == 2)
+        assertTrue(edge.contains("CompositingStrategy.Offscreen"))
+        assertTrue(edge.contains("BlendMode.DstIn"))
+        val standalone = material.substringAfter("val analyticalBrush =")
+            .substringBefore("fun LiquidGlassContainer(")
+        val draw = standalone.substringAfter("onDrawBehind {")
+        listOf("uSize", "uRadius", "uTopColor", "uBottomColor", "uIsDark").forEach {
+            assertTrue(standalone.substringBefore("onDrawBehind {").contains(it))
+            assertFalse(draw.contains(it))
+        }
+        assertTrue(draw.contains("uTilt"))
+        assertTrue(draw.contains("uPressBoost"))
+    }
+
     private fun sourceFile(relativePath: String): File {
         var directory = File(System.getProperty("user.dir") ?: ".")
         repeat(6) {

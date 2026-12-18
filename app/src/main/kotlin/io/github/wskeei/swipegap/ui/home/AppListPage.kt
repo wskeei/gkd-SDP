@@ -42,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -69,7 +68,6 @@ import io.github.wskeei.swipegap.ui.component.EmptyText
 import io.github.wskeei.swipegap.ui.component.LiquidGlassActionCluster
 import io.github.wskeei.swipegap.ui.component.LiquidGlassDropdownMenu
 import io.github.wskeei.swipegap.ui.component.LiquidGlassLargeTitle
-import io.github.wskeei.swipegap.ui.component.LiquidGlassLayoutPolicy
 import io.github.wskeei.swipegap.ui.component.LiquidGlassPullToRefreshBox
 import io.github.wskeei.swipegap.ui.component.MenuGroupCard
 import io.github.wskeei.swipegap.ui.component.MenuItemCheckbox
@@ -88,7 +86,6 @@ import io.github.wskeei.swipegap.ui.share.LocalMainViewModel
 import io.github.wskeei.swipegap.ui.share.asMutableState
 import io.github.wskeei.swipegap.ui.share.noRippleClickable
 import io.github.wskeei.swipegap.ui.style.EmptyHeight
-import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassAccessibility
 import io.github.wskeei.swipegap.ui.style.appItemPadding
 import io.github.wskeei.swipegap.ui.style.itemHorizontalPadding
 import io.github.wskeei.swipegap.util.AppGroupOption
@@ -122,19 +119,9 @@ fun useAppListPage(): ScaffoldExt {
     val editWhiteListMode by vm.editWhiteListModeFlow.collectAsState()
     val scrollKey = rememberSaveable { mutableIntStateOf(0) }
     val (scrollBehavior, listState) = useListScrollState(scrollKey)
-    val density = LocalDensity.current
-    val collapseRangePx = with(density) { 44.dp.toPx() }
-    val reduceMotion = LocalLiquidGlassAccessibility.current.reduceMotion
-    val largeTitleScrollOffsetPx = if (listState.firstVisibleItemIndex > 0) {
-        collapseRangePx
-    } else {
-        listState.firstVisibleItemScrollOffset.toFloat()
+    val largeTitleCollapse by rememberHomeTitleCollapse { rangePx ->
+        if (listState.firstVisibleItemIndex > 0) rangePx else listState.firstVisibleItemScrollOffset.toFloat()
     }
-    val largeTitleCollapse = LiquidGlassLayoutPolicy.resolveLargeTitleCollapseFraction(
-        scrollOffsetPx = largeTitleScrollOffsetPx,
-        collapseRangePx = collapseRangePx,
-        reduceMotion = reduceMotion,
-    )
     LaunchedEffect(null) {
         listOf(
             canQueryPkgState.stateFlow,
@@ -166,7 +153,7 @@ fun useAppListPage(): ScaffoldExt {
             }
             PerfTopAppBar(
                 scrollBehavior = scrollBehavior,
-                inlineTitleAlpha = if (showSearchBar || editWhiteListMode) 1f else largeTitleCollapse,
+                inlineTitleAlpha = { if (showSearchBar || editWhiteListMode) 1f else largeTitleCollapse },
                 title = {
                 val firstShowSearchBar = remember { showSearchBar }
                 AnimatedContent(
@@ -356,7 +343,7 @@ fun useAppListPage(): ScaffoldExt {
                         item(key = "large_title", contentType = "large_title") {
                             LiquidGlassLargeTitle(
                                 title = BottomNavItem.AppList.label,
-                                collapseFraction = largeTitleCollapse,
+                                collapseFraction = { largeTitleCollapse },
                                 modifier = Modifier.padding(horizontal = itemHorizontalPadding),
                             )
                         }

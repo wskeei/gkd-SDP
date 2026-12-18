@@ -44,7 +44,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -90,7 +89,6 @@ import io.github.wskeei.swipegap.ui.UsageGuardRoute
 import io.github.wskeei.swipegap.ui.component.GroupNameText
 import io.github.wskeei.swipegap.ui.component.LiquidGlassAlertDialog
 import io.github.wskeei.swipegap.ui.component.LiquidGlassLargeTitle
-import io.github.wskeei.swipegap.ui.component.LiquidGlassLayoutPolicy
 import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.component.PerfIconButton
 import io.github.wskeei.swipegap.ui.component.PerfSwitch
@@ -101,7 +99,6 @@ import io.github.wskeei.swipegap.ui.component.useScrollBehaviorState
 import io.github.wskeei.swipegap.ui.share.LocalMainViewModel
 import io.github.wskeei.swipegap.ui.style.LiquidGlassGeometry
 import io.github.wskeei.swipegap.ui.style.LiquidGlassShapes
-import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassAccessibility
 import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassPalette
 import io.github.wskeei.swipegap.ui.style.itemHorizontalPadding
 import io.github.wskeei.swipegap.ui.style.itemVerticalPadding
@@ -135,14 +132,7 @@ fun useControlPage(): ScaffoldExt {
         }
     }
 
-    val density = LocalDensity.current
-    val collapseRangePx = with(density) { 44.dp.toPx() }
-    val reduceMotion = LocalLiquidGlassAccessibility.current.reduceMotion
-    val largeTitleCollapse = LiquidGlassLayoutPolicy.resolveLargeTitleCollapseFraction(
-        scrollOffsetPx = scrollState.value.toFloat(),
-        collapseRangePx = collapseRangePx,
-        reduceMotion = reduceMotion,
-    )
+    val largeTitleCollapse by rememberHomeTitleCollapse { scrollState.value.toFloat() }
 
     return ScaffoldExt(
         navItem = BottomNavItem.Control,
@@ -150,7 +140,7 @@ fun useControlPage(): ScaffoldExt {
         topBar = {
             PerfTopAppBar(
                 scrollBehavior = scrollBehavior,
-                inlineTitleAlpha = largeTitleCollapse,
+                inlineTitleAlpha = { largeTitleCollapse },
                 title = {
                     Text(
                         text = stringResource(R.string.app_name),
@@ -265,7 +255,7 @@ fun useControlPage(): ScaffoldExt {
             ) {
                 LiquidGlassLargeTitle(
                     title = stringResource(R.string.app_name),
-                    collapseFraction = largeTitleCollapse,
+                    collapseFraction = { largeTitleCollapse },
                 )
             // 0. Conditional Alerts
             if (appOpsRestricted) {

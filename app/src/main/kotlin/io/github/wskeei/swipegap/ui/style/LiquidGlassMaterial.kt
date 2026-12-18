@@ -524,6 +524,15 @@ private fun DrawScope.drawBackdropViewport(
     }
 }
 
+// Both shadow() and clip() introduce graphics layers. An elevated shadow already owns a
+// shaped layer; use its clip instead of wrapping all backdrop/child drawing in a second one.
+private fun Modifier.clippedGlassShadow(elevation: Dp, shape: Shape, color: Color): Modifier =
+    if (elevation > 0.dp) {
+        shadow(elevation, shape = shape, clip = true, ambientColor = color, spotColor = color)
+    } else {
+        clip(shape)
+    }
+
 /**
  * Applies Apple HIG-compliant Liquid Glass material to navigation chrome, floating bars, pills,
  * sheets, and dialogs. Automatically enforces:
@@ -562,13 +571,7 @@ fun Modifier.liquidGlassSurface(
                 else -> palette.opaqueAccessibleFill
             }
             this
-                .shadow(
-                    elevation = if (elevation > 0.dp) elevation * 0.6f else 0.dp,
-                    shape = shape,
-                    ambientColor = palette.ambientShadow,
-                    spotColor = palette.ambientShadow,
-                )
-                .clip(shape)
+                .clippedGlassShadow(elevation * 0.6f, shape, palette.ambientShadow)
                 .background(fill)
                 .border(
                     width = 1.dp,
@@ -673,16 +676,6 @@ fun Modifier.liquidGlassSurface(
             val sampleLayer = if (hasLiveBackdrop) rememberGraphicsLayer() else null
             var myOriginInRoot by remember { mutableStateOf(Offset.Zero) }
 
-            val shadowMod = if (elevation > 0.dp) {
-                Modifier.shadow(
-                    elevation = elevation,
-                    shape = shape,
-                    ambientColor = palette.ambientShadow,
-                    spotColor = palette.ambientShadow,
-                )
-            } else {
-                Modifier
-            }
             val positionMod = if (hasLiveBackdrop) {
                 Modifier.onGloballyPositioned { coords ->
                     myOriginInRoot = coords.positionInRoot()
@@ -693,8 +686,7 @@ fun Modifier.liquidGlassSurface(
 
             this
                 .then(positionMod)
-                .then(shadowMod)
-                .clip(shape)
+                .clippedGlassShadow(elevation, shape, palette.ambientShadow)
                 .drawWithCache {
                     val radiusPx = if (shape == CircleShape) {
                         minOf(size.width, size.height) * 0.5f
@@ -751,8 +743,28 @@ fun Modifier.liquidGlassSurface(
                     }
                     val viewport = BackdropViewport()
                     val analyticalBrush = if (AndroidTarget.TIRAMISU && analyticalShader != null) {
+                        // Geometry, appearance and palette are uniform for this cache's lifetime.
+                        analyticalShader.setFloatUniform("uSize", size.width, size.height)
+                        analyticalShader.setFloatUniform("uRadius", radiusPx)
+                        analyticalShader.setFloatUniform(
+                            "uTopColor",
+                            topFill.red,
+                            topFill.green,
+                            topFill.blue,
+                            topFill.alpha,
+                        )
+                        analyticalShader.setFloatUniform(
+                            "uBottomColor",
+                            bottomFill.red,
+                            bottomFill.green,
+                            bottomFill.blue,
+                            bottomFill.alpha,
+                        )
+                        analyticalShader.setFloatUniform("uIsDark", if (palette.isDark) 1f else 0f)
                         ShaderBrush(analyticalShader)
                     } else null
+                    var lastShaderPress = Float.NaN
+                    var lastShaderTilt = Offset.Unspecified
                     val pressLight = Brush.radialGradient(
                         listOf(Color.White, Color.Transparent), center = Offset(size.width * 0.5f, size.height * 0.5f),
                         radius = maxOf(size.width, size.height, 1f) * 0.62f,
@@ -788,25 +800,14 @@ fun Modifier.liquidGlassSurface(
 
                         // Analytical AGSL / layered gradient fallback (API 26-30, Power Save, or standalone)
                         if (AndroidTarget.TIRAMISU && analyticalShader != null && analyticalBrush != null && size.width > 1f && size.height > 1f) {
-                            analyticalShader.setFloatUniform("uSize", size.width, size.height)
-                            analyticalShader.setFloatUniform("uRadius", radiusPx)
-                            analyticalShader.setFloatUniform(
-                                "uTopColor",
-                                topFill.red,
-                                topFill.green,
-                                topFill.blue,
-                                topFill.alpha,
-                            )
-                            analyticalShader.setFloatUniform(
-                                "uBottomColor",
-                                bottomFill.red,
-                                bottomFill.green,
-                                bottomFill.blue,
-                                bottomFill.alpha,
-                            )
-                            analyticalShader.setFloatUniform("uIsDark", if (palette.isDark) 1f else 0f)
-                            analyticalShader.setFloatUniform("uPressBoost", press)
-                            analyticalShader.setFloatUniform("uTilt", tilt.x, tilt.y)
+                            if (press != lastShaderPress) {
+                                analyticalShader.setFloatUniform("uPressBoost", press)
+                                lastShaderPress = press
+                            }
+                            if (tilt != lastShaderTilt) {
+                                analyticalShader.setFloatUniform("uTilt", tilt.x, tilt.y)
+                                lastShaderTilt = tilt
+                            }
                             drawRect(brush = analyticalBrush)
                         } else {
                             drawRect(brush = fallbackBodyBrush)
@@ -1014,20 +1015,15 @@ fun LiquidGlassScrollEdge(
             .fillMaxWidth()
             .height(height)
             .graphicsLayer {
-                // One edge primitive (one already-isolated mask layer on API 31/32): opacity
-                // does not need another full-resolution offscreen framebuffer.
-                compositingStrategy = CompositingStrategy.ModulateAlpha
+                // API 31/32 needs group isolation for DstIn: apply the final group opacity
+                // on that same layer rather than wrapping it in a second alpha-only layer.
+                compositingStrategy = if (useApi31ProgressiveBlur) {
+                    CompositingStrategy.Offscreen
+                } else {
+                    CompositingStrategy.ModulateAlpha
+                }
                 alpha = (liveIntensity?.invoke() ?: effectiveIntensity).coerceIn(0f, 1f)
             }
-            .then(
-                if (useApi31ProgressiveBlur) {
-                    Modifier.graphicsLayer {
-                        compositingStrategy = CompositingStrategy.Offscreen
-                    }
-                } else {
-                    Modifier
-                }
-            )
             .then(
                 if (useLiveProgressiveBlur) {
                     Modifier.onGloballyPositioned { coords ->

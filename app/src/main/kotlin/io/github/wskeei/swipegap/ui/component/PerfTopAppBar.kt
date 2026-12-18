@@ -51,7 +51,7 @@ fun PerfTopAppBar(
     ),
     scrollBehavior: TopAppBarScrollBehavior? = null,
     canScroll: Boolean = true,
-    inlineTitleAlpha: Float = 1f,
+    inlineTitleAlpha: (() -> Float)? = null,
 ) {
     val actualScrollBehavior = if (canScroll || scrollBehavior == null) {
         scrollBehavior
@@ -79,10 +79,12 @@ fun PerfTopAppBar(
         key(MaterialTheme.colorScheme.surface) {
             TopAppBar(
                 title = {
-                    val safeAlpha = inlineTitleAlpha.coerceIn(0f, 1f)
                     Box(
-                        modifier = if (safeAlpha < 0.999f) {
-                            Modifier.graphicsLayer { alpha = safeAlpha }
+                        modifier = if (inlineTitleAlpha != null) {
+                            Modifier.graphicsLayer {
+                                val value = inlineTitleAlpha().coerceIn(0f, 1f)
+                                alpha = if (value < 0.999f) value else 1f
+                            }
                         } else {
                             Modifier
                         }
