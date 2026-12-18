@@ -37,6 +37,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.wskeei.swipegap.ui.UsageGuardReviewRoute
 import io.github.wskeei.swipegap.ui.component.LiquidGlassLargeTitle
 import io.github.wskeei.swipegap.ui.component.LiquidGlassSegmentedControl
+import io.github.wskeei.swipegap.ui.component.LiquidGlassTonalButton
 import io.github.wskeei.swipegap.ui.component.PerfTopAppBar
 import io.github.wskeei.swipegap.ui.component.liquidGlassContentWidth
 import io.github.wskeei.swipegap.ui.component.useScrollBehaviorState
@@ -316,6 +317,15 @@ fun useAnalyticsPage(): ScaffoldExt {
                     accentColor = accent,
                     palette = palette,
                 )
+            }
+
+            AnalyticsSectionCard(
+                title = "睡眠估计",
+                subtitle = "回顾最后停用手机和首次解锁的时间，可按日期手动补记",
+            ) {
+                LiquidGlassTonalButton(onClick = { mainVm.navigatePage(SleepEstimateRoute) }) {
+                    Text("查看睡眠记录")
+                }
             }
 
             // 5. Breakdown Donut + Ranked Bars

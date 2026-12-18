@@ -147,6 +147,8 @@ import io.github.wskeei.swipegap.ui.component.TermsAcceptDialog
 import io.github.wskeei.swipegap.ui.component.TextDialog
 import io.github.wskeei.swipegap.ui.home.HomePage
 import io.github.wskeei.swipegap.ui.home.HomeRoute
+import io.github.wskeei.swipegap.ui.home.SleepEstimatePage
+import io.github.wskeei.swipegap.ui.home.SleepEstimateRoute
 import io.github.wskeei.swipegap.ui.share.FixedWindowInsets
 import io.github.wskeei.swipegap.ui.share.LocalMainViewModel
 import io.github.wskeei.swipegap.ui.style.AppTheme
@@ -323,6 +325,7 @@ class MainActivity : ComponentActivity() {
                             entry<AppBlockerRoute> { AppBlockerPage() }
                             entry<UsageGuardRoute> { UsageGuardPage() }
                             entry<UsageGuardReviewRoute> { UsageGuardReviewPage() }
+                            entry<SleepEstimateRoute> { SleepEstimatePage() }
                             entry<AppInstallMonitorRoute> { AppInstallMonitorPage() }
                         },
                         transitionSpec = {

@@ -10,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import io.github.wskeei.swipegap.data.SleepEstimateRepository
 import io.github.wskeei.swipegap.app
 import io.github.wskeei.swipegap.appScope
 import io.github.wskeei.swipegap.permission.shizukuGrantedState
@@ -187,6 +188,7 @@ private fun initCaptureVolume() {
 
 var isInteractive = true
     private set
+private val sleepEstimates by lazy { SleepEstimateRepository(app) }
 private val screenStateReceiver = object : BroadcastReceiver() {
     override fun onReceive(
         context: Context?,
@@ -194,6 +196,7 @@ private val screenStateReceiver = object : BroadcastReceiver() {
     ) {
         val action = intent?.action ?: return
         LogUtils.d("screenStateReceiver->${action}")
+        sleepEstimates.observeScreenBroadcast(action)
         isInteractive = when (action) {
             Intent.ACTION_SCREEN_ON -> true
             Intent.ACTION_SCREEN_OFF -> false
@@ -210,6 +213,7 @@ private val screenStateReceiver = object : BroadcastReceiver() {
 }
 
 private fun initScreenStateReceiver() {
+    sleepEstimates.startObservation(appScope)
     isInteractive = app.powerManager.isInteractive
     ContextCompat.registerReceiver(
         app,

@@ -12,6 +12,12 @@ All notable SwipeGap changes are documented here. The format follows
   title. Calculate analytics summaries in the background and reuse glass drawing
   layers without reducing blur, refraction, or animation fidelity.
 
+### Added
+
+- Add on-device sleep estimates under Analytics, with a recent trend and manual
+  corrections. Ignore alarm-only screen wakes and briefly checking the phone at
+  night; leave days empty when there is not enough evidence.
+
 ## [3.2.0] - 2026-12-18
 
 ### Added
