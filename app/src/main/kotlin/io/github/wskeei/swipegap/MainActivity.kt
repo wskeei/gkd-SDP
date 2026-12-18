@@ -145,6 +145,8 @@ import io.github.wskeei.swipegap.ui.component.ShareLogDlg
 import io.github.wskeei.swipegap.ui.component.SubsSheet
 import io.github.wskeei.swipegap.ui.component.TermsAcceptDialog
 import io.github.wskeei.swipegap.ui.component.TextDialog
+import io.github.wskeei.swipegap.ui.home.AppListPage
+import io.github.wskeei.swipegap.ui.home.AppListRoute
 import io.github.wskeei.swipegap.ui.home.HomePage
 import io.github.wskeei.swipegap.ui.home.HomeRoute
 import io.github.wskeei.swipegap.ui.share.FixedWindowInsets
@@ -295,6 +297,7 @@ class MainActivity : ComponentActivity() {
                         onBack = mainVm::popPage,
                         entryProvider = entryProvider {
                             entry<HomeRoute> { HomePage() }
+                            entry<AppListRoute> { AppListPage() }
                             entry<AuthA11yRoute> { AuthA11yPage() }
                             entry<AboutRoute> { AboutPage() }
                             entry<BlockA11yAppListRoute> { BlockA11yAppListPage() }

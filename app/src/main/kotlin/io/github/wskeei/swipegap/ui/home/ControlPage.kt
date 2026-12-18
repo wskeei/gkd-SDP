@@ -52,7 +52,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import io.github.wskeei.swipegap.META
 import io.github.wskeei.swipegap.MainActivity
 import io.github.wskeei.swipegap.R
 import io.github.wskeei.swipegap.a11y.AppBlockerEngine
@@ -180,7 +179,6 @@ fun useControlPage(): ScaffoldExt {
         val appBlockerGroups by AppBlockerEngine.enabledGroupsFlow.collectAsState()
         val urlBlockerEnabled by UrlBlockerEngine.enabledFlow.collectAsState()
         val usageGuardProfiles by UsageGuardEngine.appProfilesFlow.collectAsState()
-        val activeLockCount by vm.activeLockCountFlow.collectAsState()
         val activityServiceRunning by ActivityService.isRunning.collectAsState()
 
         val todaySnapshot by vm.todayDashboardSnapshotFlow.collectAsState()
@@ -342,17 +340,10 @@ fun useControlPage(): ScaffoldExt {
                 border = liquidGlassContentBorder(),
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    val a11yGuardOn = META.isGkdChannel && store.accessibilityGuardEnabled
-                    val lockSubtitle = when {
-                        activeLockCount > 0 && a11yGuardOn -> "已锁定 $activeLockCount 项 · 无障碍守护开启"
-                        activeLockCount > 0 -> "已锁定 $activeLockCount 项规则"
-                        a11yGuardOn -> "无障碍权限守护已开启"
-                        else -> "规则锁定、无障碍守护与自动重开"
-                    }
                     GroupedNavRow(
                         icon = PerfIcon.Lock,
                         title = "锁定与守护",
-                        subtitle = lockSubtitle,
+                        subtitle = "规则锁定、无障碍守护与自动重开",
                         onClickLabel = "打开数字自律总控页面",
                         onClick = { mainVm.navigatePage(FocusLockRoute) },
                     )

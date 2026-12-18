@@ -101,13 +101,6 @@ sealed class BottomNavItem(
         selectedIcon = PerfIcon.SubscriptionsFilled,
     )
 
-    object AppList : BottomNavItem(
-        key = 2,
-        label = "应用",
-        icon = PerfIcon.GridApps,
-        selectedIcon = PerfIcon.GridAppsFilled,
-    )
-
     object Settings : BottomNavItem(
         key = 3,
         label = "设置",
@@ -116,7 +109,12 @@ sealed class BottomNavItem(
     )
 
     companion object {
-        val allSubObjects by lazy { arrayOf(Control, Analytics, SubsManage, AppList, Settings) }
+        // This key still appears in shortcuts from releases with a separate Applications tab.
+        internal const val LEGACY_APP_LIST_KEY = 2
+        val allSubObjects by lazy { arrayOf(Control, Analytics, SubsManage, Settings) }
+
+        internal fun visibleKey(key: Int): Int =
+            if (key == LEGACY_APP_LIST_KEY) Settings.key else key
     }
 }
 
@@ -132,10 +130,9 @@ fun HomePage() {
         useControlPage(),
         useAnalyticsPage(),
         useSubsManagePage(),
-        useAppListPage(),
         useSettingsPage(),
     )
-    val selectedIndex = pages.indexOfFirst { it.navItem.key == tab }.coerceAtLeast(0)
+    val selectedIndex = pages.indexOfFirst { it.navItem.key == BottomNavItem.visibleKey(tab) }.coerceAtLeast(0)
     val page = pages[selectedIndex]
     val backdropState = rememberLiquidGlassBackdropState()
     val a11y = LocalLiquidGlassAccessibility.current
