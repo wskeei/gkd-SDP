@@ -21,6 +21,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -50,6 +51,7 @@ fun PerfTopAppBar(
     ),
     scrollBehavior: TopAppBarScrollBehavior? = null,
     canScroll: Boolean = true,
+    inlineTitleAlpha: Float = 1f,
 ) {
     val actualScrollBehavior = if (canScroll || scrollBehavior == null) {
         scrollBehavior
@@ -79,12 +81,21 @@ fun PerfTopAppBar(
         key(MaterialTheme.colorScheme.surface) {
             TopAppBar(
                 title = {
-                    CompositionLocalProvider(
-                        LocalTextStyle provides MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.SemiBold,
-                        ),
+                    val safeAlpha = inlineTitleAlpha.coerceIn(0f, 1f)
+                    Box(
+                        modifier = if (safeAlpha < 0.999f) {
+                            Modifier.graphicsLayer { alpha = safeAlpha }
+                        } else {
+                            Modifier
+                        }
                     ) {
-                        title()
+                        CompositionLocalProvider(
+                            LocalTextStyle provides MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                        ) {
+                            title()
+                        }
                     }
                 },
                 navigationIcon = {

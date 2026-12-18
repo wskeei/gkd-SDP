@@ -67,6 +67,9 @@ import io.github.wskeei.swipegap.ui.component.AppBarTextField
 import io.github.wskeei.swipegap.ui.component.AppIcon
 import io.github.wskeei.swipegap.ui.component.AppNameText
 import io.github.wskeei.swipegap.ui.component.EmptyText
+import io.github.wskeei.swipegap.ui.component.LiquidGlassActionCluster
+import io.github.wskeei.swipegap.ui.component.LiquidGlassDropdownMenu
+import io.github.wskeei.swipegap.ui.component.LiquidGlassPullToRefreshBox
 import io.github.wskeei.swipegap.ui.component.MenuGroupCard
 import io.github.wskeei.swipegap.ui.component.MenuItemCheckbox
 import io.github.wskeei.swipegap.ui.component.MenuItemRadioButton
@@ -223,60 +226,54 @@ fun useAppListPage(): ScaffoldExt {
                         )
                     }
                 }
-                PerfIconButton(
-                    imageVector = PerfIcon.Block,
-                    contentDescription = "切换白名单编辑模式",
-                    onClickLabel = if (editWhiteListMode) "退出编辑" else "进入编辑",
-                    colors = IconButtonDefaults.iconButtonColors(
-                        contentColor = if (editWhiteListMode) {
-                            CheckboxDefaults.colors().checkedBoxColor
-                        } else {
-                            LocalContentColor.current
-                        }
-                    ),
-                    onClick = throttle {
-                        vm.editWhiteListModeFlow.update { !it }
-                    },
-                )
-                AnimatedIconButton(
-                    onClick = throttle {
-                        if (showSearchBar) {
-                            if (vm.searchStrFlow.value.isEmpty()) {
-                                vm.showSearchBarFlow.value = false
-                            } else {
-                                vm.searchStrFlow.value = ""
-                            }
-                        } else {
-                            vm.showSearchBarFlow.value = true
-                        }
-                    },
-                    id = R.drawable.ic_anim_search_close,
-                    atEnd = showSearchBar,
-                    contentDescription = if (showSearchBar) "关闭搜索" else "搜索应用列表",
-                )
                 var expanded by remember { mutableStateOf(false) }
-                PerfIconButton(
-                    imageVector = PerfIcon.Sort,
-                    contentDescription = "排序筛选",
-                    onClick = {
-                        expanded = true
-                    }
-                )
+                LiquidGlassActionCluster {
+                    PerfIconButton(
+                        imageVector = PerfIcon.Block,
+                        contentDescription = "切换白名单编辑模式",
+                        onClickLabel = if (editWhiteListMode) "退出编辑" else "进入编辑",
+                        colors = IconButtonDefaults.iconButtonColors(
+                            contentColor = if (editWhiteListMode) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                LocalContentColor.current
+                            }
+                        ),
+                        onClick = throttle {
+                            vm.editWhiteListModeFlow.update { !it }
+                        },
+                    )
+                    AnimatedIconButton(
+                        onClick = throttle {
+                            if (showSearchBar) {
+                                if (vm.searchStrFlow.value.isEmpty()) {
+                                    vm.showSearchBarFlow.value = false
+                                } else {
+                                    vm.searchStrFlow.value = ""
+                                }
+                            } else {
+                                vm.showSearchBarFlow.value = true
+                            }
+                        },
+                        id = R.drawable.ic_anim_search_close,
+                        atEnd = showSearchBar,
+                        contentDescription = if (showSearchBar) "关闭搜索" else "搜索应用列表",
+                    )
+                    PerfIconButton(
+                        imageVector = PerfIcon.Sort,
+                        contentDescription = "排序筛选",
+                        onClick = {
+                            expanded = true
+                        }
+                    )
+                }
                 Box(
                     modifier = Modifier
                         .wrapContentSize(Alignment.TopStart)
                 ) {
-                    val glassPalette = LocalLiquidGlassPalette.current
-                    val glassA11y = LocalLiquidGlassAccessibility.current
-                    DropdownMenu(
+                    LiquidGlassDropdownMenu(
                         expanded = expanded,
                         onDismissRequest = { expanded = false },
-                        shape = LiquidGlassShapes.Menu,
-                        containerColor = if (glassA11y.reduceTransparency) {
-                            glassPalette.opaqueAccessibleFill
-                        } else {
-                            glassPalette.regularTopFill
-                        },
                     ) {
                         MenuGroupCard(inTop = true, title = "排序") {
                             var sortType by vm.sortTypeFlow.asMutableState()
@@ -322,11 +319,11 @@ fun useAppListPage(): ScaffoldExt {
         }
     ) { contentPadding ->
         val canQueryPkg by canQueryPkgState.stateFlow.collectAsState()
-        PullToRefreshBox(
+        LiquidGlassPullToRefreshBox(
             modifier = Modifier.padding(top = contentPadding.calculateTopPadding()),
             state = pullToRefreshState,
             isRefreshing = refreshing,
-            onRefresh = { updateAllAppInfo() }
+            onRefresh = { updateAllAppInfo() },
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),

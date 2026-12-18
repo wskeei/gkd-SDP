@@ -67,21 +67,13 @@ private fun buildDialogOptions(
 @Composable
 fun BuildDialog(stateFlow: MutableStateFlow<AlertDialogOptions?>) {
     val options by stateFlow.collectAsState()
-    val palette = LocalLiquidGlassPalette.current
-    val a11y = LocalLiquidGlassAccessibility.current
     options?.let {
-        AlertDialog(
+        LiquidGlassAlertDialog(
             text = it.text,
             title = it.title,
             onDismissRequest = it.onDismissRequest ?: { stateFlow.value = null },
             confirmButton = it.confirmButton,
             dismissButton = it.dismissButton,
-            shape = LiquidGlassShapes.Dialog,
-            containerColor = if (a11y.reduceTransparency) {
-                palette.opaqueAccessibleFill
-            } else {
-                palette.regularTopFill
-            },
         )
     }
 }

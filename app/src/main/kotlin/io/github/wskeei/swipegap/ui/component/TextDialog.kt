@@ -21,7 +21,7 @@ fun TextDialog(
         val onDismissRequest = {
             textFlow.value = null
         }
-        AlertDialog(
+        LiquidGlassAlertDialog(
             onDismissRequest = onDismissRequest,
             title = {
                 Text(text = if (isUri) "查看链接" else "查看文本")

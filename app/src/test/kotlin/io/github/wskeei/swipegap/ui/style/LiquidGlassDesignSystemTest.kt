@@ -1,6 +1,7 @@
 package io.github.wskeei.swipegap.ui.style
 
 import androidx.compose.ui.graphics.toArgb
+import io.github.wskeei.swipegap.ui.component.LiquidGlassLayoutPolicy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -351,5 +352,73 @@ class LiquidGlassDesignSystemTest {
         assertFalse(LiquidGlassMotion.resolveSwitchDragChecked(progress = 0.8f, velocityX = -400f, currentChecked = true))
         assertTrue(LiquidGlassMotion.resolveSwitchDragChecked(progress = 0.6f, velocityX = 0f, currentChecked = false))
         assertFalse(LiquidGlassMotion.resolveSwitchDragChecked(progress = 0.4f, velocityX = 0f, currentChecked = true))
+    }
+
+    @Test
+    fun layoutPolicyHandlesLargeTitleCollapseAndAdaptiveMaxWidths() {
+        assertEquals(
+            0f,
+            LiquidGlassLayoutPolicy.resolveLargeTitleCollapseFraction(
+                scrollOffsetPx = 0f,
+                collapseRangePx = 100f,
+                reduceMotion = false,
+            ),
+            0.001f,
+        )
+        assertEquals(
+            0.5f,
+            LiquidGlassLayoutPolicy.resolveLargeTitleCollapseFraction(
+                scrollOffsetPx = 50f,
+                collapseRangePx = 100f,
+                reduceMotion = false,
+            ),
+            0.001f,
+        )
+        assertEquals(
+            1f,
+            LiquidGlassLayoutPolicy.resolveLargeTitleCollapseFraction(
+                scrollOffsetPx = 240f,
+                collapseRangePx = 100f,
+                reduceMotion = false,
+            ),
+            0.001f,
+        )
+        // Reduce Motion snaps cleanly at the midpoint
+        assertEquals(
+            0f,
+            LiquidGlassLayoutPolicy.resolveLargeTitleCollapseFraction(
+                scrollOffsetPx = 30f,
+                collapseRangePx = 100f,
+                reduceMotion = true,
+            ),
+            0.001f,
+        )
+        assertEquals(
+            1f,
+            LiquidGlassLayoutPolicy.resolveLargeTitleCollapseFraction(
+                scrollOffsetPx = 60f,
+                collapseRangePx = 100f,
+                reduceMotion = true,
+            ),
+            0.001f,
+        )
+
+        // Adaptive max width caps landscape & tablet chrome
+        assertEquals(
+            LiquidGlassLayoutPolicy.MaxFloatingTabBarWidthDp,
+            LiquidGlassLayoutPolicy.clampWidthDp(
+                availableWidthDp = 960f,
+                maxWidthDp = LiquidGlassLayoutPolicy.MaxFloatingTabBarWidthDp,
+            ),
+            0.001f,
+        )
+        assertEquals(
+            360f,
+            LiquidGlassLayoutPolicy.clampWidthDp(
+                availableWidthDp = 360f,
+                maxWidthDp = LiquidGlassLayoutPolicy.MaxReadableContentWidthDp,
+            ),
+            0.001f,
+        )
     }
 }

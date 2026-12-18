@@ -75,7 +75,7 @@ fun TermsAcceptDialog() {
     }
     var step by rememberSaveable { mutableIntStateOf(0) }
 
-    AlertDialog(
+    LiquidGlassAlertDialog(
         onDismissRequest = {},
         title = {
             Text(text = stepDataList[step].first)

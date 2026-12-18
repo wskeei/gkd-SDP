@@ -139,6 +139,7 @@ import io.github.wskeei.swipegap.ui.UsageGuardRoute
 import io.github.wskeei.swipegap.ui.UsageGuardReviewPage
 import io.github.wskeei.swipegap.ui.UsageGuardReviewRoute
 import io.github.wskeei.swipegap.ui.component.BuildDialog
+import io.github.wskeei.swipegap.ui.component.LiquidGlassAlertDialog
 import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.component.ShareLogDlg
 import io.github.wskeei.swipegap.ui.component.SubsSheet
@@ -477,7 +478,7 @@ private fun ShizukuErrorDialog(stateFlow: MutableStateFlow<Throwable?>) {
         val errorText = remember { state.stackTraceToString() }
         val appInfoCache = appInfoMapFlow.collectAsState().value
         val installed = appInfoCache.contains(shizukuAppId)
-        AlertDialog(
+        LiquidGlassAlertDialog(
             onDismissRequest = { stateFlow.value = null },
             title = { Text(text = "授权错误") },
             text = {
@@ -570,7 +571,7 @@ fun AccessRestrictedSettingsDlg() {
         }
     }
     if (accessRestrictedSettingsShow && !isA11yPage && !a11yRunning) {
-        AlertDialog(
+        LiquidGlassAlertDialog(
             title = {
                 Text(text = "权限受限")
             },
@@ -602,7 +603,7 @@ fun AccessRestrictedSettingsDlg() {
 @Composable
 fun UiAutomationAlreadyRegisteredDlg() {
     if (automationRegisteredExceptionFlow.collectAsState().value != null) {
-        AlertDialog(
+        LiquidGlassAlertDialog(
             onDismissRequest = {
                 automationRegisteredExceptionFlow.value = null
             },

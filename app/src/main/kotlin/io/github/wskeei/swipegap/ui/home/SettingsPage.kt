@@ -6,6 +6,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -74,9 +75,17 @@ import io.github.wskeei.swipegap.ui.BlockA11yAppListRoute
 import io.github.wskeei.swipegap.ui.FocusLockRoute
 import io.github.wskeei.swipegap.ui.component.CustomOutlinedTextField
 import io.github.wskeei.swipegap.ui.component.FullscreenDialog
+import io.github.wskeei.swipegap.ui.component.LiquidGlassAlertDialog
+import io.github.wskeei.swipegap.ui.component.LiquidGlassBottomActionBar
+import io.github.wskeei.swipegap.ui.component.LiquidGlassButton
 import io.github.wskeei.swipegap.ui.component.LiquidGlassGroupedCard
 import io.github.wskeei.swipegap.ui.component.LiquidGlassInsetDivider
+import io.github.wskeei.swipegap.ui.component.LiquidGlassLargeTitle
+import io.github.wskeei.swipegap.ui.component.LiquidGlassLayoutPolicy
+import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
 import io.github.wskeei.swipegap.ui.component.LiquidGlassSectionHeader
+import io.github.wskeei.swipegap.ui.component.LiquidGlassTextField
+import io.github.wskeei.swipegap.ui.component.liquidGlassContentWidth
 import io.github.wskeei.swipegap.ui.component.PerfCustomIconButton
 import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.component.PerfIconButton
@@ -121,20 +130,12 @@ fun useSettingsPage(): ScaffoldExt {
     var showToastInputDlg by vm.showToastInputDlgFlow.asMutableState()
 
     if (showToastInputDlg) {
-        val glassPalette = LocalLiquidGlassPalette.current
-        val glassA11y = LocalLiquidGlassAccessibility.current
         var value by remember {
             mutableStateOf(store.actionToast)
         }
         val maxCharLen = 64
-        AlertDialog(
+        LiquidGlassAlertDialog(
             properties = DialogProperties(dismissOnClickOutside = false),
-            shape = LiquidGlassShapes.Dialog,
-            containerColor = if (glassA11y.reduceTransparency) {
-                glassPalette.opaqueAccessibleFill
-            } else {
-                glassPalette.regularTopFill
-            },
             title = {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -163,7 +164,7 @@ fun useSettingsPage(): ScaffoldExt {
                 }
             },
             text = {
-                OutlinedTextField(
+                LiquidGlassTextField(
                     value = value,
                     placeholder = {
                         Text(text = "请输入提示内容")
@@ -178,9 +179,10 @@ fun useSettingsPage(): ScaffoldExt {
                             textAlign = TextAlign.End,
                         )
                     },
+                    singleLine = false,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .autoFocus()
+                        .autoFocus(),
                 )
             },
             onDismissRequest = { showToastInputDlg = false },
@@ -205,18 +207,10 @@ fun useSettingsPage(): ScaffoldExt {
 
     var showNotifTextInputDlg by vm.showNotifTextInputDlgFlow.asMutableState()
     if (showNotifTextInputDlg) {
-        val glassPalette = LocalLiquidGlassPalette.current
-        val glassA11y = LocalLiquidGlassAccessibility.current
         var titleValue by remember { mutableStateOf(store.customNotifTitle) }
         var textValue by remember { mutableStateOf(store.customNotifText) }
-        AlertDialog(
+        LiquidGlassAlertDialog(
             properties = DialogProperties(dismissOnClickOutside = false),
-            shape = LiquidGlassShapes.Dialog,
-            containerColor = if (glassA11y.reduceTransparency) {
-                glassPalette.opaqueAccessibleFill
-            } else {
-                glassPalette.regularTopFill
-            },
             title = {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -369,12 +363,22 @@ fun useSettingsPage(): ScaffoldExt {
             }
         }
     }
+    val density = LocalDensity.current
+    val collapseRangePx = with(density) { 44.dp.toPx() }
+    val reduceMotion = LocalLiquidGlassAccessibility.current.reduceMotion
+    val largeTitleCollapse = LiquidGlassLayoutPolicy.resolveLargeTitleCollapseFraction(
+        scrollOffsetPx = scrollState.value.toFloat(),
+        collapseRangePx = collapseRangePx,
+        reduceMotion = reduceMotion,
+    )
+
     return ScaffoldExt(
         navItem = BottomNavItem.Settings,
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             PerfTopAppBar(
                 scrollBehavior = scrollBehavior,
+                inlineTitleAlpha = largeTitleCollapse,
                 title = {
                     Text(
                         text = BottomNavItem.Settings.label,
@@ -383,11 +387,19 @@ fun useSettingsPage(): ScaffoldExt {
             )
         },
     ) { contentPadding ->
-        Column(
+        Box(
             modifier = Modifier
+                .fillMaxWidth()
                 .verticalScroll(scrollState)
                 .padding(top = contentPadding.calculateTopPadding() + 4.dp),
+            contentAlignment = Alignment.TopCenter,
         ) {
+            Column(modifier = Modifier.liquidGlassContentWidth()) {
+                LiquidGlassLargeTitle(
+                    title = BottomNavItem.Settings.label,
+                    collapseFraction = largeTitleCollapse,
+                    modifier = Modifier.padding(horizontal = itemHorizontalPadding),
+                )
             LiquidGlassSectionHeader(title = "常规")
             LiquidGlassGroupedCard(
                 modifier = Modifier.padding(horizontal = itemHorizontalPadding),
@@ -611,7 +623,8 @@ fun useSettingsPage(): ScaffoldExt {
                 })
             }
 
-            Spacer(modifier = Modifier.height(contentPadding.calculateBottomPadding() + 24.dp))
+                Spacer(modifier = Modifier.height(contentPadding.calculateBottomPadding() + 24.dp))
+            }
         }
     }
 }
@@ -623,7 +636,7 @@ private fun BlockA11yDialog(onDismissRequest: () -> Unit) = FullscreenDialog(onD
     val shizukuContext by shizukuContextFlow.collectAsState()
     val ignoreBatteryOptimizations by ignoreBatteryOptimizationsState.stateFlow.collectAsState()
     val context = LocalActivity.current as MainActivity
-    Scaffold(
+    LiquidGlassScaffold(
         topBar = {
             PerfTopAppBar(
                 navigationIcon = {
@@ -639,19 +652,18 @@ private fun BlockA11yDialog(onDismissRequest: () -> Unit) = FullscreenDialog(onD
             )
         },
         bottomBar = {
-            BottomAppBar {
+            LiquidGlassBottomActionBar {
                 Spacer(modifier = Modifier.weight(1f))
-                TextButton(
+                LiquidGlassButton(
                     enabled = shizukuContext.ok && statusRunning && ignoreBatteryOptimizations,
                     onClick = mainVm.viewModelScope.launchAsFn {
                         onDismissRequest()
                         delay(200)
                         storeFlow.update { it.copy(enableBlockA11yAppList = true) }
-                    }
+                    },
                 ) {
                     Text(text = "继续")
                 }
-                Spacer(modifier = Modifier.width(itemHorizontalPadding))
             }
         },
     ) { contentPadding ->

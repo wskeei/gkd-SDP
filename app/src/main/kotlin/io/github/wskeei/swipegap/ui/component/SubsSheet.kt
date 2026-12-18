@@ -107,19 +107,11 @@ fun SubsSheet(
                 swipeEnabled = a.value
             }
         }
-        val glassPalette = LocalLiquidGlassPalette.current
-        val glassA11y = LocalLiquidGlassAccessibility.current
-        ModalBottomSheet(
+        LiquidGlassModalBottomSheet(
             onDismissRequest = {
                 sheetSubsIdFlow.value = null
             },
             sheetState = sheetState,
-            shape = LiquidGlassShapes.SheetTop,
-            containerColor = if (glassA11y.reduceTransparency) {
-                glassPalette.opaqueAccessibleFill
-            } else {
-                glassPalette.regularTopFill
-            },
         ) {
             val subscription = subsIdToRaw[subsItem.id]
             val showName = subscription?.name ?: "id=${subsItem.id}"

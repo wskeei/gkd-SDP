@@ -65,15 +65,9 @@ fun <T> TextMenu(
                 imageVector = PerfIcon.UnfoldMore,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            DropdownMenu(
+            LiquidGlassDropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
-                shape = LiquidGlassShapes.Menu,
-                containerColor = if (glassA11y.reduceTransparency) {
-                    glassPalette.opaqueAccessibleFill
-                } else {
-                    glassPalette.regularTopFill
-                },
             ) {
                 option.options.forEach { otherOption ->
                     val selected = otherOption.value == option.value

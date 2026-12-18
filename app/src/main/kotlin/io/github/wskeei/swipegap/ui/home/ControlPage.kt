@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -88,10 +89,14 @@ import io.github.wskeei.swipegap.ui.FocusModeRoute
 import io.github.wskeei.swipegap.ui.UrlBlockRoute
 import io.github.wskeei.swipegap.ui.UsageGuardRoute
 import io.github.wskeei.swipegap.ui.component.GroupNameText
+import io.github.wskeei.swipegap.ui.component.LiquidGlassAlertDialog
+import io.github.wskeei.swipegap.ui.component.LiquidGlassLargeTitle
+import io.github.wskeei.swipegap.ui.component.LiquidGlassLayoutPolicy
 import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.component.PerfIconButton
 import io.github.wskeei.swipegap.ui.component.PerfSwitch
 import io.github.wskeei.swipegap.ui.component.PerfTopAppBar
+import io.github.wskeei.swipegap.ui.component.liquidGlassContentWidth
 import io.github.wskeei.swipegap.ui.component.textSize
 import io.github.wskeei.swipegap.ui.component.useScrollBehaviorState
 import io.github.wskeei.swipegap.ui.share.LocalMainViewModel
@@ -131,12 +136,22 @@ fun useControlPage(): ScaffoldExt {
         }
     }
 
+    val density = LocalDensity.current
+    val collapseRangePx = with(density) { 44.dp.toPx() }
+    val reduceMotion = LocalLiquidGlassAccessibility.current.reduceMotion
+    val largeTitleCollapse = LiquidGlassLayoutPolicy.resolveLargeTitleCollapseFraction(
+        scrollOffsetPx = scrollState.value.toFloat(),
+        collapseRangePx = collapseRangePx,
+        reduceMotion = reduceMotion,
+    )
+
     return ScaffoldExt(
         navItem = BottomNavItem.Control,
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             PerfTopAppBar(
                 scrollBehavior = scrollBehavior,
+                inlineTitleAlpha = largeTitleCollapse,
                 title = {
                     Text(
                         text = stringResource(R.string.app_name),
@@ -234,16 +249,25 @@ fun useControlPage(): ScaffoldExt {
             }
         }
 
-        Column(
+        Box(
             modifier = Modifier
+                .fillMaxWidth()
                 .verticalScroll(scrollState)
                 .padding(
                     top = contentPadding.calculateTopPadding() + 4.dp,
                     start = itemHorizontalPadding,
                     end = itemHorizontalPadding,
                 ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentAlignment = Alignment.TopCenter,
         ) {
+            Column(
+                modifier = Modifier.liquidGlassContentWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                LiquidGlassLargeTitle(
+                    title = stringResource(R.string.app_name),
+                    collapseFraction = largeTitleCollapse,
+                )
             // 0. Conditional Alerts
             if (appOpsRestricted) {
                 HomeAlertCard(
@@ -376,20 +400,13 @@ fun useControlPage(): ScaffoldExt {
             // 5. Compact Subscriptions & Latest Trigger Card
             SubscriptionStatusCard(vm = vm)
 
-            Spacer(modifier = Modifier.height(contentPadding.calculateBottomPadding() + 24.dp))
+                Spacer(modifier = Modifier.height(contentPadding.calculateBottomPadding() + 24.dp))
+            }
         }
 
         if (showA11yDisableInfoDialog) {
-            val glassPalette = LocalLiquidGlassPalette.current
-            val glassA11y = LocalLiquidGlassAccessibility.current
-            AlertDialog(
+            LiquidGlassAlertDialog(
                 onDismissRequest = { showA11yDisableInfoDialog = false },
-                shape = LiquidGlassShapes.Dialog,
-                containerColor = if (glassA11y.reduceTransparency) {
-                    glassPalette.opaqueAccessibleFill
-                } else {
-                    glassPalette.regularTopFill
-                },
                 title = { Text("不能在应用内关闭无障碍") },
                 text = {
                     Text("为防止误触，应用内不支持在此关闭无障碍。若确需关闭，请前往 Android 系统无障碍设置。")
@@ -479,11 +496,7 @@ private fun HomeSwitchCard(
     onCheckedChange: (Boolean) -> Unit,
 ) {
     val onClick = throttle { onCheckedChange(!checked) }
-    val containerColor = if (emphasizeActive && checked) {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-    } else {
-        MaterialTheme.colorScheme.surfaceContainer
-    }
+    val activeAccentBadge = emphasizeActive && checked
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -491,7 +504,7 @@ private fun HomeSwitchCard(
                 this.onClick(label = "切换$title", action = null)
             },
         shape = LiquidGlassShapes.Card,
-        colors = CardDefaults.cardColors(containerColor = containerColor),
+        colors = surfaceCardColors,
         border = liquidGlassContentBorder(),
         onClick = onClick,
     ) {
@@ -505,10 +518,20 @@ private fun HomeSwitchCard(
                 imageVector = imageVector,
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer)
+                    .background(
+                        if (activeAccentBadge) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.primaryContainer
+                        }
+                    )
                     .padding(8.dp)
-                    .size(24.dp),
-                tint = MaterialTheme.colorScheme.primary,
+                    .size(22.dp),
+                tint = if (activeAccentBadge) {
+                    MaterialTheme.colorScheme.onPrimary
+                } else {
+                    MaterialTheme.colorScheme.primary
+                },
                 contentDescription = null,
             )
             Spacer(modifier = Modifier.width(itemHorizontalPadding))

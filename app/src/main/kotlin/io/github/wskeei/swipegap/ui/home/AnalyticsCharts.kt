@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -54,6 +55,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.wskeei.swipegap.ui.component.DigitalSelfDisciplineReviewPresentation
 import io.github.wskeei.swipegap.ui.share.LocalDarkTheme
+import io.github.wskeei.swipegap.ui.style.LiquidGlassContainer
+import io.github.wskeei.swipegap.ui.style.LiquidGlassHaptics
+import io.github.wskeei.swipegap.ui.style.LiquidGlassPolicy
 import kotlin.math.max
 import kotlin.math.min
 
@@ -116,6 +120,7 @@ internal fun RhythmGroupedBarChart(
         mutableIntStateOf(columns.indexOfLast { it.totalCount > 0 }.takeIf { it >= 0 } ?: -1)
     }
     var detailsExpanded by remember(columns) { mutableStateOf(false) }
+    val view = LocalView.current
 
     val progress = remember(columns) { Animatable(0f) }
     LaunchedEffect(columns) {
@@ -149,13 +154,21 @@ internal fun RhythmGroupedBarChart(
             }
             val selectedCol = columns.getOrNull(selectedIndex)
             if (selectedCol != null && hasAnyData) {
-                Text(
-                    text = "${selectedCol.label}  拦 ${selectedCol.interceptCount} · 申 ${selectedCol.requestCount}",
-                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                )
+                LiquidGlassContainer(
+                    shape = CircleShape,
+                    variant = LiquidGlassPolicy.GlassVariant.Regular,
+                    elevation = 4.dp,
+                    borderWidth = 0.75.dp,
+                ) {
+                    Text(
+                        text = "${selectedCol.label}  拦 ${selectedCol.interceptCount} · 申 ${selectedCol.requestCount}",
+                        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
             }
         }
 
@@ -216,7 +229,10 @@ internal fun RhythmGroupedBarChart(
                                     val idx = ((offset.x / size.width.coerceAtLeast(1)) * columns.size)
                                         .toInt()
                                         .coerceIn(0, columns.lastIndex)
-                                    selectedIndex = idx
+                                    if (idx != selectedIndex) {
+                                        LiquidGlassHaptics.segmentTick(view)
+                                        selectedIndex = idx
+                                    }
                                 }
                             }
                         }
@@ -227,7 +243,10 @@ internal fun RhythmGroupedBarChart(
                                     val idx = ((change.position.x / size.width.coerceAtLeast(1)) * columns.size)
                                         .toInt()
                                         .coerceIn(0, columns.lastIndex)
-                                    selectedIndex = idx
+                                    if (idx != selectedIndex) {
+                                        LiquidGlassHaptics.segmentTick(view)
+                                        selectedIndex = idx
+                                    }
                                 }
                             }
                         },
@@ -394,6 +413,7 @@ internal fun RhythmLineTrendChart(
         mutableIntStateOf(presentation.points.lastIndex)
     }
     var detailsExpanded by remember(presentation) { mutableStateOf(false) }
+    val view = LocalView.current
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -465,19 +485,21 @@ internal fun RhythmLineTrendChart(
                 selectedPt.value,
                 presentation.metric,
             )
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = accentColor.copy(alpha = 0.12f),
+            LiquidGlassContainer(
+                shape = CircleShape,
+                variant = LiquidGlassPolicy.GlassVariant.Regular,
+                elevation = 4.dp,
+                borderWidth = 0.75.dp,
             ) {
                 Text(
                     text = "选中节点 ${selectedPt.label} · $valText" +
                         if (selectedPt.sampleCount > 1) "（${selectedPt.sampleCount} 条均值）" else "",
                     style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.SemiBold,
+                    color = accentColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
                 )
             }
         }
@@ -494,9 +516,13 @@ internal fun RhythmLineTrendChart(
                         if (presentation.points.size > 1) {
                             val pad = 12.dp.toPx()
                             val span = (size.width - pad * 2).coerceAtLeast(1f)
-                            selectedPointIndex = (((offset.x - pad) / span) * presentation.points.lastIndex)
+                            val nextIdx = (((offset.x - pad) / span) * presentation.points.lastIndex)
                                 .toInt()
                                 .coerceIn(0, presentation.points.lastIndex)
+                            if (nextIdx != selectedPointIndex) {
+                                LiquidGlassHaptics.segmentTick(view)
+                                selectedPointIndex = nextIdx
+                            }
                         }
                     }
                 }
@@ -506,9 +532,13 @@ internal fun RhythmLineTrendChart(
                             change.consume()
                             val pad = 12.dp.toPx()
                             val span = (size.width - pad * 2).coerceAtLeast(1f)
-                            selectedPointIndex = (((change.position.x - pad) / span) * presentation.points.lastIndex)
+                            val nextIdx = (((change.position.x - pad) / span) * presentation.points.lastIndex)
                                 .toInt()
                                 .coerceIn(0, presentation.points.lastIndex)
+                            if (nextIdx != selectedPointIndex) {
+                                LiquidGlassHaptics.segmentTick(view)
+                                selectedPointIndex = nextIdx
+                            }
                         }
                     }
                 },

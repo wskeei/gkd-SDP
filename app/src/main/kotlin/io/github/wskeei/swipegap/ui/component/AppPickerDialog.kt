@@ -66,29 +66,26 @@ fun AppPickerDialog(
             .sortedBy { it.name }
     }
 
-    AlertDialog(
+    LiquidGlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(titleText) },
         text = {
             Column {
                 // 搜索框
-                OutlinedTextField(
+                LiquidGlassTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
                     label = { Text("搜索应用") },
                     placeholder = { Text("输入应用名称或包名") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    leadingIcon = {
-                        Icon(PerfIcon.Search, contentDescription = "搜索")
-                    },
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
                             IconButton(onClick = { searchQuery = "" }) {
                                 Icon(PerfIcon.Close, contentDescription = "清除")
                             }
                         }
-                    }
+                    },
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -101,7 +98,7 @@ fun AppPickerDialog(
                         .clickable { showSystemApps = !showSystemApps }
                         .padding(vertical = 8.dp)
                 ) {
-                    Checkbox(
+                    PerfCheckbox(
                         checked = showSystemApps,
                         onCheckedChange = { showSystemApps = it }
                     )

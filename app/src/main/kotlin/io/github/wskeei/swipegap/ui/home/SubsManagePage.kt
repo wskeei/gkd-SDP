@@ -62,6 +62,9 @@ import io.github.wskeei.swipegap.store.switchStoreEnableMatch
 import io.github.wskeei.swipegap.ui.SlowGroupRoute
 import io.github.wskeei.swipegap.ui.UpsertRuleGroupRoute
 import io.github.wskeei.swipegap.ui.component.AnimationFloatingActionButton
+import io.github.wskeei.swipegap.ui.component.LiquidGlassActionCluster
+import io.github.wskeei.swipegap.ui.component.LiquidGlassDropdownMenu
+import io.github.wskeei.swipegap.ui.component.LiquidGlassPullToRefreshBox
 import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.component.PerfIconButton
 import io.github.wskeei.swipegap.ui.component.PerfTopAppBar
@@ -277,26 +280,28 @@ fun useSubsManagePage(): ScaffoldExt {
                             val enableMatch by remember {
                                 storeFlow.mapState(scope) { s -> s.enableMatch }
                             }.collectAsState()
-                            PerfIconButton(
-                                id = if (enableMatch) R.drawable.ic_flash_on else R.drawable.ic_flash_off,
-                                colors = IconButtonDefaults.iconButtonColors(
-                                    contentColor = if (!enableMatch) {
-                                        CheckboxDefaults.colors().checkedBoxColor
-                                    } else {
-                                        LocalContentColor.current
-                                    }
-                                ),
-                                contentDescription = "规则匹配" + if (enableMatch) "已启用" else "已禁用",
-                                onClickLabel = "切换开关",
-                                onClick = throttle { switchStoreEnableMatch() },
-                            )
-                            PerfIconButton(
-                                id = R.drawable.ic_page_info,
-                                contentDescription = "订阅设置",
-                                onClickLabel = "打开设置弹窗",
-                                onClick = {
-                                    showSettingsDlg = true
-                                })
+                            LiquidGlassActionCluster {
+                                PerfIconButton(
+                                    id = if (enableMatch) R.drawable.ic_flash_on else R.drawable.ic_flash_off,
+                                    colors = IconButtonDefaults.iconButtonColors(
+                                        contentColor = if (!enableMatch) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            LocalContentColor.current
+                                        }
+                                    ),
+                                    contentDescription = "规则匹配" + if (enableMatch) "已启用" else "已禁用",
+                                    onClickLabel = "切换开关",
+                                    onClick = throttle { switchStoreEnableMatch() },
+                                )
+                                PerfIconButton(
+                                    id = R.drawable.ic_page_info,
+                                    contentDescription = "订阅设置",
+                                    onClickLabel = "打开设置弹窗",
+                                    onClick = {
+                                        showSettingsDlg = true
+                                    })
+                            }
                         }
                     }
                 }
@@ -313,18 +318,10 @@ fun useSubsManagePage(): ScaffoldExt {
                 Box(
                     modifier = Modifier.wrapContentSize(Alignment.TopStart)
                 ) {
-                    val glassPalette = LocalLiquidGlassPalette.current
-                    val glassA11y = LocalLiquidGlassAccessibility.current
                     key(isSelectedMode) {
-                        DropdownMenu(
+                        LiquidGlassDropdownMenu(
                             expanded = expanded,
                             onDismissRequest = { expanded = false },
-                            shape = LiquidGlassShapes.Menu,
-                            containerColor = if (glassA11y.reduceTransparency) {
-                                glassPalette.opaqueAccessibleFill
-                            } else {
-                                glassPalette.regularTopFill
-                            },
                         ) {
                             if (isSelectedMode) {
                                 DropdownMenuItem(
@@ -416,11 +413,11 @@ fun useSubsManagePage(): ScaffoldExt {
                 }
                 draggedFlag.value = true
             }
-        PullToRefreshBox(
+        LiquidGlassPullToRefreshBox(
             modifier = Modifier.padding(top = contentPadding.calculateTopPadding()),
             state = pullToRefreshState,
             isRefreshing = refreshing,
-            onRefresh = { checkSubsUpdate(true) }
+            onRefresh = { checkSubsUpdate(true) },
         ) {
             LazyColumn(
                 state = lazyListState,
