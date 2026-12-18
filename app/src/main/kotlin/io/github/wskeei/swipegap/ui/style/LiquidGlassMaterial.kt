@@ -30,12 +30,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -79,16 +83,15 @@ class LiquidGlassBackdropState(
 ) {
     var rootOriginInRoot by mutableStateOf(Offset.Zero)
     var tiltOffset by mutableStateOf(Offset.Zero)
-
-    @Volatile
-    var isCaptured: Boolean = false
+    var isCaptured by mutableStateOf(false)
 }
 
 val LocalLiquidGlassBackdrop = staticCompositionLocalOf<LiquidGlassBackdropState?> { null }
 
 /**
  * Creates a [LiquidGlassBackdropState] backed by a Compose [GraphicsLayer] and optional low-power
- * specular tilt highlight sensor (automatically disabled under Reduce Motion / Power Save).
+ * specular tilt highlight sensor (automatically disabled in background, under Reduce Motion,
+ * Reduce Transparency, or Power Save Mode).
  */
 @Composable
 fun rememberLiquidGlassBackdropState(
@@ -106,18 +109,24 @@ fun rememberLiquidGlassBackdropState(
             powerSaveMode = a11y.powerSaveMode,
         )
 
-    if (tiltEnabled) {
-        val context = LocalContext.current
-        DisposableEffect(context, state) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(context, state, lifecycleOwner, tiltEnabled) {
+        if (!tiltEnabled) {
+            state.tiltOffset = Offset.Zero
+            onDispose {}
+        } else {
             val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
             val sensor = sensorManager?.getDefaultSensor(Sensor.TYPE_GRAVITY)
                 ?: sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
             if (sensorManager == null || sensor == null) {
+                state.tiltOffset = Offset.Zero
                 onDispose {}
             } else {
                 var filteredX = 0f
                 var filteredY = 0f
                 var lastEmitNs = 0L
+                var registered = false
                 val listener = object : SensorEventListener {
                     override fun onSensorChanged(event: SensorEvent) {
                         val now = event.timestamp
@@ -136,17 +145,44 @@ fun rememberLiquidGlassBackdropState(
 
                     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
                 }
-                runCatching {
-                    sensorManager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
+
+                fun startListening() {
+                    if (registered) return
+                    registered = runCatching {
+                        sensorManager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
+                    }.getOrDefault(false)
+                }
+
+                fun stopListening() {
+                    if (registered) {
+                        runCatching { sensorManager.unregisterListener(listener) }
+                        registered = false
+                    }
+                    filteredX = 0f
+                    filteredY = 0f
+                    lastEmitNs = 0L
+                    state.tiltOffset = Offset.Zero
+                }
+
+                val lifecycleObserver = LifecycleEventObserver { _, event ->
+                    when (event) {
+                        Lifecycle.Event.ON_RESUME -> startListening()
+                        Lifecycle.Event.ON_PAUSE,
+                        Lifecycle.Event.ON_STOP,
+                        Lifecycle.Event.ON_DESTROY -> stopListening()
+                        else -> Unit
+                    }
+                }
+                lifecycleOwner.lifecycle.addObserver(lifecycleObserver)
+                if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                    startListening()
                 }
                 onDispose {
-                    runCatching { sensorManager.unregisterListener(listener) }
-                    state.tiltOffset = Offset.Zero
+                    lifecycleOwner.lifecycle.removeObserver(lifecycleObserver)
+                    stopListening()
                 }
             }
         }
-    } else {
-        state.tiltOffset = Offset.Zero
     }
     return state
 }
@@ -161,8 +197,12 @@ fun Modifier.liquidGlassBackdropSource(
 ): Modifier = composed {
     val a11y = LocalLiquidGlassAccessibility.current
     val captureEnabled = AndroidTarget.S && !a11y.reduceTransparency && !a11y.powerSaveMode
+    LaunchedEffect(captureEnabled, state) {
+        if (!captureEnabled) {
+            state.isCaptured = false
+        }
+    }
     if (!captureEnabled) {
-        state.isCaptured = false
         this
     } else {
         this
@@ -174,7 +214,9 @@ fun Modifier.liquidGlassBackdropSource(
                     state.contentLayer.record {
                         this@drawWithContent.drawContent()
                     }
-                    state.isCaptured = true
+                    if (!state.isCaptured) {
+                        state.isCaptured = true
+                    }
                     drawLayer(state.contentLayer)
                 } else {
                     drawContent()
@@ -602,7 +644,6 @@ fun Modifier.liquidGlassSurface(
             val sampleLayer = if (hasLiveBackdrop) rememberGraphicsLayer() else null
             val effectCache = remember { BackdropEffectCache() }
             var myOriginInRoot by remember { mutableStateOf(Offset.Zero) }
-            val tilt = backdrop?.tiltOffset ?: Offset.Zero
 
             val shadowMod = if (elevation > 0.dp) {
                 Modifier.shadow(
@@ -650,6 +691,8 @@ fun Modifier.liquidGlassSurface(
                     )
 
                     onDrawBehind {
+                        // Read tilt in draw phase so 25Hz sensor updates never trigger composition
+                        val tilt = backdrop?.tiltOffset ?: Offset.Zero
                         val canSampleLive = hasLiveBackdrop &&
                             backdrop != null &&
                             backdrop.isCaptured &&
@@ -661,13 +704,17 @@ fun Modifier.liquidGlassSurface(
                             val downsample = preset.downsampleScale.coerceIn(0.35f, 1f)
                             val sampleW = (size.width * downsample).toInt().coerceAtLeast(2)
                             val sampleH = (size.height * downsample).toInt().coerceAtLeast(2)
+                            val scaleUpX = size.width / sampleW.toFloat()
+                            val scaleUpY = size.height / sampleH.toFloat()
                             val dx = myOriginInRoot.x - backdrop.rootOriginInRoot.x
                             val dy = myOriginInRoot.y - backdrop.rootOriginInRoot.y
 
-                            val effectKey = (((sampleW * 31 + sampleH) * 31 +
+                            val effectKey = ((((sampleW * 31 + sampleH) * 31 +
                                 (pressHighlight * 100).toInt()) * 31 +
                                 ((tilt.x * 50).toInt() * 17 + (tilt.y * 50).toInt())) * 31 +
-                                (if (palette.isDark) 1 else 0) + topFill.hashCode()
+                                (if (palette.isDark) 1 else 0)) * 31 +
+                                topFill.hashCode() * 31 + bottomFill.hashCode() +
+                                radiusPx.toInt() * 13 + blurPx.toInt()
 
                             var renderedAgsl = false
                             if (
@@ -697,13 +744,13 @@ fun Modifier.liquidGlassSurface(
                                 if (sampleLayer.renderEffect != null) {
                                     sampleLayer.record(size = IntSize(sampleW, sampleH)) {
                                         drawRect(color = palette.scrollEdgeColor)
-                                        scale(scaleX = downsample, scaleY = downsample, pivot = Offset.Zero) {
+                                        scale(scaleX = 1f / scaleUpX, scaleY = 1f / scaleUpY, pivot = Offset.Zero) {
                                             translate(left = -dx, top = -dy) {
                                                 drawLayer(backdrop.contentLayer)
                                             }
                                         }
                                     }
-                                    scale(scaleX = 1f / downsample, scaleY = 1f / downsample, pivot = Offset.Zero) {
+                                    scale(scaleX = scaleUpX, scaleY = scaleUpY, pivot = Offset.Zero) {
                                         drawLayer(sampleLayer)
                                     }
                                     renderedAgsl = true
@@ -723,13 +770,13 @@ fun Modifier.liquidGlassSurface(
                                 if (sampleLayer.renderEffect != null) {
                                     sampleLayer.record(size = IntSize(sampleW, sampleH)) {
                                         drawRect(color = palette.scrollEdgeColor)
-                                        scale(scaleX = downsample, scaleY = downsample, pivot = Offset.Zero) {
+                                        scale(scaleX = 1f / scaleUpX, scaleY = 1f / scaleUpY, pivot = Offset.Zero) {
                                             translate(left = -dx, top = -dy) {
                                                 drawLayer(backdrop.contentLayer)
                                             }
                                         }
                                     }
-                                    scale(scaleX = 1f / downsample, scaleY = 1f / downsample, pivot = Offset.Zero) {
+                                    scale(scaleX = scaleUpX, scaleY = scaleUpY, pivot = Offset.Zero) {
                                         drawLayer(sampleLayer)
                                     }
                                     // Composite translucent Liquid Glass veil + top bevel over blurred backdrop
@@ -1002,10 +1049,12 @@ fun LiquidGlassScrollEdge(
                     ) {
                         val sampleW = (size.width * downsample).toInt().coerceAtLeast(2)
                         val sampleH = (size.height * downsample).toInt().coerceAtLeast(2)
+                        val scaleUpX = size.width / sampleW.toFloat()
+                        val scaleUpY = size.height / sampleH.toFloat()
                         val dx = edgeOriginInRoot.x - backdrop.rootOriginInRoot.x
                         val dy = edgeOriginInRoot.y - backdrop.rootOriginInRoot.y
-                        val effectKey = ((sampleW * 31 + sampleH) * 31 + (effectiveIntensity * 100).toInt()) * 31 +
-                            (if (fromTop) 1 else 0) + edge.hashCode()
+                        val effectKey = (((sampleW * 31 + sampleH) * 31 + (effectiveIntensity * 100).toInt()) * 31 +
+                            (if (fromTop) 1 else 0)) * 31 + edge.hashCode() + (if (palette.isDark) 17 else 0)
                         if (effectCache.lastKey != effectKey || edgeLayer.renderEffect == null) {
                             val effect = buildProgressiveEdgeRenderEffect(
                                 shader = progressiveShader,
@@ -1024,13 +1073,13 @@ fun LiquidGlassScrollEdge(
                         if (edgeLayer.renderEffect != null) {
                             edgeLayer.record(size = IntSize(sampleW, sampleH)) {
                                 drawRect(color = edge)
-                                scale(scaleX = downsample, scaleY = downsample, pivot = Offset.Zero) {
+                                scale(scaleX = 1f / scaleUpX, scaleY = 1f / scaleUpY, pivot = Offset.Zero) {
                                     translate(left = -dx, top = -dy) {
                                         drawLayer(backdrop.contentLayer)
                                     }
                                 }
                             }
-                            scale(scaleX = 1f / downsample, scaleY = 1f / downsample, pivot = Offset.Zero) {
+                            scale(scaleX = scaleUpX, scaleY = scaleUpY, pivot = Offset.Zero) {
                                 drawLayer(edgeLayer)
                             }
                             return@onDrawBehind
@@ -1044,9 +1093,12 @@ fun LiquidGlassScrollEdge(
                     ) {
                         val sampleW = (size.width * downsample).toInt().coerceAtLeast(2)
                         val sampleH = (size.height * downsample).toInt().coerceAtLeast(2)
+                        val scaleUpX = size.width / sampleW.toFloat()
+                        val scaleUpY = size.height / sampleH.toFloat()
                         val dx = edgeOriginInRoot.x - backdrop.rootOriginInRoot.x
                         val dy = edgeOriginInRoot.y - backdrop.rootOriginInRoot.y
-                        val effectKey = (sampleW * 31 + sampleH) * 31 + (if (fromTop) 1 else 0)
+                        val effectKey = ((sampleW * 31 + sampleH) * 31 + (if (fromTop) 1 else 0)) * 31 +
+                            (if (palette.isDark) 1 else 0) * 17 + edge.hashCode() + blurPx.toInt()
                         if (effectCache.lastKey != effectKey || edgeLayer.renderEffect == null) {
                             val effect = buildRenderEffectBackdrop(
                                 blurPx = blurPx * downsample,
@@ -1058,13 +1110,13 @@ fun LiquidGlassScrollEdge(
                         if (edgeLayer.renderEffect != null) {
                             edgeLayer.record(size = IntSize(sampleW, sampleH)) {
                                 drawRect(color = edge)
-                                scale(scaleX = downsample, scaleY = downsample, pivot = Offset.Zero) {
+                                scale(scaleX = 1f / scaleUpX, scaleY = 1f / scaleUpY, pivot = Offset.Zero) {
                                     translate(left = -dx, top = -dy) {
                                         drawLayer(backdrop.contentLayer)
                                     }
                                 }
                             }
-                            scale(scaleX = 1f / downsample, scaleY = 1f / downsample, pivot = Offset.Zero) {
+                            scale(scaleX = scaleUpX, scaleY = scaleUpY, pivot = Offset.Zero) {
                                 drawLayer(edgeLayer)
                             }
                             drawRect(brush = fallbackBrush, alpha = 0.55f)

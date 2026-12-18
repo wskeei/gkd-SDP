@@ -53,7 +53,11 @@ fun LiquidGlassScaffold(
                         .fillMaxSize()
                         .liquidGlassBackdropSource(backdropState),
                 ) {
-                    content(innerPadding)
+                    // Prevent any glass surface inside the captured content subtree from
+                    // recursively sampling backdropState.contentLayer while it is recording.
+                    CompositionLocalProvider(LocalLiquidGlassBackdrop provides null) {
+                        content(innerPadding)
+                    }
                 }
             },
         )

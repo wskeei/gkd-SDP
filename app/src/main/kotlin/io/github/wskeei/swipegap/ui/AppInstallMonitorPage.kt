@@ -476,7 +476,7 @@ private fun AddMonitoredAppDialog(
             } else {
                 // 手动输入模式
                 Column {
-                    OutlinedTextField(
+                    LiquidGlassTextField(
                         value = inputPackageName,
                         onValueChange = { inputPackageName = it },
                         label = { Text("包名") },
@@ -484,7 +484,7 @@ private fun AddMonitoredAppDialog(
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedTextField(
+                    LiquidGlassTextField(
                         value = inputDisplayName,
                         onValueChange = { inputDisplayName = it },
                         label = { Text("显示名称") },

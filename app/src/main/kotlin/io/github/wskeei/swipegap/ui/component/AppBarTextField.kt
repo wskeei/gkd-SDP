@@ -68,7 +68,7 @@ fun AppBarTextField(
     }
 
     LiquidGlassContainer(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .height(40.dp),
         shape = CircleShape,
@@ -110,7 +110,8 @@ fun AppBarTextField(
                         textFieldValue = it
                         onValueChange(it.text.replace("\n", ""))
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    // Apply caller modifier (e.g. Modifier.autoFocus()) directly to BasicTextField
+                    modifier = modifier.fillMaxWidth(),
                     textStyle = mergedTextStyle,
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     keyboardOptions = keyboardOptions,

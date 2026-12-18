@@ -21,11 +21,7 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -499,7 +495,7 @@ private fun UsageGuardRequestContent(
             }
             if (showAddTagEditor) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
+                    LiquidGlassTextField(
                         value = newTagText,
                         onValueChange = { newTagText = it },
                         modifier = Modifier
@@ -509,11 +505,11 @@ private fun UsageGuardRequestContent(
                         singleLine = true,
                         enabled = !isSubmitting,
                     )
-                    Button(
+                    LiquidGlassButton(
                         enabled = !isSubmitting,
                         onClick = {
                             val normalized = newTagText.trim()
-                            if (normalized.isBlank()) return@Button
+                            if (normalized.isBlank()) return@LiquidGlassButton
                             onAddTag(normalized, tags)
                             selectedTags = selectedTags + normalized
                             newTagText = ""
@@ -584,7 +580,7 @@ private fun UsageGuardRequestContent(
                 Text(if (showCustomDuration) "收起自定义时长" else "自定义时长")
             }
             if (showCustomDuration) {
-                OutlinedTextField(
+                LiquidGlassTextField(
                     value = customMinutesText,
                     onValueChange = {
                         durationError = null

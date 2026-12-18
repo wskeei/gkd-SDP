@@ -1,5 +1,8 @@
 package io.github.wskeei.swipegap.ui.component
 
+import android.content.Context
+import android.os.Build
+import android.view.WindowManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,15 +28,24 @@ import androidx.compose.material3.SheetState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.window.PopupProperties
 import io.github.wskeei.swipegap.ui.style.LiquidGlassContainer
 import io.github.wskeei.swipegap.ui.style.LiquidGlassPolicy
@@ -43,8 +55,68 @@ import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassAccessibility
 import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassPalette
 
 /**
+ * Applies Android 12+ gentle backdrop blur behind in-app dialogs and bottom sheets when supported
+ * by the device and allowed by Reduce Transparency / Power Save policies, notifying
+ * [onBlurActiveChanged] from the effect so callers can pick an opaque fallback when blur is off.
+ */
+@Composable
+private fun ModalWindowBlurBehindEffect(
+    blurRadiusDp: Dp = 10.dp,
+    onBlurActiveChanged: (Boolean) -> Unit,
+) {
+    val a11y = LocalLiquidGlassAccessibility.current
+    val context = LocalContext.current
+    val view = LocalView.current
+    val density = LocalDensity.current
+
+    DisposableEffect(view, context, a11y.reduceTransparency, a11y.powerSaveMode, blurRadiusDp) {
+        val window = (view.parent as? DialogWindowProvider)?.window
+        val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            window != null &&
+            windowManager != null &&
+            !a11y.reduceTransparency &&
+            !a11y.powerSaveMode
+        ) {
+            val crossBlur = runCatching { windowManager.isCrossWindowBlurEnabled }.getOrDefault(false)
+            val radiusPx = if (crossBlur) {
+                with(density) { blurRadiusDp.roundToPx().coerceIn(16, 40) }
+            } else {
+                0
+            }
+            runCatching {
+                if (radiusPx > 0) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                    window.attributes = window.attributes.apply { blurBehindRadius = radiusPx }
+                    onBlurActiveChanged(true)
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                    window.attributes = window.attributes.apply { blurBehindRadius = 0 }
+                    onBlurActiveChanged(false)
+                }
+            }.onFailure {
+                onBlurActiveChanged(false)
+            }
+        } else {
+            onBlurActiveChanged(false)
+        }
+        onDispose {
+            onBlurActiveChanged(false)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && window != null) {
+                runCatching {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                    window.attributes = window.attributes.apply { blurBehindRadius = 0 }
+                }
+            }
+        }
+    }
+}
+
+/**
  * Apple iOS 26 Liquid Glass AlertDialog:
- * Unified 28dp rounded modal glass surface with high-contrast accessibility fallback.
+ * Unified 28dp rounded modal glass surface with Android 12+ soft backdrop blur behind and
+ * high-contrast accessible fallback when blur is unavailable or Reduce Transparency is enabled.
  */
 @Composable
 fun LiquidGlassAlertDialog(
@@ -59,7 +131,8 @@ fun LiquidGlassAlertDialog(
 ) {
     val palette = LocalLiquidGlassPalette.current
     val a11y = LocalLiquidGlassAccessibility.current
-    val containerColor = if (a11y.reduceTransparency) {
+    var windowBlurActive by remember { mutableStateOf(false) }
+    val containerColor = if (a11y.reduceTransparency || !windowBlurActive) {
         palette.opaqueAccessibleFill
     } else {
         palette.regularTopFill
@@ -67,7 +140,13 @@ fun LiquidGlassAlertDialog(
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        confirmButton = confirmButton,
+        confirmButton = {
+            ModalWindowBlurBehindEffect(
+                blurRadiusDp = 10.dp,
+                onBlurActiveChanged = { windowBlurActive = it },
+            )
+            confirmButton()
+        },
         modifier = modifier.border(
             border = BorderStroke(
                 width = 0.75.dp,
@@ -95,7 +174,8 @@ fun LiquidGlassAlertDialog(
 
 /**
  * Apple iOS 26 Liquid Glass ModalBottomSheet:
- * 32dp rounded top sheet with a refined minimal capsule grabber handle and optical glass fill.
+ * 32dp rounded top sheet with a refined minimal capsule grabber handle, Android 12+ soft backdrop
+ * blur behind, and high-contrast accessible fallback.
  */
 @Composable
 fun LiquidGlassModalBottomSheet(
@@ -108,7 +188,8 @@ fun LiquidGlassModalBottomSheet(
 ) {
     val palette = LocalLiquidGlassPalette.current
     val a11y = LocalLiquidGlassAccessibility.current
-    val containerColor = if (a11y.reduceTransparency) {
+    var windowBlurActive by remember { mutableStateOf(false) }
+    val containerColor = if (a11y.reduceTransparency || !windowBlurActive) {
         palette.opaqueAccessibleFill
     } else {
         palette.regularTopFill
@@ -125,6 +206,10 @@ fun LiquidGlassModalBottomSheet(
         tonalElevation = 0.dp,
         scrimColor = Color.Black.copy(alpha = if (palette.isDark) 0.56f else 0.34f),
         dragHandle = {
+            ModalWindowBlurBehindEffect(
+                blurRadiusDp = 10.dp,
+                onBlurActiveChanged = { windowBlurActive = it },
+            )
             Box(
                 modifier = Modifier
                     .fillMaxWidth()

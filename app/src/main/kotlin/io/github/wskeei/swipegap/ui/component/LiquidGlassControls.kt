@@ -44,7 +44,9 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.wskeei.swipegap.ui.style.LiquidGlassHaptics
@@ -65,6 +67,7 @@ fun LiquidGlassButton(
     containerColor: Color = MaterialTheme.colorScheme.primary,
     contentColor: Color = MaterialTheme.colorScheme.onPrimary,
     contentPadding: PaddingValues = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+    destructiveHaptic: Boolean = false,
     content: @Composable RowScope.() -> Unit,
 ) {
     val a11y = LocalLiquidGlassAccessibility.current
@@ -101,7 +104,11 @@ fun LiquidGlassButton(
                 indication = null,
                 role = Role.Button,
                 onClick = {
-                    LiquidGlassHaptics.confirm(view)
+                    if (destructiveHaptic) {
+                        LiquidGlassHaptics.reject(view)
+                    } else {
+                        LiquidGlassHaptics.confirm(view)
+                    }
                     onClick()
                 },
             )
@@ -138,6 +145,7 @@ fun LiquidGlassTonalButton(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         contentColor = MaterialTheme.colorScheme.onSurface,
         contentPadding = contentPadding,
+        destructiveHaptic = true,
         content = content,
     )
 }
@@ -169,6 +177,7 @@ fun LiquidGlassDestructiveButton(
             MaterialTheme.colorScheme.onError
         },
         contentPadding = contentPadding,
+        destructiveHaptic = true,
         content = content,
     )
 }
@@ -280,10 +289,14 @@ fun LiquidGlassTextField(
     modifier: Modifier = Modifier,
     label: (@Composable () -> Unit)? = null,
     placeholder: (@Composable () -> Unit)? = null,
+    leadingIcon: (@Composable () -> Unit)? = null,
     supportingText: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
     isError: Boolean = false,
     enabled: Boolean = true,
+    readOnly: Boolean = false,
+    textStyle: TextStyle = LocalTextStyle.current,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
     singleLine: Boolean = true,
     minLines: Int = 1,
     maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
@@ -296,11 +309,15 @@ fun LiquidGlassTextField(
         onValueChange = onValueChange,
         modifier = modifier.fillMaxWidth(),
         enabled = enabled,
+        readOnly = readOnly,
+        textStyle = textStyle,
         label = label,
         placeholder = placeholder,
+        leadingIcon = leadingIcon,
         supportingText = supportingText,
         trailingIcon = trailingIcon,
         isError = isError,
+        visualTransformation = visualTransformation,
         singleLine = singleLine,
         minLines = minLines,
         maxLines = maxLines,

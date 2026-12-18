@@ -2,17 +2,12 @@ package io.github.wskeei.swipegap.ui.home
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
-import androidx.compose.animation.togetherWith
-import androidx.compose.ui.platform.LocalView
-import io.github.wskeei.swipegap.ui.style.LiquidGlassHaptics
-import io.github.wskeei.swipegap.ui.style.LiquidGlassMotion
-import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassAccessibility
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -20,20 +15,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,6 +42,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
@@ -64,6 +59,8 @@ import io.github.wskeei.swipegap.ui.UpsertRuleGroupRoute
 import io.github.wskeei.swipegap.ui.component.AnimationFloatingActionButton
 import io.github.wskeei.swipegap.ui.component.LiquidGlassActionCluster
 import io.github.wskeei.swipegap.ui.component.LiquidGlassDropdownMenu
+import io.github.wskeei.swipegap.ui.component.LiquidGlassLargeTitle
+import io.github.wskeei.swipegap.ui.component.LiquidGlassLayoutPolicy
 import io.github.wskeei.swipegap.ui.component.LiquidGlassPullToRefreshBox
 import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.component.PerfIconButton
@@ -72,14 +69,16 @@ import io.github.wskeei.swipegap.ui.component.ScaffoldDialog
 import io.github.wskeei.swipegap.ui.component.SubsItemCard
 import io.github.wskeei.swipegap.ui.component.TextMenu
 import io.github.wskeei.swipegap.ui.component.TextSwitch
+import io.github.wskeei.swipegap.ui.component.liquidGlassContentWidth
 import io.github.wskeei.swipegap.ui.component.usePinnedScrollBehaviorState
 import io.github.wskeei.swipegap.ui.component.waitResult
 import io.github.wskeei.swipegap.ui.share.ListPlaceholder
 import io.github.wskeei.swipegap.ui.share.LocalMainViewModel
 import io.github.wskeei.swipegap.ui.style.EmptyHeight
-import io.github.wskeei.swipegap.ui.style.LiquidGlassShapes
+import io.github.wskeei.swipegap.ui.style.LiquidGlassHaptics
+import io.github.wskeei.swipegap.ui.style.LiquidGlassMotion
 import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassAccessibility
-import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassPalette
+import io.github.wskeei.swipegap.ui.style.itemHorizontalPadding
 import io.github.wskeei.swipegap.util.LOCAL_SUBS_ID
 import io.github.wskeei.swipegap.util.AutoReenableDisableGuard
 import io.github.wskeei.swipegap.util.FocusLockUtils
@@ -164,6 +163,19 @@ fun useSubsManagePage(): ScaffoldExt {
 
     val scrollKey = rememberSaveable { mutableIntStateOf(0) }
     val (scrollBehavior, lazyListState) = usePinnedScrollBehaviorState(scrollKey)
+    val density = LocalDensity.current
+    val collapseRangePx = with(density) { 44.dp.toPx() }
+    val reduceMotion = LocalLiquidGlassAccessibility.current.reduceMotion
+    val largeTitleScrollOffsetPx = if (lazyListState.firstVisibleItemIndex > 0) {
+        collapseRangePx
+    } else {
+        lazyListState.firstVisibleItemScrollOffset.toFloat()
+    }
+    val largeTitleCollapse = LiquidGlassLayoutPolicy.resolveLargeTitleCollapseFraction(
+        scrollOffsetPx = largeTitleScrollOffsetPx,
+        collapseRangePx = collapseRangePx,
+        reduceMotion = reduceMotion,
+    )
     LaunchedEffect(null) {
         mainVm.resetPageScrollEvent.collect {
             if (it == BottomNavItem.SubsManage) {
@@ -176,13 +188,15 @@ fun useSubsManagePage(): ScaffoldExt {
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             val view = LocalView.current
-            val reduceMotion = LocalLiquidGlassAccessibility.current.reduceMotion
             LaunchedEffect(isSelectedMode) {
                 if (isSelectedMode) {
                     LiquidGlassHaptics.confirm(view)
                 }
             }
-            PerfTopAppBar(scrollBehavior = scrollBehavior, navigationIcon = {
+            PerfTopAppBar(
+                scrollBehavior = scrollBehavior,
+                inlineTitleAlpha = if (isSelectedMode) 1f else largeTitleCollapse,
+                navigationIcon = {
                 AnimatedContent(
                     targetState = isSelectedMode,
                     transitionSpec = {
@@ -401,10 +415,16 @@ fun useSubsManagePage(): ScaffoldExt {
             )
         },
     ) { contentPadding ->
+        val headerOffset = 1 // index 0 is the non-reorderable LiquidGlassLargeTitle item
         val reorderableLazyColumnState =
             rememberReorderableLazyListState(lazyListState) { from, to ->
+                val fromIdx = from.index - headerOffset
+                val toIdx = to.index - headerOffset
+                if (fromIdx !in orderSubItems.indices || toIdx !in orderSubItems.indices) {
+                    return@rememberReorderableLazyListState
+                }
                 orderSubItems = orderSubItems.toMutableList().apply {
-                    add(to.index, removeAt(from.index))
+                    add(toIdx, removeAt(fromIdx))
                     forEachIndexed { index, subsItem ->
                         if (subsItem.order != index) {
                             this[index] = subsItem.copy(order = index)
@@ -419,12 +439,25 @@ fun useSubsManagePage(): ScaffoldExt {
             isRefreshing = refreshing,
             onRefresh = { checkSubsUpdate(true) },
         ) {
-            LazyColumn(
-                state = lazyListState,
+            Box(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
+                contentAlignment = Alignment.TopCenter,
             ) {
-                itemsIndexed(orderSubItems, { _, subItem -> subItem.id }) { index, subItem ->
+                LazyColumn(
+                    state = lazyListState,
+                    modifier = Modifier
+                        .liquidGlassContentWidth()
+                        .fillMaxHeight(),
+                    contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
+                ) {
+                    item(key = "large_title", contentType = "large_title") {
+                        LiquidGlassLargeTitle(
+                            title = BottomNavItem.SubsManage.label,
+                            collapseFraction = if (isSelectedMode) 1f else largeTitleCollapse,
+                            modifier = Modifier.padding(horizontal = itemHorizontalPadding),
+                        )
+                    }
+                    itemsIndexed(orderSubItems, { _, subItem -> subItem.id }) { index, subItem ->
                     val canDrag = !refreshing && orderSubItems.size > 1
                     val isLocked = remember(subItem.id, constraints) {
                         FocusLockUtils.isSubscriptionLocked(subItem.id)
@@ -515,8 +548,9 @@ fun useSubsManagePage(): ScaffoldExt {
                         )
                     }
                 }
-                item(ListPlaceholder.KEY, ListPlaceholder.TYPE) {
-                    Spacer(modifier = Modifier.height(EmptyHeight))
+                    item(ListPlaceholder.KEY, ListPlaceholder.TYPE) {
+                        Spacer(modifier = Modifier.height(EmptyHeight))
+                    }
                 }
             }
         }

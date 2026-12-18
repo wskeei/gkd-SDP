@@ -49,6 +49,60 @@ class LiquidGlassOverlayBlurContractTest {
         assertTrue(src.contains("USAGE_GUARD_COUNTDOWN_OVERLAY_FLAGS"))
         assertTrue(src.contains("FLAG_SECURE"))
         assertFalse(src.contains("liveRegion"))
+        assertTrue(src.contains("shadowElevation = 0.dp"))
+    }
+
+    @Test
+    fun liquidGlassRuntimeContractsPreventBackdropRecursionAndGestureRegressions() {
+        val homePage = sourceFile(
+            "app/src/main/kotlin/io/github/wskeei/swipegap/ui/home/HomePage.kt",
+        ).readText()
+        val scaffold = sourceFile(
+            "app/src/main/kotlin/io/github/wskeei/swipegap/ui/component/LiquidGlassScaffold.kt",
+        ).readText()
+        val material = sourceFile(
+            "app/src/main/kotlin/io/github/wskeei/swipegap/ui/style/LiquidGlassMaterial.kt",
+        ).readText()
+        val theme = sourceFile(
+            "app/src/main/kotlin/io/github/wskeei/swipegap/ui/style/Theme.kt",
+        ).readText()
+        val perfSwitch = sourceFile(
+            "app/src/main/kotlin/io/github/wskeei/swipegap/ui/component/PerfSwitch.kt",
+        ).readText()
+        val segmented = sourceFile(
+            "app/src/main/kotlin/io/github/wskeei/swipegap/ui/component/LiquidGlassSegmentedControl.kt",
+        ).readText()
+        val appBarField = sourceFile(
+            "app/src/main/kotlin/io/github/wskeei/swipegap/ui/component/AppBarTextField.kt",
+        ).readText()
+        val controls = sourceFile(
+            "app/src/main/kotlin/io/github/wskeei/swipegap/ui/component/LiquidGlassControls.kt",
+        ).readText()
+
+        // No cyclic GraphicsLayer self-recursion inside captured content subtrees
+        assertTrue(homePage.contains("LocalLiquidGlassBackdrop provides null"))
+        assertTrue(scaffold.contains("LocalLiquidGlassBackdrop provides null"))
+
+        // Tilt sensor unregisters on background pause
+        assertTrue(material.contains("Lifecycle.Event.ON_PAUSE"))
+        assertTrue(material.contains("Lifecycle.Event.ON_RESUME"))
+
+        // System "Remove animations" setting is observed dynamically
+        assertTrue(theme.contains("registerContentObserver"))
+        assertTrue(theme.contains("ANIMATOR_DURATION_SCALE"))
+
+        // Gesture stability: no animated/changing state keys breaking active drags
+        assertFalse(perfSwitch.contains("pointerInput(checked, maxTravelPx"))
+        assertFalse(homePage.contains("remember(selectedIndex) { mutableIntStateOf(selectedIndex) }"))
+        assertFalse(segmented.contains("remember(safeIndex) { mutableIntStateOf(safeIndex) }"))
+        assertTrue(homePage.contains("override fun onPostScroll("))
+
+        // Search field passes caller modifier (e.g. autoFocus) directly to BasicTextField
+        assertTrue(appBarField.contains("modifier = modifier.fillMaxWidth()"))
+
+        // Destructive button uses rejection haptics
+        assertTrue(controls.contains("destructiveHaptic = true"))
+        assertTrue(controls.contains("LiquidGlassHaptics.reject(view)"))
     }
 
     private fun sourceFile(relativePath: String): File {

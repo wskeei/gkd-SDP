@@ -93,8 +93,7 @@ fun useAnalyticsPage(): ScaffoldExt {
                                 role = Role.Button,
                                 onClickLabel = "进入完整复盘页面",
                                 onClick = throttle { mainVm.navigatePage(UsageGuardReviewRoute) },
-                            )
-                            .padding(horizontal = 14.dp),
+                            ),
                         shape = CircleShape,
                         variant = LiquidGlassPolicy.GlassVariant.Regular,
                         elevation = 6.dp,
@@ -104,6 +103,7 @@ fun useAnalyticsPage(): ScaffoldExt {
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
                             maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 14.dp),
                         )
                     }
                 },

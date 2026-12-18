@@ -21,11 +21,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,7 +77,16 @@ fun <T> LiquidGlassSegmentedControl(
     var isScrubbing by remember { mutableStateOf(false) }
     var scrubPointerX by remember { mutableFloatStateOf(0f) }
     var scrubDeltaX by remember { mutableFloatStateOf(0f) }
-    var scrubIndex by remember(safeIndex) { mutableIntStateOf(safeIndex) }
+    var scrubIndex by remember { mutableIntStateOf(safeIndex) }
+    val latestItems by rememberUpdatedState(items)
+    val latestSafeIndex by rememberUpdatedState(safeIndex)
+    val latestOnSelect by rememberUpdatedState(onSelect)
+
+    LaunchedEffect(safeIndex, isScrubbing) {
+        if (!isScrubbing) {
+            scrubIndex = safeIndex
+        }
+    }
 
     val (targetStretchX, targetStretchY) = LiquidGlassMotion.resolveGelStretchScale(
         dragDeltaPx = scrubDeltaX,
@@ -113,41 +124,48 @@ fun <T> LiquidGlassSegmentedControl(
                 shape = CircleShape,
             )
             .padding(trackPadding)
-            .pointerInput(items.size) {
+            .pointerInput(Unit) {
                 detectHorizontalDragGestures(
                     onDragStart = { startOffset ->
+                        val currentItems = latestItems
+                        if (currentItems.isEmpty()) return@detectHorizontalDragGestures
                         isScrubbing = true
                         scrubPointerX = startOffset.x
                         scrubDeltaX = 0f
                         val idx = LiquidGlassMotion.resolveScrubIndex(
                             pointerX = startOffset.x,
                             trackWidthPx = size.width.toFloat(),
-                            itemCount = items.size,
+                            itemCount = currentItems.size,
                         )
                         scrubIndex = idx
                         LiquidGlassHaptics.segmentTick(view)
                     },
                     onHorizontalDrag = { change, dragAmount ->
+                        val currentItems = latestItems
+                        if (currentItems.isEmpty()) return@detectHorizontalDragGestures
                         change.consume()
                         scrubPointerX = (scrubPointerX + dragAmount).coerceIn(0f, size.width.toFloat())
                         scrubDeltaX = dragAmount
                         val nextIdx = LiquidGlassMotion.resolveScrubIndex(
                             pointerX = scrubPointerX,
                             trackWidthPx = size.width.toFloat(),
-                            itemCount = items.size,
+                            itemCount = currentItems.size,
                         )
                         if (nextIdx != scrubIndex) {
                             scrubIndex = nextIdx
                             LiquidGlassHaptics.segmentTick(view)
-                            onSelect(nextIdx, items[nextIdx])
+                            latestOnSelect(nextIdx, currentItems[nextIdx])
                         }
                     },
                     onDragEnd = {
-                        val target = scrubIndex.coerceIn(0, items.lastIndex)
+                        val currentItems = latestItems
                         isScrubbing = false
                         scrubDeltaX = 0f
-                        if (target != safeIndex) {
-                            onSelect(target, items[target])
+                        if (currentItems.isNotEmpty()) {
+                            val target = scrubIndex.coerceIn(0, currentItems.lastIndex)
+                            if (target != latestSafeIndex) {
+                                latestOnSelect(target, currentItems[target])
+                            }
                         }
                     },
                     onDragCancel = {

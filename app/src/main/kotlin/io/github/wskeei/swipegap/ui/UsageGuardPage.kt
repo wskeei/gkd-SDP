@@ -21,14 +21,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -72,6 +67,7 @@ import io.github.wskeei.swipegap.ui.component.LiquidGlassChip
 import io.github.wskeei.swipegap.ui.component.LiquidGlassModalBottomSheet
 import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
 import io.github.wskeei.swipegap.ui.component.LiquidGlassSegmentedControl
+import io.github.wskeei.swipegap.ui.component.LiquidGlassTextField
 import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.component.PerfIconButton
 import io.github.wskeei.swipegap.ui.component.PerfSwitch
@@ -256,7 +252,7 @@ fun UsageGuardPage() {
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            OutlinedTextField(
+                            LiquidGlassTextField(
                                 value = minReasonLengthText,
                                 onValueChange = { value ->
                                     if (value.all(Char::isDigit)) minReasonLengthText = value
@@ -287,7 +283,7 @@ fun UsageGuardPage() {
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             durationOptionTexts.forEachIndexed { index, text ->
-                                OutlinedTextField(
+                                LiquidGlassTextField(
                                     value = text,
                                     onValueChange = { value ->
                                         if (value.all(Char::isDigit)) {
@@ -334,7 +330,7 @@ fun UsageGuardPage() {
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            OutlinedTextField(
+                            LiquidGlassTextField(
                                 value = customTagText,
                                 onValueChange = { customTagText = it },
                                 modifier = Modifier.width(132.dp),

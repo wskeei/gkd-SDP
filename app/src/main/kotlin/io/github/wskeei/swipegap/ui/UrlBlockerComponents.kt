@@ -14,18 +14,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,7 +44,9 @@ import io.github.wskeei.swipegap.data.UrlRuleGroup
 import io.github.wskeei.swipegap.data.UrlTimeRule
 import io.github.wskeei.swipegap.ui.component.AppPickerDialog
 import io.github.wskeei.swipegap.ui.component.LiquidGlassAlertDialog
+import io.github.wskeei.swipegap.ui.component.LiquidGlassChip
 import io.github.wskeei.swipegap.ui.component.LiquidGlassModalBottomSheet
+import io.github.wskeei.swipegap.ui.component.LiquidGlassTextField
 import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.style.itemPadding
 import io.github.wskeei.swipegap.ui.style.surfaceCardColors
@@ -592,7 +590,7 @@ fun UrlGroupEditorSheet(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            OutlinedTextField(
+            LiquidGlassTextField(
                 value = vm.groupName,
                 onValueChange = { vm.groupName = it },
                 label = { Text("规则组名称") },
@@ -604,12 +602,13 @@ fun UrlGroupEditorSheet(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            OutlinedTextField(
+            LiquidGlassTextField(
                 value = vm.groupQuickUrls,
                 onValueChange = { vm.groupQuickUrls = it },
                 label = { Text("批量添加网址 (可选)") },
                 placeholder = { Text("每行一个，如：\nbilibili.com\nyoutube.com") },
                 modifier = Modifier.fillMaxWidth(),
+                singleLine = false,
                 minLines = 3,
                 maxLines = 5,
                 enabled = !isLocked
@@ -671,7 +670,7 @@ fun UrlRuleEditorSheet(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                OutlinedTextField(
+                LiquidGlassTextField(
                     value = vm.urlPattern,
                     onValueChange = { vm.urlPattern = it },
                     label = { Text("网址匹配模式") },
@@ -689,7 +688,7 @@ fun UrlRuleEditorSheet(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                OutlinedTextField(
+                LiquidGlassTextField(
                     value = vm.urlName,
                     onValueChange = { vm.urlName = it },
                     label = { Text("规则名称 (可选)") },
@@ -705,17 +704,17 @@ fun UrlRuleEditorSheet(
                 Text("匹配方式", style = MaterialTheme.typography.bodyMedium)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
+                    LiquidGlassChip(
+                        label = "域名匹配",
                         selected = vm.urlMatchType == UrlBlockRule.MATCH_TYPE_DOMAIN,
                         onClick = { vm.urlMatchType = UrlBlockRule.MATCH_TYPE_DOMAIN },
-                        label = { Text("域名匹配") },
-                        enabled = !isLocked
+                        enabled = !isLocked,
                     )
-                    FilterChip(
+                    LiquidGlassChip(
+                        label = "前缀匹配",
                         selected = vm.urlMatchType == UrlBlockRule.MATCH_TYPE_PREFIX,
                         onClick = { vm.urlMatchType = UrlBlockRule.MATCH_TYPE_PREFIX },
-                        label = { Text("前缀匹配") },
-                        enabled = !isLocked
+                        enabled = !isLocked,
                     )
                 }
 
@@ -728,18 +727,18 @@ fun UrlRuleEditorSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    FilterChip(
+                    LiquidGlassChip(
+                        label = "未分组",
                         selected = vm.urlGroupId == 0L,
                         onClick = { vm.urlGroupId = 0L },
-                        label = { Text("未分组") },
-                        enabled = !isLocked
+                        enabled = !isLocked,
                     )
                     allGroups.forEach { group ->
-                        FilterChip(
+                        LiquidGlassChip(
+                            label = group.name,
                             selected = vm.urlGroupId == group.id,
                             onClick = { vm.urlGroupId = group.id },
-                            label = { Text(group.name) },
-                            enabled = !isLocked
+                            enabled = !isLocked,
                         )
                     }
                 }
@@ -757,17 +756,17 @@ fun UrlRuleEditorSheet(
                 Text("规则模式", style = MaterialTheme.typography.bodyMedium)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
+                    LiquidGlassChip(
+                        label = "🚫 禁止时间段",
                         selected = !vm.timeRuleIsAllowMode,
                         onClick = { vm.timeRuleIsAllowMode = false },
-                        label = { Text("🚫 禁止时间段") },
-                        enabled = !isLocked
+                        enabled = !isLocked,
                     )
-                    FilterChip(
+                    LiquidGlassChip(
+                        label = "✓ 允许时间段",
                         selected = vm.timeRuleIsAllowMode,
                         onClick = { vm.timeRuleIsAllowMode = true },
-                        label = { Text("✓ 允许时间段") },
-                        enabled = !isLocked
+                        enabled = !isLocked,
                     )
                 }
 
@@ -778,7 +777,7 @@ fun UrlRuleEditorSheet(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    OutlinedTextField(
+                    LiquidGlassTextField(
                         value = vm.timeRuleStartTime,
                         onValueChange = { vm.timeRuleStartTime = it },
                         label = { Text("开始时间") },
@@ -786,7 +785,7 @@ fun UrlRuleEditorSheet(
                         singleLine = true,
                         enabled = !isLocked
                     )
-                    OutlinedTextField(
+                    LiquidGlassTextField(
                         value = vm.timeRuleEndTime,
                         onValueChange = { vm.timeRuleEndTime = it },
                         label = { Text("结束时间") },
@@ -808,7 +807,8 @@ fun UrlRuleEditorSheet(
                     val dayNames = listOf("一", "二", "三", "四", "五", "六", "日")
                     val currentDays = vm.timeRuleDaysOfWeek
                     (1..7).forEach { day ->
-                        FilterChip(
+                        LiquidGlassChip(
+                            label = "周${dayNames[day - 1]}",
                             selected = currentDays.contains(day),
                             onClick = {
                                 val newDays = if (currentDays.contains(day)) {
@@ -818,8 +818,7 @@ fun UrlRuleEditorSheet(
                                 }
                                 vm.timeRuleDaysOfWeek = newDays
                             },
-                            label = { Text("周${dayNames[day - 1]}") },
-                            enabled = !isLocked
+                            enabled = !isLocked,
                         )
                     }
                 }
@@ -903,17 +902,17 @@ fun TimeRuleEditorSheet(
                 Text("规则模式", style = MaterialTheme.typography.bodyMedium)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
+                    LiquidGlassChip(
+                        label = "🚫 禁止时间段",
                         selected = !vm.timeRuleIsAllowMode,
                         onClick = { vm.timeRuleIsAllowMode = false },
-                        label = { Text("🚫 禁止时间段") },
-                        enabled = !isLocked
+                        enabled = !isLocked,
                     )
-                    FilterChip(
+                    LiquidGlassChip(
+                        label = "✓ 允许时间段",
                         selected = vm.timeRuleIsAllowMode,
                         onClick = { vm.timeRuleIsAllowMode = true },
-                        label = { Text("✓ 允许时间段") },
-                        enabled = !isLocked
+                        enabled = !isLocked,
                     )
                 }
 
@@ -924,7 +923,7 @@ fun TimeRuleEditorSheet(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    OutlinedTextField(
+                    LiquidGlassTextField(
                         value = vm.timeRuleStartTime,
                         onValueChange = { vm.timeRuleStartTime = it },
                         label = { Text("开始时间") },
@@ -932,7 +931,7 @@ fun TimeRuleEditorSheet(
                         singleLine = true,
                         enabled = !isLocked
                     )
-                    OutlinedTextField(
+                    LiquidGlassTextField(
                         value = vm.timeRuleEndTime,
                         onValueChange = { vm.timeRuleEndTime = it },
                         label = { Text("结束时间") },
@@ -954,7 +953,8 @@ fun TimeRuleEditorSheet(
                     val dayNames = listOf("一", "二", "三", "四", "五", "六", "日")
                     val currentDays = vm.timeRuleDaysOfWeek
                     (1..7).forEach { day ->
-                        FilterChip(
+                        LiquidGlassChip(
+                            label = "周${dayNames[day - 1]}",
                             selected = currentDays.contains(day),
                             onClick = {
                                 val newDays = if (currentDays.contains(day)) {
@@ -964,8 +964,7 @@ fun TimeRuleEditorSheet(
                                 }
                                 vm.timeRuleDaysOfWeek = newDays
                             },
-                            label = { Text("周${dayNames[day - 1]}") },
-                            enabled = !isLocked
+                            enabled = !isLocked,
                         )
                     }
                 }
@@ -1124,7 +1123,7 @@ fun BrowserEditSheet(
                 modifier = Modifier.padding(bottom = 16.dp)
             )
 
-            OutlinedTextField(
+            LiquidGlassTextField(
                 value = vm.browserName,
                 onValueChange = { vm.browserName = it },
                 label = { Text("浏览器名称") },
@@ -1136,7 +1135,7 @@ fun BrowserEditSheet(
             Spacer(modifier = Modifier.height(12.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
+                LiquidGlassTextField(
                     value = vm.browserPackageName,
                     onValueChange = { if (!isBuiltin) vm.browserPackageName = it },
                     label = { Text("包名 *") },
@@ -1155,7 +1154,7 @@ fun BrowserEditSheet(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            OutlinedTextField(
+            LiquidGlassTextField(
                 value = vm.browserUrlBarId,
                 onValueChange = { vm.browserUrlBarId = it },
                 label = { Text("地址栏节点 ID *") },

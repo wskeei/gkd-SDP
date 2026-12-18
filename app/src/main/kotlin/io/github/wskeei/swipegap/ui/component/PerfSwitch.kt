@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +35,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
@@ -82,8 +84,9 @@ fun PerfSwitch(
 
     var isDragging by remember { mutableStateOf(false) }
     var dragProgress by remember { mutableFloatStateOf(if (checked) 1f else 0f) }
-    var lastHalfState by remember(checked) { mutableStateOf(checked) }
-    var lastVelocityX by remember { mutableFloatStateOf(0f) }
+    var lastHalfState by remember { mutableStateOf(checked) }
+    val latestChecked by rememberUpdatedState(checked)
+    val latestThrottledChange by rememberUpdatedState(throttledChange)
 
     val activeTrackColor = if (enabled) palette.activeSwitchTrack else palette.activeSwitchTrack.copy(alpha = 0.42f)
     val inactiveTrackColor = if (enabled) palette.inactiveSwitchTrack else palette.inactiveSwitchTrack.copy(alpha = 0.45f)
@@ -111,6 +114,9 @@ fun PerfSwitch(
 
     val maxTravelDp = SwitchTrackWidth - SwitchTrackPadding * 2 - thumbWidth
     val maxTravelPx = with(density) { maxTravelDp.toPx().coerceAtLeast(1f) }
+    val dragTravelPx = with(density) {
+        (SwitchTrackWidth - SwitchTrackPadding * 2 - SwitchThumbPressedWidth).toPx().coerceAtLeast(1f)
+    }
     val animatedOffsetDp by animateDpAsState(
         targetValue = if (checked) maxTravelDp else 0.dp,
         animationSpec = LiquidGlassMotion.snappySpring(a11y.reduceMotion),
@@ -137,18 +143,20 @@ fun PerfSwitch(
             .minimumInteractiveComponentSize()
             .then(
                 if (enabled) {
-                    Modifier.pointerInput(checked, maxTravelPx, throttledChange) {
+                    Modifier.pointerInput(dragTravelPx) {
+                        val velocityTracker = VelocityTracker()
                         detectHorizontalDragGestures(
                             onDragStart = {
+                                val current = latestChecked
+                                velocityTracker.resetTracking()
                                 isDragging = true
-                                dragProgress = if (checked) 1f else 0f
-                                lastHalfState = checked
-                                lastVelocityX = 0f
+                                dragProgress = if (current) 1f else 0f
+                                lastHalfState = current
                             },
                             onHorizontalDrag = { change, dragAmount ->
                                 change.consume()
-                                lastVelocityX = dragAmount * 60f
-                                val nextProgress = (dragProgress + dragAmount / maxTravelPx).coerceIn(0f, 1f)
+                                velocityTracker.addPosition(change.uptimeMillis, change.position)
+                                val nextProgress = (dragProgress + dragAmount / dragTravelPx).coerceIn(0f, 1f)
                                 dragProgress = nextProgress
                                 val crossedHalf = nextProgress >= 0.5f
                                 if (crossedHalf != lastHalfState) {
@@ -157,15 +165,17 @@ fun PerfSwitch(
                                 }
                             },
                             onDragEnd = {
+                                val current = latestChecked
+                                val velocityX = velocityTracker.calculateVelocity().x
                                 val nextChecked = LiquidGlassMotion.resolveSwitchDragChecked(
                                     progress = dragProgress,
-                                    velocityX = lastVelocityX,
-                                    currentChecked = checked,
+                                    velocityX = velocityX,
+                                    currentChecked = current,
                                 )
                                 isDragging = false
-                                if (nextChecked != checked) {
+                                if (nextChecked != current) {
                                     LiquidGlassHaptics.toggle(view, nextChecked)
-                                    throttledChange(nextChecked)
+                                    latestThrottledChange?.invoke(nextChecked)
                                 }
                             },
                             onDragCancel = {

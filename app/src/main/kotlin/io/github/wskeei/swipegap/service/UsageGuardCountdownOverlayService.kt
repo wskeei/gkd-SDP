@@ -500,12 +500,12 @@ private fun UsageGuardCountdownPill(
     }
 
     // Dynamic Island / Liquid Glass compact dark-frosted capsule pill (FLAG_SECURE preserved on window,
-    // no TalkBack live region on per-second ticker).
+    // no TalkBack live region on per-second ticker, no shadowElevation to avoid WRAP_CONTENT clipping).
     Surface(
         color = pillFill,
         shape = CircleShape,
         border = BorderStroke(0.75.dp, pillRim),
-        shadowElevation = 8.dp,
+        shadowElevation = 0.dp,
         modifier = Modifier
             .pointerInput(Unit) {
                 detectTapGestures(onTap = { onTap() })

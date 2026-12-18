@@ -15,10 +15,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -38,6 +40,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -156,10 +159,14 @@ fun HomePage() {
         val downThresholdPx = with(density) { 42.dp.toPx() }
         val upThresholdPx = with(density) { 18.dp.toPx() }
         object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                val dy = available.y
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
+                // React only to actual list scrolling so short/non-scrollable pages never minimize the bar
+                val dy = consumed.y
                 if (dy != 0f) {
-                    // Reset accumulator when scroll direction reverses for crisp responsiveness
                     if ((dy < 0f && scrollAccumulatorPx > 0f) || (dy > 0f && scrollAccumulatorPx < 0f)) {
                         scrollAccumulatorPx = 0f
                     }
@@ -204,7 +211,11 @@ fun HomePage() {
                         .fillMaxSize()
                         .liquidGlassBackdropSource(backdropState),
                 ) {
-                    page.content(contentPadding)
+                    // Prevent any glass pill inside page content (e.g. chart tooltips) from
+                    // recursively sampling backdropState.contentLayer while it is recording.
+                    CompositionLocalProvider(LocalLiquidGlassBackdrop provides null) {
+                        page.content(contentPadding)
+                    }
                 }
             },
         )
@@ -234,7 +245,16 @@ private fun LiquidGlassFloatingTabBar(
     var isScrubbing by remember { mutableStateOf(false) }
     var scrubPointerX by remember { mutableFloatStateOf(0f) }
     var scrubDeltaX by remember { mutableFloatStateOf(0f) }
-    var scrubIndex by remember(selectedIndex) { mutableIntStateOf(selectedIndex) }
+    var scrubIndex by remember { mutableIntStateOf(selectedIndex) }
+    val latestPages by rememberUpdatedState(pages)
+    val latestSelectedIndex by rememberUpdatedState(selectedIndex)
+    val latestOnSelect by rememberUpdatedState(onSelect)
+
+    LaunchedEffect(selectedIndex, isScrubbing) {
+        if (!isScrubbing) {
+            scrubIndex = selectedIndex
+        }
+    }
 
     val effectiveMinimized = minimized && !isScrubbing && !a11y.reduceMotion
     val barHeight by animateDpAsState(
@@ -282,14 +302,15 @@ private fun LiquidGlassFloatingTabBar(
     val innerPadding = 5.dp
     val activeIndex = if (isScrubbing) scrubIndex else selectedIndex
 
+    val navBarBottomDp = with(density) { WindowInsets.navigationBars.getBottom(density).toDp() }
     Box(
         modifier = Modifier.fillMaxWidth(),
         contentAlignment = Alignment.BottomCenter,
     ) {
-        // Progressive blur scroll-edge veil aligned cleanly with gesture/3-button navigation insets
+        // Progressive blur scroll-edge veil aligned cleanly with gesture & 3-button navigation insets
         LiquidGlassScrollEdge(
             fromTop = false,
-            height = if (effectiveMinimized) 88.dp else 104.dp,
+            height = navBarBottomDp + if (effectiveMinimized) 74.dp else 90.dp,
             intensity = if (effectiveMinimized) 0.78f else 0.92f,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
@@ -319,41 +340,44 @@ private fun LiquidGlassFloatingTabBar(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-                    .pointerInput(pages.size) {
+                    .pointerInput(Unit) {
                         detectHorizontalDragGestures(
                             onDragStart = { startOffset ->
+                                val currentPages = latestPages
                                 isScrubbing = true
                                 scrubPointerX = startOffset.x
                                 scrubDeltaX = 0f
                                 val idx = LiquidGlassMotion.resolveScrubIndex(
                                     pointerX = startOffset.x,
                                     trackWidthPx = size.width.toFloat(),
-                                    itemCount = pages.size,
+                                    itemCount = currentPages.size,
                                 )
                                 scrubIndex = idx
                                 LiquidGlassHaptics.segmentTick(view)
                             },
                             onHorizontalDrag = { change, dragAmount ->
+                                val currentPages = latestPages
                                 change.consume()
                                 scrubPointerX = (scrubPointerX + dragAmount).coerceIn(0f, size.width.toFloat())
                                 scrubDeltaX = dragAmount
                                 val nextIdx = LiquidGlassMotion.resolveScrubIndex(
                                     pointerX = scrubPointerX,
                                     trackWidthPx = size.width.toFloat(),
-                                    itemCount = pages.size,
+                                    itemCount = currentPages.size,
                                 )
                                 if (nextIdx != scrubIndex) {
                                     scrubIndex = nextIdx
                                     LiquidGlassHaptics.segmentTick(view)
-                                    onSelect(pages[nextIdx])
+                                    latestOnSelect(currentPages[nextIdx])
                                 }
                             },
                             onDragEnd = {
-                                val target = scrubIndex.coerceIn(0, pages.lastIndex)
+                                val currentPages = latestPages
+                                val target = scrubIndex.coerceIn(0, currentPages.lastIndex)
                                 isScrubbing = false
                                 scrubDeltaX = 0f
-                                if (target != selectedIndex) {
-                                    onSelect(pages[target])
+                                if (target != latestSelectedIndex) {
+                                    latestOnSelect(currentPages[target])
                                 }
                             },
                             onDragCancel = {

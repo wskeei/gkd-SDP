@@ -14,8 +14,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -44,6 +42,7 @@ import io.github.wskeei.swipegap.data.RawSubscription
 import io.github.wskeei.swipegap.db.DbSet
 import io.github.wskeei.swipegap.ui.component.EmptyText
 import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
+import io.github.wskeei.swipegap.ui.component.LiquidGlassTextField
 import io.github.wskeei.swipegap.ui.component.FullscreenDialog
 import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.component.PerfIconButton
@@ -296,7 +295,7 @@ fun UpsertCategoryDialog(
                     .padding(paddingValues)
                     .padding(horizontal = 16.dp),
             ) {
-                OutlinedTextField(
+                LiquidGlassTextField(
                     label = { Text("类别名称") },
                     value = nameValue,
                     onValueChange = { nameValue = it.trim() },
@@ -307,7 +306,7 @@ fun UpsertCategoryDialog(
                     singleLine = true,
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                OutlinedTextField(
+                LiquidGlassTextField(
                     label = { Text("类别描述") },
                     value = descValue,
                     onValueChange = { descValue = it.trim() },

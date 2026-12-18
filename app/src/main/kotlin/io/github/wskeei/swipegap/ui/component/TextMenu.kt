@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -16,9 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import io.github.wskeei.swipegap.ui.style.LiquidGlassShapes
-import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassAccessibility
-import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassPalette
 import io.github.wskeei.swipegap.ui.style.itemPadding
 import io.github.wskeei.swipegap.util.Option
 import io.github.wskeei.swipegap.util.OptionIcon
@@ -32,8 +28,6 @@ fun <T> TextMenu(
     onOptionChange: ((Option<T>) -> Unit),
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val glassPalette = LocalLiquidGlassPalette.current
-    val glassA11y = LocalLiquidGlassAccessibility.current
     Row(
         modifier = Modifier
             .clickable {
