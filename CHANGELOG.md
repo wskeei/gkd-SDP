@@ -6,6 +6,13 @@ All notable SwipeGap changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Keep Home, Analytics, Subscriptions, and Settings in the bottom navigation.
+  Move the Applications list and the Digital Self-Discipline entry to the top
+  of Settings, and omit lock-status text from shortcuts while retaining
+  the underlying protection.
+
 ### Fixed
 
 - Avoid recomposing the main screen on every scroll update just to animate the

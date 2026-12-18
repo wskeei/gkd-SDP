@@ -107,14 +107,12 @@ import io.github.wskeei.swipegap.ui.style.itemHorizontalPadding
 import io.github.wskeei.swipegap.util.AndroidTarget
 import io.github.wskeei.swipegap.util.BackupUtils
 import io.github.wskeei.swipegap.util.DarkThemeOption
-import io.github.wskeei.swipegap.util.FocusLockUtils
 import io.github.wskeei.swipegap.util.findOption
 import io.github.wskeei.swipegap.util.launchAsFn
 import io.github.wskeei.swipegap.util.mapState
 import io.github.wskeei.swipegap.util.openAppDetailsSettings
 import io.github.wskeei.swipegap.util.saveFileToDownloads
 import io.github.wskeei.swipegap.util.shareFile
-import io.github.wskeei.swipegap.util.ruleSummaryFlow
 import io.github.wskeei.swipegap.util.throttle
 import io.github.wskeei.swipegap.util.toast
 
@@ -391,6 +389,22 @@ fun useSettingsPage(): ScaffoldExt {
                     collapseFraction = { largeTitleCollapse },
                     modifier = Modifier.padding(horizontal = itemHorizontalPadding),
                 )
+            LiquidGlassSectionHeader(title = "自律管理")
+            LiquidGlassGroupedCard(
+                modifier = Modifier.padding(horizontal = itemHorizontalPadding),
+            ) {
+                SettingItem(
+                    title = APP_LIST_TITLE,
+                    subtitle = "查看应用规则，管理白名单",
+                    onClick = { mainVm.navigatePage(AppListRoute) },
+                )
+                LiquidGlassInsetDivider()
+                SettingItem(
+                    title = "数字自律",
+                    onClick = { mainVm.navigatePage(FocusLockRoute) },
+                )
+            }
+
             LiquidGlassSectionHeader(title = "常规")
             LiquidGlassGroupedCard(
                 modifier = Modifier.padding(horizontal = itemHorizontalPadding),
@@ -572,35 +586,6 @@ fun useSettingsPage(): ScaffoldExt {
             LiquidGlassGroupedCard(
                 modifier = Modifier.padding(horizontal = itemHorizontalPadding),
             ) {
-                val summary by ruleSummaryFlow.collectAsState()
-                val constraints by FocusLockUtils.allConstraintsFlow.collectAsState()
-                val activeLockCount = remember(summary, constraints) {
-                    val now = System.currentTimeMillis()
-                    val activeConstraints = constraints.filter { it.lockEndTime > now }
-                    fun locked(subsId: Long, appId: String?, groupKey: Int): Boolean {
-                        return activeConstraints.any {
-                            when (it.targetType) {
-                                io.github.wskeei.swipegap.data.ConstraintConfig.TYPE_SUBSCRIPTION ->
-                                    it.subsId == subsId
-                                io.github.wskeei.swipegap.data.ConstraintConfig.TYPE_APP ->
-                                    appId != null && it.subsId == subsId && it.appId == appId
-                                io.github.wskeei.swipegap.data.ConstraintConfig.TYPE_RULE_GROUP ->
-                                    it.subsId == subsId && it.appId == appId && it.groupKey == groupKey
-                                else -> false
-                            }
-                        }
-                    }
-                    summary.globalGroups.count { locked(it.subsItem.id, null, it.group.key) } +
-                        summary.appIdToAllGroups.values.flatten().count {
-                            locked(it.subsItem.id, it.appId, it.group.key)
-                        }
-                }
-                SettingItem(
-                    title = "数字自律",
-                    subtitle = if (activeLockCount > 0) "${activeLockCount} 项规则已锁定" else "未锁定",
-                    onClick = { mainVm.navigatePage(FocusLockRoute) },
-                )
-                LiquidGlassInsetDivider()
                 SettingItem(title = "高级设置", onClick = {
                     mainVm.navigatePage(AdvancedPageRoute)
                 })
