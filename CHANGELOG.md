@@ -6,6 +6,20 @@ All notable SwipeGap changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Remove the settings shortcut from the home accessibility off dialog. Recheck
+  the final guard reminder and overlay every minute while awake and unlocked.
+- Request Home before displaying the app blocker. Use opaque, edge-to-edge
+  backgrounds with inset content for blocking and usage request screens.
+
+### Fixed
+
+- Ask again after a resumable grant expires in the background, preserving the
+  actual departure time. Refresh the expiry timer after same-app reconciliation.
+- Show the 15-second auto-reenable option explicitly and reschedule a pending
+  check when the interval changes.
+
 ### Added
 
 - Add an optional X rule that returns from the immersive video feed while

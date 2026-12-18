@@ -5,6 +5,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.border
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -336,7 +338,7 @@ fun FocusLockPage() {
                     Text(
                         "即使当前无障碍已经关闭，也可以先开启守护。检测到关闭后会立即显示倒计时，" +
                             "并在 15、25、30、33、35、36 分钟分别提醒一次（间隔为 15/10/5/3/2/1 分钟）。" +
-                            "第 36 分钟最后一次提醒后仍未恢复，会显示全屏悬浮窗。" +
+                            "第 36 分钟仍未恢复会显示全屏提示，亮屏解锁时每分钟复查一次。" +
                             "关闭守护会受数字自律锁定、每日关闭限额和自动重开保护约束。",
                     )
                 },
@@ -410,7 +412,10 @@ fun FocusLockPage() {
         }
 
         if (showAutoReenableDialog) {
-            var inputText by remember { mutableStateOf(settings.autoReenableIntervalMinutes.toString()) }
+            var frequent by remember { mutableStateOf(settings.autoReenableIntervalMinutes == 0) }
+            var inputText by remember {
+                mutableStateOf(settings.autoReenableIntervalMinutes.takeIf { it > 0 }?.toString().orEmpty())
+            }
             var dailyLimitText by remember { mutableStateOf(settings.autoReenableDailyDisableLimit.toString()) }
             val autoReenableUiState = FocusLockVm.evaluateAutoReenableUiState(
                 intervalMinutes = settings.autoReenableIntervalMinutes,
@@ -426,10 +431,10 @@ fun FocusLockPage() {
             } else {
                 autoReenableUiState.nextEditableAt.format("MM-dd HH:mm")
             }
-            val nextEnforceText = autoReenableUiState.nextEnforceAt.format("MM-dd HH:mm")
+            val nextEnforceText = autoReenableUiState.nextEnforceAt.format("MM-dd HH:mm:ss")
             val nextDailyResetText = autoReenableUiState.nextDailyResetAt.format("MM-dd HH:mm")
-            val parsed = inputText.toIntOrNull()
-            val intervalInputValid = parsed != null && parsed in 0..AutoReenablePolicy.MAX_INTERVAL_MINUTES
+            val parsed = if (frequent) 0 else inputText.toIntOrNull()
+            val intervalInputValid = frequent || (parsed != null && parsed in 1..AutoReenablePolicy.MAX_INTERVAL_MINUTES)
             val parsedDailyLimit = dailyLimitText.toIntOrNull()
             val dailyLimitInputValid =
                 parsedDailyLimit != null && parsedDailyLimit in AutoReenablePolicy.MIN_DAILY_DISABLE_LIMIT..AutoReenablePolicy.MAX_DAILY_DISABLE_LIMIT
@@ -443,7 +448,7 @@ fun FocusLockPage() {
                 onDismissRequest = { showAutoReenableDialog = false },
                 title = { Text("自动重开间隔") },
                 text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("自动重开始终启用，无法关闭。会恢复已关闭的规则、使用申请开关与已加入保护的无障碍权限守护。")
                         Text("下一次自动重开：$nextEnforceText")
                         Text("今日已用/总额：${autoReenableUiState.dailyDisableUsed}/${autoReenableUiState.dailyDisableLimit}")
@@ -452,7 +457,15 @@ fun FocusLockPage() {
                         if (!autoReenableUiState.canEditInterval) {
                             Text("冷却中，下次可修改：$nextEditableText")
                         }
-                        OutlinedTextField(
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("每 ${AutoReenablePolicy.intervalLabel(0)} 巡检一次", Modifier.weight(1f))
+                            Switch(
+                                checked = frequent,
+                                onCheckedChange = { frequent = it },
+                                enabled = autoReenableUiState.canEditInterval,
+                            )
+                        }
+                        if (!frequent) OutlinedTextField(
                             value = inputText,
                             onValueChange = { value ->
                                 if (value.all { it.isDigit() }) {
@@ -467,7 +480,7 @@ fun FocusLockPage() {
                         )
                         if (!intervalInputValid) {
                             Text(
-                                text = "请输入 0~240 的整数分钟",
+                                text = "请输入 1~240 的整数分钟",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error
                             )
@@ -498,11 +511,11 @@ fun FocusLockPage() {
                         enabled = canSave,
                         onClick = {
                             if (intervalChanged) {
-                                vm.updateAutoReenableInterval(parsed ?: settings.autoReenableIntervalMinutes)
+                                vm.updateAutoReenableInterval(parsed)
                             }
                             if (dailyLimitChanged) {
                                 vm.updateAutoReenableDailyDisableLimit(
-                                    parsedDailyLimit ?: autoReenableUiState.dailyDisableLimit
+                                    parsedDailyLimit
                                 )
                             }
                             showAutoReenableDialog = false
@@ -1168,7 +1181,7 @@ fun AutoReenableGuardCard(
         now = System.currentTimeMillis()
     )
     val nextEditableText = if (autoReenableUiState.canEditInterval) "可立即修改" else autoReenableUiState.nextEditableAt.format("MM-dd HH:mm")
-    val nextEnforceText = autoReenableUiState.nextEnforceAt.format("MM-dd HH:mm")
+    val nextEnforceText = autoReenableUiState.nextEnforceAt.format("MM-dd HH:mm:ss")
     val nextDailyResetText = autoReenableUiState.nextDailyResetAt.format("MM-dd HH:mm")
 
     ElevatedCard(
@@ -1195,7 +1208,7 @@ fun AutoReenableGuardCard(
                 color = MaterialTheme.colorScheme.primary
             )
             Text(
-                text = "当前间隔：$intervalMinutes 分钟（0 为高频巡检）",
+                text = "巡检间隔：${AutoReenablePolicy.intervalLabel(intervalMinutes)}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

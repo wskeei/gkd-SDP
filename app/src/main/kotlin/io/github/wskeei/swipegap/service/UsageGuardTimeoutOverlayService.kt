@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -84,9 +87,10 @@ class UsageGuardTimeoutOverlayService : LifecycleService(), SavedStateRegistryOw
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-            PixelFormat.TRANSLUCENT
-        )
+                WindowManager.LayoutParams.FLAG_SECURE,
+            PixelFormat.OPAQUE,
+        ).apply { coverDisplayEdges() }
+
         runCatching { windowManager.addView(view, params) }.onFailure { error ->
             view?.let { runCatching { windowManager.removeViewImmediate(it) } }
             view = null
@@ -116,22 +120,16 @@ private fun UsageGuardTimeoutScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(32.dp),
+                .safeDrawingPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Text(
-                text = "时间已到",
-                style = MaterialTheme.typography.displaySmall,
-            )
-            Text(
-                text = reasonText,
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.padding(top = 16.dp, bottom = 32.dp),
-            )
+            BlockingOverlayHeader(label = "本次申请", title = "时间已到", detail = reasonText)
             Button(
                 onClick = onGoHome,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.padding(top = 24.dp).fillMaxWidth(),
             ) {
                 Text("回到桌面")
             }

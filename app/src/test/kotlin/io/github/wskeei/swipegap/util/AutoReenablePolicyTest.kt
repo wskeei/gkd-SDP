@@ -53,4 +53,11 @@ class AutoReenablePolicyTest {
         assertFalse(AutoReenablePolicy.shouldResetDailyCounter(sameDayDayStart, sameDayNow))
         assertTrue(AutoReenablePolicy.shouldResetDailyCounter(sameDayDayStart, nextDayNow))
     }
+
+    @Test
+    fun displayUsesRealTimeUnits() {
+        assertEquals("15 秒", AutoReenablePolicy.intervalLabel(0))
+        assertEquals("1 分钟", AutoReenablePolicy.intervalLabel(1))
+        assertEquals("240 分钟", AutoReenablePolicy.intervalLabel(240))
+    }
 }

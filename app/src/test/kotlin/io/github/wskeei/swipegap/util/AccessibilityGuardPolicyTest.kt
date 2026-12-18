@@ -285,4 +285,16 @@ class AccessibilityGuardPolicyTest {
         assertFalse(evaluation.startEnforcement)
         assertNull(evaluation.nextWakeAtEpochMs)
     }
+
+    @Test
+    fun enforcementRechecksOnlyOnUnlockedInteractiveScreen() {
+        val minute = AccessibilityGuardPolicy.MINUTE_MS
+        fun next(active: Boolean = true, interactive: Boolean = true, locked: Boolean = false) =
+            AccessibilityGuardPolicy.nextEnforcementCheck(10_000L, 46_000L, active, interactive, locked)
+        assertEquals(10_000L + minute, next())
+        assertEquals(null, next(active = false))
+        assertEquals(null, next(interactive = false))
+        assertEquals(null, next(locked = true))
+        assertEquals(130_000L, AccessibilityGuardPolicy.nextEnforcementCheck(10_000L, 70_000L, true, true, false))
+    }
 }

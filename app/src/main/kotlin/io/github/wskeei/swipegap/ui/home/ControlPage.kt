@@ -105,7 +105,6 @@ import io.github.wskeei.swipegap.util.UsageGuardPolicy
 import io.github.wskeei.swipegap.util.latestRecordDescFlow
 import io.github.wskeei.swipegap.util.latestRecordFlow
 import io.github.wskeei.swipegap.util.launchAsFn
-import io.github.wskeei.swipegap.util.openA11ySettings
 import io.github.wskeei.swipegap.util.throttle
 import io.github.wskeei.swipegap.util.toast
 import kotlinx.coroutines.Dispatchers
@@ -379,18 +378,8 @@ fun useControlPage(): ScaffoldExt {
                     Text("为防止误触，应用内不支持在此关闭无障碍。若确需关闭，请前往 Android 系统无障碍设置。")
                 },
                 confirmButton = {
-                    TextButton(
-                        onClick = {
-                            showA11yDisableInfoDialog = false
-                            openA11ySettings()
-                        },
-                    ) {
-                        Text("前往设置")
-                    }
-                },
-                dismissButton = {
                     TextButton(onClick = { showA11yDisableInfoDialog = false }) {
-                        Text("取消")
+                        Text("知道了")
                     }
                 },
             )

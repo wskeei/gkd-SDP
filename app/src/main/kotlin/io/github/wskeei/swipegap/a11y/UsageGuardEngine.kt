@@ -50,6 +50,7 @@ object UsageGuardEngine {
     private var expiryWatchAppId: String? = null
     private var expiryWatchRecordId: Long? = null
     private var expiryWatchExpiresAt: Long = 0L
+    private var expiryWatchToken: Long = -1L
     private var expiryWatchJob: Job? = null
     private val appChangeToken = AtomicLong()
 
@@ -336,7 +337,18 @@ object UsageGuardEngine {
         val activeRecord = DbSet.usageGuardRecordDao.getActiveRecord(packageName)
         if (!isCurrentRequest(packageName, owner, token)) return
         val now = System.currentTimeMillis()
-        if (activeRecord == null) {
+        val expiredWhileAway = activeRecord != null &&
+            UsageGuardUsageEndPolicy.expiredWhileAway(activeRecord, now)
+        if (activeRecord == null || expiredWhileAway) {
+            if (activeRecord != null) {
+                // Close the grant at its deadline without overwriting the actual departure.
+                DbSet.usageGuardRecordDao.closeRecord(
+                    id = activeRecord.id,
+                    endedAt = activeRecord.expiresAt,
+                    endReason = UsageGuardRecord.END_REASON_EXPIRED,
+                )
+                UsageGuardReviewWidget.refreshAll(app)
+            }
             cancelExpiryWatch(packageName)
             if (!isCurrentRequest(packageName, owner, token)) return
             val result = showRequestOverlay(
@@ -361,19 +373,11 @@ object UsageGuardEngine {
         if (activeRecord.expiresAt <= now) {
             cancelExpiryWatch(packageName)
             if (!isCurrentRequest(packageName, owner, token)) return
-            if (activeRecord.lastUsageEndedAt == null) {
-                UsageGuardRecordRepository.closeRecordFromActiveUse(
-                    id = activeRecord.id,
-                    endedAt = now,
-                    endReason = UsageGuardRecord.END_REASON_EXPIRED,
-                )
-            } else {
-                DbSet.usageGuardRecordDao.closeRecord(
-                    id = activeRecord.id,
-                    endedAt = now,
-                    endReason = UsageGuardRecord.END_REASON_EXPIRED,
-                )
-            }
+            UsageGuardRecordRepository.closeRecordFromActiveUse(
+                id = activeRecord.id,
+                endedAt = now,
+                endReason = UsageGuardRecord.END_REASON_EXPIRED,
+            )
             UsageGuardReviewWidget.refreshAll(app)
             if (!isCurrentRequest(packageName, owner, token)) return
             val result = showTimeoutOverlay(
@@ -473,7 +477,8 @@ object UsageGuardEngine {
         if (
             expiryWatchAppId == record.appId &&
             expiryWatchRecordId == record.id &&
-            expiryWatchExpiresAt == record.expiresAt
+            expiryWatchExpiresAt == record.expiresAt &&
+            expiryWatchToken == token && expiryWatchJob?.isActive == true
         ) {
             return
         }
@@ -482,6 +487,7 @@ object UsageGuardEngine {
         expiryWatchAppId = record.appId
         expiryWatchRecordId = record.id
         expiryWatchExpiresAt = record.expiresAt
+        expiryWatchToken = token
         expiryWatchJob = appScope.launch(Dispatchers.IO) {
             val delayMs = (record.expiresAt - System.currentTimeMillis()).coerceAtLeast(0L)
             delay(delayMs)

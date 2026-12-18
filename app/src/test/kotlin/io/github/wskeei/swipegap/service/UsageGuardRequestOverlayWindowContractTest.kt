@@ -30,4 +30,15 @@ class UsageGuardRequestOverlayWindowContractTest {
             USAGE_GUARD_REQUEST_OVERLAY_SOFT_INPUT_MODE,
         )
     }
+
+    @Test
+    fun blockingSurfacesCoverTheEdgesAndInsetOnlyTheirContent() {
+        val directory = java.io.File("src/main/kotlin/io/github/wskeei/swipegap/service")
+        for (kind in listOf("UsageGuardRequest", "UsageGuardTimeout", "AppBlocker")) {
+            val code = directory.resolve("${kind}OverlayService.kt").readText()
+            assertEquals(kind, true, code.contains("coverDisplayEdges()"))
+            assertEquals(kind, true, code.contains("PixelFormat.OPAQUE"))
+            assertEquals(kind, true, code.contains(".safeDrawingPadding()"))
+        }
+    }
 }

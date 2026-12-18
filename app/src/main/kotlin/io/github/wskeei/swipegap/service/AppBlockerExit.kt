@@ -13,16 +13,24 @@ internal class AppBlockerExit(
     private val scope: CoroutineScope,
     private val blockedApp: String,
     private val foregroundApps: Flow<String>,
+    private val currentApp: () -> String,
     private val launcherApp: () -> String,
     private val performHome: () -> Boolean,
     private val dismiss: () -> Unit,
 ) {
     private var pendingHome: Job? = null
     private var dismissed = false
+    private var homeAccepted = false
+
+    fun prepare(currentApp: String): Boolean {
+        if (currentApp != blockedApp || dismissed) return false
+        if (!homeAccepted) homeAccepted = performHome()
+        return homeAccepted
+    }
 
     fun request(): Boolean {
         if (dismissed) return true
-        if (performHome()) {
+        if ((homeAccepted && currentApp() != blockedApp) || performHome()) {
             pendingHome?.cancel()
             finish()
             return true

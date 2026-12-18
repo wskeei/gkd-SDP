@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -26,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
@@ -196,10 +196,21 @@ class AppBlockerOverlayService : LifecycleService(), SavedStateRegistryOwner {
             scope = lifecycleScope,
             blockedApp = blockedApp,
             foregroundApps = topActivityFlow.map { it.appId },
+            currentApp = { topActivityFlow.value.appId },
             launcherApp = { launcherAppId },
             performHome = { A11yRuleEngine.performActionHome() },
-            dismiss = { stopSelf() },
+            dismiss = {
+                AppBlockerEngine.onBlockerDismissed(blockedApp)
+                stopSelf()
+            },
         )
+        val currentApp = topActivityFlow.value.appId
+        if (currentApp != blockedApp) {
+            AppBlockerEngine.clearCooldown()
+            stopSelf()
+            return false
+        }
+        val homeAccepted = exit.prepare(currentApp)
         view = ComposeView(this).apply {
             setViewTreeLifecycleOwner(this@AppBlockerOverlayService)
             setViewTreeSavedStateRegistryOwner(this@AppBlockerOverlayService)
@@ -217,6 +228,7 @@ class AppBlockerOverlayService : LifecycleService(), SavedStateRegistryOwner {
                         selectedWindow = selectedWindow,
                         onWindowSelected = { selectedWindow = it },
                         source = source,
+                        homeAccepted = homeAccepted,
                         onExit = exit::request,
                     )
                 }
@@ -228,9 +240,9 @@ class AppBlockerOverlayService : LifecycleService(), SavedStateRegistryOwner {
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-            PixelFormat.TRANSLUCENT
-        )
+                WindowManager.LayoutParams.FLAG_SECURE,
+            PixelFormat.OPAQUE,
+        ).apply { coverDisplayEdges() }
 
         var mounted = false
         runCatching {
@@ -295,6 +307,7 @@ fun AppBlockerInterceptScreen(
         SelfControlInsightWindowPolicy.Window.LAST_24_HOURS,
     onWindowSelected: (SelfControlInsightWindowPolicy.Window) -> Unit = {},
     source: InterceptionSourcePresentation = InterceptionSourcePresentation.unknown(),
+    homeAccepted: Boolean,
     onExit: () -> Boolean,
 ) {
     var timeLeft by remember { mutableIntStateOf(10) }
@@ -316,21 +329,17 @@ fun AppBlockerInterceptScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .safeDrawingPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(32.dp),
+                .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Text(
-                text = message,
-                style = MaterialTheme.typography.headlineMedium,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onBackground
-            )
+            BlockingOverlayHeader(label = "应用拦截", title = message)
 
             InterceptionSourceCard(
                 presentation = source,
-                modifier = Modifier.padding(top = 24.dp),
+                modifier = Modifier.padding(top = 16.dp),
             )
 
             SelfControlElapsedCard(
@@ -345,13 +354,19 @@ fun AppBlockerInterceptScreen(
                 modifier = Modifier.padding(top = 16.dp),
             )
 
-            Spacer(modifier = Modifier.height(48.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             Button(
                 onClick = requestExit,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(if (homeRejected) "返回桌面失败，点此重试或手动回桌面" else "算了（退出）${timeLeft}s")
+                Text(
+                    when {
+                        homeRejected -> "返回桌面失败，点此重试或手动回桌面"
+                        homeAccepted -> "知道了（${timeLeft} 秒）"
+                        else -> "回到桌面（${timeLeft} 秒）"
+                    }
+                )
             }
         }
     }

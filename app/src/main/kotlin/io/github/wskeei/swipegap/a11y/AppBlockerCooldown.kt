@@ -28,6 +28,11 @@ internal class AppBlockerCooldown(private val elapsedMs: () -> Long) {
     }
 
     @Synchronized
+    fun clearIfCurrent(packageName: String) {
+        if (current?.packageName == packageName) clear()
+    }
+
+    @Synchronized
     fun clear() {
         current = null
         acceptedAtMs = null

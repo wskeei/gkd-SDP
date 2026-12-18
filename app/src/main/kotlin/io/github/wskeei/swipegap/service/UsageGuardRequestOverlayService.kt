@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -296,8 +297,9 @@ class UsageGuardRequestOverlayService : LifecycleService(), SavedStateRegistryOw
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             USAGE_GUARD_REQUEST_OVERLAY_FLAGS,
-            PixelFormat.TRANSLUCENT,
+            PixelFormat.OPAQUE,
         ).apply {
+            coverDisplayEdges()
             softInputMode = USAGE_GUARD_REQUEST_OVERLAY_SOFT_INPUT_MODE
         }
         runCatching { windowManager.addView(view, params) }.onFailure { error ->
@@ -412,27 +414,20 @@ private fun UsageGuardRequestContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .safeDrawingPadding()
                 .imePadding()
                 .verticalScroll(formScrollState)
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(
-                text = "使用申请",
-                style = MaterialTheme.typography.headlineMedium,
-            )
-            Text(
-                text = "申请打开 $appName",
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                text = if (grantMode == UsageGuardPolicy.GRANT_MODE_STRICT) {
-                    "严格模式：离开应用后需要重新申请"
+            BlockingOverlayHeader(
+                label = "使用申请",
+                title = appName,
+                detail = if (grantMode == UsageGuardPolicy.GRANT_MODE_STRICT) {
+                    "严格模式 · 离开后需重新申请"
                 } else {
-                    "普通模式：到时前可继续回到应用"
+                    "普通模式 · 到期前可随时返回"
                 },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary,
             )
 
             SelfControlElapsedCard(

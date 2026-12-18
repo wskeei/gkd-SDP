@@ -138,7 +138,9 @@ App Blocker debounces accepted starts for two seconds of elapsed time within
 one observed foreground visit. A different foreground package ends that visit;
 a same-app reconciliation does not. Rule schedules still use local wall time.
 
-For App Blocker, a rejected Home request keeps the overlay mounted. Both the
+For App Blocker, the service checks the current foreground package and
+requests Home before mounting the overlay. If Home succeeds, the button and
+timer acknowledge the message. A rejected Home request keeps the overlay mounted. Both the
 button and timer share one exit handler. A retry can succeed, or a fresh
 foreground event for the configured launcher can confirm manual Home. The
 observer lives only as long as the service; a cached launcher value does not
@@ -149,6 +151,10 @@ confirm an exit. Test this on devices with and without Shizuku.
 An approved usage request is persisted as a `UsageGuardRecord`. Its
 `reasonText` remains the source of truth for the active countdown reminder;
 the overlay must not keep an independently editable reason.
+
+For resumable grants, an expired record with a recorded departure closes at
+its deadline without overwriting the last real end. Show the request form on
+return. A live foreground expiry still shows the timeout screen.
 
 The usage-request form is a focusable `TYPE_APPLICATION_OVERLAY`. Its window
 keeps `FLAG_SECURE`, uses `SOFT_INPUT_ADJUST_RESIZE`, excludes
@@ -246,8 +252,14 @@ disable is serialized and checks the read-only
 `DigitalSelfDisciplineLockDao` plus the shared daily disable quota; any active
 digital self-discipline lock blocks the action. The home-page “服务状态” A11y
 switch is intentionally one-way: an on gesture starts/repairs the service, an
-off gesture only explains the system-settings path and never calls
+off gesture only explains the system-settings path without a shortcut and never calls
 `AccessibilityService.disableSelf()`.
+
+After the sixth checkpoint, the coordinator rechecks the ongoing notification
+and overlay on minute boundaries while interactive and unlocked. It reuses the
+same notification ID with onlyAlertOnce and does not replay the six stages.
+The auto-reenable interval value 0 still represents 15 seconds on disk. A
+changed interval restarts the pending wait without an extra enforcement pass.
 
 These platform limits are expected and should be reflected in tests and support guidance:
 

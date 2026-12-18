@@ -70,4 +70,13 @@ class AppBlockerCooldownTest {
         now = 100L
         assertNotNull(cooldown.onForeground("blocked"))
     }
+
+    @Test
+    fun dismissalClearsOnlyTheMatchingVisit() {
+        cooldown.onLaunchAccepted(checkNotNull(cooldown.onForeground("blocked")))
+        cooldown.clearIfCurrent("other")
+        assertNull(cooldown.onForeground("blocked"))
+        cooldown.clearIfCurrent("blocked")
+        assertNotNull(cooldown.onForeground("blocked"))
+    }
 }

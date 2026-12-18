@@ -208,6 +208,13 @@ object AppBlockerEngine {
         }
     }
 
+    fun onBlockerDismissed(blockedApp: String) {
+        // The overlay can hide the launcher event after Home. Wait for a new
+        // foreground report instead of immediately replaying the blocked app.
+        cooldown.clearIfCurrent(blockedApp)
+        sdpRuntimeFeatureCoordinator.invalidateCurrentApp("app-blocker-dismissed", blockedApp)
+    }
+
     /**
      * 清除冷却时间缓存
      */
