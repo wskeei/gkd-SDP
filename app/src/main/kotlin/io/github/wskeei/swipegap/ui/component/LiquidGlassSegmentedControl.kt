@@ -1,12 +1,11 @@
 package io.github.wskeei.swipegap.ui.component
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -23,26 +22,39 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import io.github.wskeei.swipegap.ui.style.LiquidGlassHaptics
+import io.github.wskeei.swipegap.ui.style.LiquidGlassMotion
 import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassAccessibility
 import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassPalette
+import kotlin.math.roundToInt
 
 /**
  * Apple iOS 26 Liquid Glass segmented control:
- * Capsule track with a fluid gliding specular-highlighted active capsule lens.
+ * Capsule track with a fluid gliding specular-highlighted active capsule lens that supports both
+ * tap selection and direct horizontal drag-to-scrub with lens lift and segment haptic feedback.
  */
 @Composable
 fun <T> LiquidGlassSegmentedControl(
@@ -56,7 +68,32 @@ fun <T> LiquidGlassSegmentedControl(
     val safeIndex = selectedIndex.coerceIn(0, items.lastIndex)
     val palette = LocalLiquidGlassPalette.current
     val a11y = LocalLiquidGlassAccessibility.current
+    val view = LocalView.current
+    val density = LocalDensity.current
     val trackPadding = 3.dp
+
+    var isScrubbing by remember { mutableStateOf(false) }
+    var scrubPointerX by remember { mutableFloatStateOf(0f) }
+    var scrubDeltaX by remember { mutableFloatStateOf(0f) }
+    var scrubIndex by remember(safeIndex) { mutableIntStateOf(safeIndex) }
+
+    val (targetStretchX, targetStretchY) = LiquidGlassMotion.resolveGelStretchScale(
+        dragDeltaPx = scrubDeltaX,
+        isDragging = isScrubbing,
+        reduceMotion = a11y.reduceMotion,
+    )
+    val thumbScaleX by animateFloatAsState(
+        targetValue = targetStretchX,
+        animationSpec = LiquidGlassMotion.snappySpring(a11y.reduceMotion),
+        label = "segmented_scale_x",
+    )
+    val thumbScaleY by animateFloatAsState(
+        targetValue = targetStretchY,
+        animationSpec = LiquidGlassMotion.snappySpring(a11y.reduceMotion),
+        label = "segmented_scale_y",
+    )
+
+    val activeIndex = if (isScrubbing) scrubIndex else safeIndex
 
     BoxWithConstraints(
         modifier = modifier
@@ -75,21 +112,70 @@ fun <T> LiquidGlassSegmentedControl(
                 color = palette.cardHairlineBorder,
                 shape = CircleShape,
             )
-            .padding(trackPadding),
-    ) {
-        val segmentWidth = maxWidth / items.size
-        val targetOffset = segmentWidth * safeIndex
-        val animatedOffset by animateDpAsState(
-            targetValue = targetOffset,
-            animationSpec = if (a11y.reduceMotion) {
-                spring(stiffness = Spring.StiffnessHigh)
-            } else {
-                spring(
-                    dampingRatio = 0.78f,
-                    stiffness = 440f,
+            .padding(trackPadding)
+            .pointerInput(items.size) {
+                detectHorizontalDragGestures(
+                    onDragStart = { startOffset ->
+                        isScrubbing = true
+                        scrubPointerX = startOffset.x
+                        scrubDeltaX = 0f
+                        val idx = LiquidGlassMotion.resolveScrubIndex(
+                            pointerX = startOffset.x,
+                            trackWidthPx = size.width.toFloat(),
+                            itemCount = items.size,
+                        )
+                        scrubIndex = idx
+                        LiquidGlassHaptics.segmentTick(view)
+                    },
+                    onHorizontalDrag = { change, dragAmount ->
+                        change.consume()
+                        scrubPointerX = (scrubPointerX + dragAmount).coerceIn(0f, size.width.toFloat())
+                        scrubDeltaX = dragAmount
+                        val nextIdx = LiquidGlassMotion.resolveScrubIndex(
+                            pointerX = scrubPointerX,
+                            trackWidthPx = size.width.toFloat(),
+                            itemCount = items.size,
+                        )
+                        if (nextIdx != scrubIndex) {
+                            scrubIndex = nextIdx
+                            LiquidGlassHaptics.segmentTick(view)
+                            onSelect(nextIdx, items[nextIdx])
+                        }
+                    },
+                    onDragEnd = {
+                        val target = scrubIndex.coerceIn(0, items.lastIndex)
+                        isScrubbing = false
+                        scrubDeltaX = 0f
+                        if (target != safeIndex) {
+                            onSelect(target, items[target])
+                        }
+                    },
+                    onDragCancel = {
+                        isScrubbing = false
+                        scrubDeltaX = 0f
+                    },
                 )
             },
-            label = "segmented_thumb_offset",
+    ) {
+        val trackWidthPx = with(density) { maxWidth.toPx() }
+        val segmentWidth = maxWidth / items.size
+        val segmentWidthPx = trackWidthPx / items.size
+        val targetOffsetPx = if (isScrubbing) {
+            (scrubPointerX - segmentWidthPx * 0.5f).coerceIn(
+                0f,
+                (trackWidthPx - segmentWidthPx).coerceAtLeast(0f),
+            )
+        } else {
+            segmentWidthPx * safeIndex
+        }
+        val animatedOffsetPx by animateFloatAsState(
+            targetValue = targetOffsetPx,
+            animationSpec = if (isScrubbing) {
+                LiquidGlassMotion.snappySpring(a11y.reduceMotion)
+            } else {
+                LiquidGlassMotion.fluidSpring(a11y.reduceMotion)
+            },
+            label = "segmented_thumb_offset_px",
         )
 
         val thumbBrush = remember(palette, a11y.reduceTransparency) {
@@ -99,10 +185,10 @@ fun <T> LiquidGlassSegmentedControl(
                 Brush.verticalGradient(listOf(palette.segmentedThumbTop, palette.segmentedThumbBottom))
             }
         }
-        val thumbRim = remember(palette) {
+        val thumbRim = remember(palette, isScrubbing) {
             Brush.linearGradient(
                 colors = listOf(
-                    palette.specularTopHighlight,
+                    if (isScrubbing) Color.White else palette.specularTopHighlight,
                     palette.specularMidHighlight,
                     palette.specularBottomBounce,
                 )
@@ -112,11 +198,15 @@ fun <T> LiquidGlassSegmentedControl(
         // Gliding specular active capsule
         Box(
             modifier = Modifier
-                .offset(x = animatedOffset)
+                .offset { IntOffset(animatedOffsetPx.roundToInt(), 0) }
                 .width(segmentWidth)
                 .fillMaxHeight()
+                .graphicsLayer {
+                    scaleX = thumbScaleX
+                    scaleY = thumbScaleY
+                }
                 .shadow(
-                    elevation = if (palette.isDark) 4.dp else 3.dp,
+                    elevation = if (isScrubbing) 7.dp else if (palette.isDark) 4.dp else 3.dp,
                     shape = CircleShape,
                     ambientColor = palette.ambientShadow,
                     spotColor = palette.ambientShadow,
@@ -125,7 +215,7 @@ fun <T> LiquidGlassSegmentedControl(
                 .background(thumbBrush)
                 .border(
                     border = BorderStroke(
-                        width = 0.75.dp,
+                        width = if (isScrubbing) 1.dp else 0.75.dp,
                         brush = if (a11y.reduceTransparency) {
                             Brush.linearGradient(
                                 listOf(
@@ -143,7 +233,7 @@ fun <T> LiquidGlassSegmentedControl(
 
         Row(modifier = Modifier.fillMaxSize()) {
             items.forEachIndexed { index, item ->
-                val isSelected = index == safeIndex
+                val isSelected = index == activeIndex
                 val label = labelProvider(item)
                 val interactionSource = remember(index) { MutableInteractionSource() }
                 Box(
@@ -159,7 +249,12 @@ fun <T> LiquidGlassSegmentedControl(
                             interactionSource = interactionSource,
                             indication = null,
                             role = Role.RadioButton,
-                            onClick = { onSelect(index, item) },
+                            onClick = {
+                                if (index != safeIndex) {
+                                    LiquidGlassHaptics.segmentTick(view)
+                                }
+                                onSelect(index, item)
+                            },
                         ),
                     contentAlignment = Alignment.Center,
                 ) {

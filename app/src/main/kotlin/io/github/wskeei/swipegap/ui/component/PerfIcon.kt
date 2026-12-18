@@ -6,22 +6,29 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CenterFocusWeak
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Analytics
 import androidx.compose.material.icons.outlined.Api
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.AutoMode
@@ -33,6 +40,7 @@ import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Equalizer
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Info
@@ -251,7 +259,15 @@ object PerfIcon {
     val Close get() = Icons.Default.Close
     val OpenInNew get() = Icons.AutoMirrored.Outlined.OpenInNew
     val Settings get() = Icons.Outlined.Settings
+    val SettingsFilled get() = Icons.Filled.Settings
     val Home get() = Icons.Outlined.Home
+    val HomeFilled get() = Icons.Filled.Home
+    val Analytics get() = Icons.Outlined.Analytics
+    val AnalyticsFilled get() = Icons.Filled.Analytics
+    val Subscriptions get() = Icons.AutoMirrored.Outlined.LibraryBooks
+    val SubscriptionsFilled get() = Icons.AutoMirrored.Filled.LibraryBooks
+    val GridApps get() = Icons.Outlined.GridView
+    val GridAppsFilled get() = Icons.Filled.GridView
     val FormatListBulleted get() = Icons.AutoMirrored.Filled.FormatListBulleted
     val Apps get() = Icons.Default.Apps
     val Info get() = Icons.Outlined.Info

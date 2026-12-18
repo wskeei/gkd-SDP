@@ -2,6 +2,14 @@ package io.github.wskeei.swipegap.ui.home
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.platform.LocalView
+import io.github.wskeei.swipegap.ui.style.LiquidGlassHaptics
+import io.github.wskeei.swipegap.ui.style.LiquidGlassMotion
+import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassAccessibility
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
@@ -164,23 +172,56 @@ fun useSubsManagePage(): ScaffoldExt {
         navItem = BottomNavItem.SubsManage,
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            PerfTopAppBar(scrollBehavior = scrollBehavior, navigationIcon = {
+            val view = LocalView.current
+            val reduceMotion = LocalLiquidGlassAccessibility.current.reduceMotion
+            LaunchedEffect(isSelectedMode) {
                 if (isSelectedMode) {
-                    PerfIconButton(
-                        imageVector = PerfIcon.Close,
-                        contentDescription = "取消选择",
-                        onClick = { isSelectedMode = false },
-                    )
+                    LiquidGlassHaptics.confirm(view)
+                }
+            }
+            PerfTopAppBar(scrollBehavior = scrollBehavior, navigationIcon = {
+                AnimatedContent(
+                    targetState = isSelectedMode,
+                    transitionSpec = {
+                        if (reduceMotion) {
+                            fadeIn(LiquidGlassMotion.colorTween(true)) togetherWith
+                                fadeOut(LiquidGlassMotion.colorTween(true))
+                        } else {
+                            (fadeIn(LiquidGlassMotion.colorTween(false, 160)) +
+                                scaleIn(
+                                    initialScale = 0.85f,
+                                    animationSpec = LiquidGlassMotion.snappySpring(false),
+                                )) togetherWith fadeOut(LiquidGlassMotion.colorTween(false, 120))
+                        }
+                    },
+                    label = "subs_nav_morph",
+                ) { selecting ->
+                    if (selecting) {
+                        PerfIconButton(
+                            imageVector = PerfIcon.Close,
+                            contentDescription = "取消选择",
+                            onClick = { isSelectedMode = false },
+                        )
+                    }
                 }
             }, title = {
-                if (isSelectedMode) {
-                    Text(
-                        text = if (selectedIds.isNotEmpty()) selectedIds.size.toString() else "",
-                    )
-                } else {
-                    Text(
-                        text = BottomNavItem.SubsManage.label,
-                    )
+                AnimatedContent(
+                    targetState = isSelectedMode to selectedIds.size,
+                    transitionSpec = {
+                        fadeIn(LiquidGlassMotion.colorTween(reduceMotion, 160)) togetherWith
+                            fadeOut(LiquidGlassMotion.colorTween(reduceMotion, 120))
+                    },
+                    label = "subs_title_morph",
+                ) { (selecting, count) ->
+                    if (selecting) {
+                        Text(
+                            text = if (count > 0) "已选 $count 项" else "选择订阅",
+                        )
+                    } else {
+                        Text(
+                            text = BottomNavItem.SubsManage.label,
+                        )
+                    }
                 }
             }, actions = {
                 var expanded by remember { mutableStateOf(false) }

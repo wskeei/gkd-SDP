@@ -302,4 +302,54 @@ class LiquidGlassDesignSystemTest {
             ),
         )
     }
+
+    @Test
+    fun motionScrollMinimizationAndScrubPoliciesBehavePredictably() {
+        // Scrolls down past threshold -> minimizes
+        assertTrue(
+            LiquidGlassMotion.resolveTabBarMinimized(
+                currentMinimized = false,
+                accumulatedScrollY = -50f,
+                minimizeThresholdPx = 42f,
+                expandThresholdPx = 18f,
+                reduceMotion = false,
+            ),
+        )
+        // Reduce Motion disables tab bar minimization
+        assertFalse(
+            LiquidGlassMotion.resolveTabBarMinimized(
+                currentMinimized = false,
+                accumulatedScrollY = -100f,
+                minimizeThresholdPx = 42f,
+                expandThresholdPx = 18f,
+                reduceMotion = true,
+            ),
+        )
+        // Scrolls up past expand threshold -> restores
+        assertFalse(
+            LiquidGlassMotion.resolveTabBarMinimized(
+                currentMinimized = true,
+                accumulatedScrollY = 24f,
+                minimizeThresholdPx = 42f,
+                expandThresholdPx = 18f,
+                reduceMotion = false,
+            ),
+        )
+
+        // Scrubbing maps coordinates to valid clamped indices
+        assertEquals(0, LiquidGlassMotion.resolveScrubIndex(pointerX = -10f, trackWidthPx = 500f, itemCount = 5))
+        assertEquals(2, LiquidGlassMotion.resolveScrubIndex(pointerX = 250f, trackWidthPx = 500f, itemCount = 5))
+        assertEquals(4, LiquidGlassMotion.resolveScrubIndex(pointerX = 999f, trackWidthPx = 500f, itemCount = 5))
+
+        // Gel stretch activates during drag and flattens under Reduce Motion
+        val (sx, sy) = LiquidGlassMotion.resolveGelStretchScale(dragDeltaPx = 28f, isDragging = true, reduceMotion = false)
+        assertTrue(sx > 1.05f && sy < 1.0f)
+        assertEquals(1f to 1f, LiquidGlassMotion.resolveGelStretchScale(dragDeltaPx = 28f, isDragging = true, reduceMotion = true))
+
+        // Switch drag resolves by velocity or midpoint progress
+        assertTrue(LiquidGlassMotion.resolveSwitchDragChecked(progress = 0.2f, velocityX = 400f, currentChecked = false))
+        assertFalse(LiquidGlassMotion.resolveSwitchDragChecked(progress = 0.8f, velocityX = -400f, currentChecked = true))
+        assertTrue(LiquidGlassMotion.resolveSwitchDragChecked(progress = 0.6f, velocityX = 0f, currentChecked = false))
+        assertFalse(LiquidGlassMotion.resolveSwitchDragChecked(progress = 0.4f, velocityX = 0f, currentChecked = true))
+    }
 }

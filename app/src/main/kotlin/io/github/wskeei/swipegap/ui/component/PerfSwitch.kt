@@ -1,13 +1,11 @@
 package io.github.wskeei.swipegap.ui.component
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
@@ -24,20 +22,31 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import io.github.wskeei.swipegap.ui.style.LiquidGlassHaptics
+import io.github.wskeei.swipegap.ui.style.LiquidGlassMotion
 import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassAccessibility
 import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassPalette
 import io.github.wskeei.swipegap.util.throttle
+import kotlin.math.roundToInt
 
 private val SwitchTrackWidth = 54.dp
 private val SwitchTrackHeight = 30.dp
@@ -48,8 +57,9 @@ private val SwitchThumbHeight = 24.dp
 
 /**
  * Apple iOS 26 Liquid Glass capsule toggle switch:
- * Elongated capsule track with spring-gliding luminous pill thumb that subtly stretches on touch.
- * Preserves existing PerfSwitch API, throttling, thumbContent (lock/reset icons), and semantics.
+ * Elongated capsule track with spring-gliding luminous pill thumb that stretches on press,
+ * supports direct horizontal drag-to-toggle with live color interpolation and tactile haptics,
+ * while strictly preserving PerfSwitch API, throttling, thumbContent, and null-callback passthrough.
  */
 @Composable
 fun PerfSwitch(
@@ -64,48 +74,53 @@ fun PerfSwitch(
 ) = androidx.compose.runtime.key(key) {
     val palette = LocalLiquidGlassPalette.current
     val a11y = LocalLiquidGlassAccessibility.current
+    val view = LocalView.current
+    val density = LocalDensity.current
     val actualInteractionSource = interactionSource ?: remember { MutableInteractionSource() }
     val pressed by actualInteractionSource.collectIsPressedAsState()
     val throttledChange = onCheckedChange?.let { throttle(it) }
 
-    val targetTrackColor = when {
-        !enabled && checked -> palette.activeSwitchTrack.copy(alpha = 0.42f)
-        !enabled && !checked -> palette.inactiveSwitchTrack.copy(alpha = 0.45f)
-        checked -> palette.activeSwitchTrack
-        else -> palette.inactiveSwitchTrack
-    }
-    val trackColor by animateColorAsState(
-        targetValue = targetTrackColor,
-        animationSpec = tween(durationMillis = if (a11y.reduceMotion) 0 else 200),
+    var isDragging by remember { mutableStateOf(false) }
+    var dragProgress by remember { mutableFloatStateOf(if (checked) 1f else 0f) }
+    var lastHalfState by remember(checked) { mutableStateOf(checked) }
+    var lastVelocityX by remember { mutableFloatStateOf(0f) }
+
+    val activeTrackColor = if (enabled) palette.activeSwitchTrack else palette.activeSwitchTrack.copy(alpha = 0.42f)
+    val inactiveTrackColor = if (enabled) palette.inactiveSwitchTrack else palette.inactiveSwitchTrack.copy(alpha = 0.45f)
+
+    val animatedTrackColor by animateColorAsState(
+        targetValue = if (checked) activeTrackColor else inactiveTrackColor,
+        animationSpec = LiquidGlassMotion.colorTween(a11y.reduceMotion, durationMillis = 200),
         label = "liquid_switch_track",
     )
+    val trackColor = if (isDragging) {
+        lerp(inactiveTrackColor, activeTrackColor, dragProgress.coerceIn(0f, 1f))
+    } else {
+        animatedTrackColor
+    }
 
     val thumbWidth by animateDpAsState(
-        targetValue = if (pressed && enabled && !a11y.reduceMotion) {
+        targetValue = if ((pressed || isDragging) && enabled && !a11y.reduceMotion) {
             SwitchThumbPressedWidth
         } else {
             SwitchThumbRestWidth
         },
-        animationSpec = spring(
-            dampingRatio = 0.72f,
-            stiffness = 520f,
-        ),
+        animationSpec = LiquidGlassMotion.snappySpring(a11y.reduceMotion),
         label = "liquid_switch_thumb_width",
     )
 
-    val maxTravel = SwitchTrackWidth - SwitchTrackPadding * 2 - thumbWidth
-    val thumbOffsetX by animateDpAsState(
-        targetValue = if (checked) maxTravel else 0.dp,
-        animationSpec = if (a11y.reduceMotion) {
-            spring(stiffness = Spring.StiffnessHigh)
-        } else {
-            spring(
-                dampingRatio = 0.74f,
-                stiffness = 480f,
-            )
-        },
+    val maxTravelDp = SwitchTrackWidth - SwitchTrackPadding * 2 - thumbWidth
+    val maxTravelPx = with(density) { maxTravelDp.toPx().coerceAtLeast(1f) }
+    val animatedOffsetDp by animateDpAsState(
+        targetValue = if (checked) maxTravelDp else 0.dp,
+        animationSpec = LiquidGlassMotion.snappySpring(a11y.reduceMotion),
         label = "liquid_switch_thumb_offset",
     )
+    val effectiveOffsetPx = if (isDragging) {
+        (dragProgress.coerceIn(0f, 1f) * maxTravelPx).roundToInt()
+    } else {
+        with(density) { animatedOffsetDp.roundToPx() }
+    }
 
     val thumbRimBrush = remember(palette) {
         Brush.linearGradient(
@@ -120,17 +135,64 @@ fun PerfSwitch(
     val interactiveModifier = if (throttledChange != null) {
         modifier
             .minimumInteractiveComponentSize()
+            .then(
+                if (enabled) {
+                    Modifier.pointerInput(checked, maxTravelPx, throttledChange) {
+                        detectHorizontalDragGestures(
+                            onDragStart = {
+                                isDragging = true
+                                dragProgress = if (checked) 1f else 0f
+                                lastHalfState = checked
+                                lastVelocityX = 0f
+                            },
+                            onHorizontalDrag = { change, dragAmount ->
+                                change.consume()
+                                lastVelocityX = dragAmount * 60f
+                                val nextProgress = (dragProgress + dragAmount / maxTravelPx).coerceIn(0f, 1f)
+                                dragProgress = nextProgress
+                                val crossedHalf = nextProgress >= 0.5f
+                                if (crossedHalf != lastHalfState) {
+                                    lastHalfState = crossedHalf
+                                    LiquidGlassHaptics.segmentTick(view)
+                                }
+                            },
+                            onDragEnd = {
+                                val nextChecked = LiquidGlassMotion.resolveSwitchDragChecked(
+                                    progress = dragProgress,
+                                    velocityX = lastVelocityX,
+                                    currentChecked = checked,
+                                )
+                                isDragging = false
+                                if (nextChecked != checked) {
+                                    LiquidGlassHaptics.toggle(view, nextChecked)
+                                    throttledChange(nextChecked)
+                                }
+                            },
+                            onDragCancel = {
+                                isDragging = false
+                            },
+                        )
+                    }
+                } else {
+                    Modifier
+                }
+            )
             .toggleable(
                 value = checked,
                 enabled = enabled,
                 role = Role.Switch,
                 interactionSource = actualInteractionSource,
                 indication = null,
-                onValueChange = throttledChange,
+                onValueChange = { next ->
+                    LiquidGlassHaptics.toggle(view, next)
+                    throttledChange(next)
+                },
             )
     } else {
         modifier
     }
+
+    val effectiveCheckedForVisuals = if (isDragging) dragProgress >= 0.5f else checked
 
     Box(
         modifier = interactiveModifier
@@ -142,7 +204,7 @@ fun PerfSwitch(
             .background(trackColor)
             .border(
                 width = 0.5.dp,
-                color = if (checked) {
+                color = if (effectiveCheckedForVisuals) {
                     Color.White.copy(alpha = if (palette.isDark) 0.16f else 0.24f)
                 } else {
                     palette.cardHairlineBorder
@@ -154,10 +216,10 @@ fun PerfSwitch(
     ) {
         Box(
             modifier = Modifier
-                .offset(x = thumbOffsetX)
+                .offset { IntOffset(effectiveOffsetPx, 0) }
                 .size(width = thumbWidth, height = SwitchThumbHeight)
                 .shadow(
-                    elevation = if (enabled) 3.dp else 0.dp,
+                    elevation = if (enabled) (if (isDragging) 5.dp else 3.dp) else 0.dp,
                     shape = CircleShape,
                     ambientColor = Color.Black.copy(alpha = 0.24f),
                     spotColor = Color.Black.copy(alpha = 0.24f),
@@ -174,7 +236,7 @@ fun PerfSwitch(
         ) {
             if (thumbContent != null) {
                 CompositionLocalProvider(
-                    LocalContentColor provides if (checked) {
+                    LocalContentColor provides if (effectiveCheckedForVisuals) {
                         palette.activeSwitchTrack
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant

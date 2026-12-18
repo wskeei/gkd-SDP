@@ -3,6 +3,11 @@ package io.github.wskeei.swipegap.ui.home
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import io.github.wskeei.swipegap.ui.style.LiquidGlassMotion
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -144,44 +149,62 @@ fun useAppListPage(): ScaffoldExt {
             }
             PerfTopAppBar(scrollBehavior = scrollBehavior, title = {
                 val firstShowSearchBar = remember { showSearchBar }
-                if (showSearchBar) {
-                    BackHandler {
-                        if (!context.justHideSoftInput()) {
-                            vm.showSearchBarFlow.value = false
-                        }
-                    }
-                    AppBarTextField(
-                        value = searchStr,
-                        onValueChange = { newValue -> vm.searchStrFlow.value = newValue.trim() },
-                        hint = "请输入应用名称/ID",
-                        modifier = if (firstShowSearchBar) Modifier else Modifier.autoFocus(),
-                    )
-                } else {
-                    val titleModifier = Modifier
-                        .noRippleClickable(
-                            onClick = throttle {
-                                scrollKey.intValue++
-                            }
-                        )
-                    if (editWhiteListMode) {
-                        BackHandler {
-                            vm.editWhiteListModeFlow.value = false
-                        }
-                    }
-                    AnimatedContent(
-                        targetState = editWhiteListMode,
-                        transitionSpec = { getUpDownTransform() },
-                    ) { localEditWhiteListMode ->
-                        if (localEditWhiteListMode) {
-                            Text(
-                                modifier = titleModifier,
-                                text = "应用白名单",
-                            )
+                val reduceMotion = LocalLiquidGlassAccessibility.current.reduceMotion
+                AnimatedContent(
+                    targetState = showSearchBar,
+                    transitionSpec = {
+                        if (reduceMotion) {
+                            fadeIn(LiquidGlassMotion.colorTween(true)) togetherWith
+                                fadeOut(LiquidGlassMotion.colorTween(true))
                         } else {
-                            Text(
-                                modifier = titleModifier,
-                                text = BottomNavItem.AppList.label,
+                            (fadeIn(LiquidGlassMotion.colorTween(false, 180)) +
+                                scaleIn(
+                                    initialScale = 0.94f,
+                                    animationSpec = LiquidGlassMotion.snappySpring(false),
+                                )) togetherWith fadeOut(LiquidGlassMotion.colorTween(false, 120))
+                        }
+                    },
+                    label = "applist_search_morph",
+                ) { searching ->
+                    if (searching) {
+                        BackHandler {
+                            if (!context.justHideSoftInput()) {
+                                vm.showSearchBarFlow.value = false
+                            }
+                        }
+                        AppBarTextField(
+                            value = searchStr,
+                            onValueChange = { newValue -> vm.searchStrFlow.value = newValue.trim() },
+                            hint = "请输入应用名称/ID",
+                            modifier = if (firstShowSearchBar) Modifier else Modifier.autoFocus(),
+                        )
+                    } else {
+                        val titleModifier = Modifier
+                            .noRippleClickable(
+                                onClick = throttle {
+                                    scrollKey.intValue++
+                                }
                             )
+                        if (editWhiteListMode) {
+                            BackHandler {
+                                vm.editWhiteListModeFlow.value = false
+                            }
+                        }
+                        AnimatedContent(
+                            targetState = editWhiteListMode,
+                            transitionSpec = { getUpDownTransform() },
+                        ) { localEditWhiteListMode ->
+                            if (localEditWhiteListMode) {
+                                Text(
+                                    modifier = titleModifier,
+                                    text = "应用白名单",
+                                )
+                            } else {
+                                Text(
+                                    modifier = titleModifier,
+                                    text = BottomNavItem.AppList.label,
+                                )
+                            }
                         }
                     }
                 }

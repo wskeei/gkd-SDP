@@ -12,9 +12,7 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Build
 import androidx.annotation.RequiresApi
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -841,15 +839,12 @@ fun LiquidGlassPillButton(
             pressed = pressed && enabled,
             reduceMotion = a11y.reduceMotion,
         ),
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium,
-        ),
+        animationSpec = LiquidGlassMotion.snappySpring(a11y.reduceMotion),
         label = "glass_pill_scale",
     )
     val pressGlow by animateFloatAsState(
         targetValue = if (pressed && enabled) 1f else 0f,
-        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        animationSpec = LiquidGlassMotion.snappySpring(a11y.reduceMotion),
         label = "glass_pill_glow",
     )
 
