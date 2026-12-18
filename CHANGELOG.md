@@ -6,6 +6,8 @@ All notable SwipeGap changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-18
+
 ### Added
 
 - Add an optional X rule that returns from the immersive video feed while
