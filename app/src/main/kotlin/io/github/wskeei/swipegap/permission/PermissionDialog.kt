@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.flow.MutableStateFlow
 import io.github.wskeei.swipegap.MainActivity
+import io.github.wskeei.swipegap.ui.component.LiquidGlassAlertDialog
 import io.github.wskeei.swipegap.util.stopCoroutine
 
 data class AuthReason(
@@ -21,7 +22,7 @@ fun AuthDialog(authReasonFlow: MutableStateFlow<AuthReason?>) {
     val authAction = authReasonFlow.collectAsState().value
     val context = LocalActivity.current as MainActivity
     if (authAction != null) {
-        AlertDialog(
+        LiquidGlassAlertDialog(
             title = {
                 Text(text = "权限请求")
             },

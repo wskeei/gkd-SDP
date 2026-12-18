@@ -49,6 +49,7 @@ import io.github.wskeei.swipegap.db.DbSet
 import io.github.wskeei.swipegap.permission.canWriteExternalStorage
 import io.github.wskeei.swipegap.permission.requiredPermission
 import io.github.wskeei.swipegap.ui.component.EmptyText
+import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
 import io.github.wskeei.swipegap.ui.component.FixedTimeText
 import io.github.wskeei.swipegap.ui.component.LocalNumberCharWidth
 import io.github.wskeei.swipegap.ui.component.PerfIcon
@@ -96,7 +97,7 @@ fun SnapshotPage() {
     )
     val timeTextWidth = measureNumberTextWidth(MaterialTheme.typography.bodySmall)
 
-    Scaffold(modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection), topBar = {
+    LiquidGlassScaffold(modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection), topBar = {
         PerfTopAppBar(
             scrollBehavior = scrollBehavior,
             navigationIcon = {

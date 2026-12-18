@@ -34,6 +34,15 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import io.github.wskeei.swipegap.MainActivity
+import io.github.wskeei.swipegap.ui.component.LiquidGlassActionCluster
+import io.github.wskeei.swipegap.ui.component.LiquidGlassAlertDialog
+import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
+import io.github.wskeei.swipegap.ui.component.LiquidGlassSegmentedControl
+import io.github.wskeei.swipegap.ui.component.LiquidGlassTextField
+import io.github.wskeei.swipegap.ui.component.PerfCheckbox
+import io.github.wskeei.swipegap.ui.component.PerfIcon
+import io.github.wskeei.swipegap.ui.component.PerfIconButton
+import io.github.wskeei.swipegap.ui.component.PerfTopAppBar
 import io.github.wskeei.swipegap.ui.share.LocalMainViewModel
 import io.github.wskeei.swipegap.util.shareFile
 import io.github.wskeei.swipegap.util.toast
@@ -64,39 +73,42 @@ fun AppInstallMonitorPage() {
         selectedDate?.let { value = vm.loadLogsForDate(it) }
     }
 
-    Scaffold(
+    LiquidGlassScaffold(
         topBar = {
-            TopAppBar(
+            PerfTopAppBar(
                 title = { Text("软件安装监测") },
                 navigationIcon = {
-                    IconButton(onClick = { mainVm.popPage() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-                    }
+                    PerfIconButton(
+                        imageVector = PerfIcon.ArrowBack,
+                        onClick = { mainVm.popPage() },
+                    )
                 },
                 actions = {
-                    IconButton(
-                        enabled = activity != null && !exporting,
-                        onClick = {
-                            scope.launch {
-                                exporting = true
-                                try {
-                                    val file = vm.exportToCsv()
-                                    if (file == null) toast("暂无数据可导出")
-                                    else activity?.shareFile(file, "导出安装记录", "text/csv")
-                                } catch (cancelled: CancellationException) {
-                                    throw cancelled
-                                } catch (_: Exception) {
-                                    toast("导出安装记录失败")
-                                } finally {
-                                    exporting = false
+                    LiquidGlassActionCluster {
+                        IconButton(
+                            enabled = activity != null && !exporting,
+                            onClick = {
+                                scope.launch {
+                                    exporting = true
+                                    try {
+                                        val file = vm.exportToCsv()
+                                        if (file == null) toast("暂无数据可导出")
+                                        else activity?.shareFile(file, "导出安装记录", "text/csv")
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (_: Exception) {
+                                        toast("导出安装记录失败")
+                                    } finally {
+                                        exporting = false
+                                    }
                                 }
-                            }
-                        },
-                    ) {
-                        Icon(Icons.Default.Share, contentDescription = "导出")
-                    }
-                    IconButton(onClick = { showAddDialog = true }) {
-                        Icon(Icons.Default.Add, contentDescription = "添加监控")
+                            },
+                        ) {
+                            Icon(Icons.Default.Share, contentDescription = "导出")
+                        }
+                        IconButton(onClick = { showAddDialog = true }) {
+                            Icon(Icons.Default.Add, contentDescription = "添加监控")
+                        }
                     }
                 }
             )
@@ -382,40 +394,33 @@ private fun AddMonitoredAppDialog(
     var inputPackageName by remember { mutableStateOf("") }
     var inputDisplayName by remember { mutableStateOf("") }
 
-    AlertDialog(
+    LiquidGlassAlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("添加监控应用")
-                PrimaryTabRow(selectedTabIndex = selectedTab) {
-                    Tab(
-                        selected = selectedTab == 0,
-                        onClick = { selectedTab = 0 },
-                        text = { Text("列表选择") }
-                    )
-                    Tab(
-                        selected = selectedTab == 1,
-                        onClick = { selectedTab = 1 },
-                        text = { Text("手动输入") }
-                    )
-                }
+                LiquidGlassSegmentedControl(
+                    items = listOf("列表选择", "手动输入"),
+                    selectedIndex = selectedTab,
+                    labelProvider = { it },
+                    onSelect = { idx, _ -> selectedTab = idx },
+                )
             }
         },
         text = {
             if (selectedTab == 0) {
                 // 列表选择模式
                 Column(modifier = Modifier.height(400.dp)) {
-                    OutlinedTextField(
+                    LiquidGlassTextField(
                         value = searchKeyword,
                         onValueChange = { vm.searchKeyword.value = it },
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = { Text("搜索应用名或包名") },
-                        leadingIcon = { Icon(androidx.compose.material.icons.Icons.Default.Search, null) },
-                        singleLine = true
+                        singleLine = true,
                     )
                     
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(
+                        PerfCheckbox(
                             checked = showSystemApps,
                             onCheckedChange = { vm.showSystemApps.value = it }
                         )

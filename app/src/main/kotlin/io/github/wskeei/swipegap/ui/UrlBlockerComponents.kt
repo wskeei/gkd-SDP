@@ -47,6 +47,8 @@ import io.github.wskeei.swipegap.data.UrlBlockerLock
 import io.github.wskeei.swipegap.data.UrlRuleGroup
 import io.github.wskeei.swipegap.data.UrlTimeRule
 import io.github.wskeei.swipegap.ui.component.AppPickerDialog
+import io.github.wskeei.swipegap.ui.component.LiquidGlassAlertDialog
+import io.github.wskeei.swipegap.ui.component.LiquidGlassModalBottomSheet
 import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.style.itemPadding
 import io.github.wskeei.swipegap.ui.style.surfaceCardColors
@@ -214,7 +216,7 @@ fun UrlGroupCard(
     }
 
     if (showDeleteConfirm) {
-        AlertDialog(
+        LiquidGlassAlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text("删除规则组") },
             text = { Text("确定要删除规则组「${group.name}」吗？组内的所有规则也会被删除。") },
@@ -373,7 +375,7 @@ fun UrlItemCard(
     }
 
     if (showDeleteConfirm) {
-        AlertDialog(
+        LiquidGlassAlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text("删除规则") },
             text = { Text("确定要删除这条规则吗？") },
@@ -444,7 +446,7 @@ fun UrlInGroupRow(
     }
 
     if (showDeleteConfirm) {
-        AlertDialog(
+        LiquidGlassAlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text("移除规则") },
             text = { Text("确定要将此规则「${rule.pattern}」删除吗？") },
@@ -542,7 +544,7 @@ fun TimeRuleRow(
     }
 
     if (showDeleteConfirm) {
-        AlertDialog(
+        LiquidGlassAlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text("删除时间规则") },
             text = { Text("确定要删除这条时间规则吗？") },
@@ -571,7 +573,7 @@ fun UrlGroupEditorSheet(
     onDismiss: () -> Unit,
     onSave: () -> Unit
 ) {
-    ModalBottomSheet(
+    LiquidGlassModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
@@ -649,7 +651,7 @@ fun UrlRuleEditorSheet(
     onDismiss: () -> Unit,
     onSave: () -> Unit
 ) {
-    ModalBottomSheet(
+    LiquidGlassModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
@@ -857,7 +859,7 @@ fun TimeRuleEditorSheet(
 ) {
     var showTemplateDialog by remember { mutableStateOf(false) }
 
-    ModalBottomSheet(
+    LiquidGlassModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
@@ -1013,7 +1015,7 @@ fun BrowserListSheet(
     onDelete: (BrowserConfig) -> Unit,
     onToggle: (BrowserConfig) -> Unit
 ) {
-    ModalBottomSheet(
+    LiquidGlassModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
@@ -1107,7 +1109,7 @@ fun BrowserEditSheet(
     val isBuiltin = vm.editingBrowser?.isBuiltin == true
     var showAppPicker by remember { mutableStateOf(false) }
 
-    ModalBottomSheet(
+    LiquidGlassModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {

@@ -45,6 +45,8 @@ import io.github.wskeei.swipegap.data.SubsConfig
 import io.github.wskeei.swipegap.db.DbSet
 import io.github.wskeei.swipegap.store.blockMatchAppListFlow
 import io.github.wskeei.swipegap.ui.component.AnimatedBooleanContent
+import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
+import io.github.wskeei.swipegap.ui.component.LiquidGlassDropdownMenu
 import io.github.wskeei.swipegap.ui.component.AnimatedIconButton
 import io.github.wskeei.swipegap.ui.component.AnimationFloatingActionButton
 import io.github.wskeei.swipegap.ui.component.AppBarTextField
@@ -127,7 +129,7 @@ fun SubsGlobalGroupExcludePage(route: SubsGlobalGroupExcludeRoute) {
         editable = false
     }))
 
-    Scaffold(
+    LiquidGlassScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             PerfTopAppBar(
@@ -224,7 +226,7 @@ fun SubsGlobalGroupExcludePage(route: SubsGlobalGroupExcludeRoute) {
                                     modifier = Modifier
                                         .wrapContentSize(Alignment.TopStart)
                                 ) {
-                                    DropdownMenu(
+                                    LiquidGlassDropdownMenu(
                                         expanded = expanded,
                                         onDismissRequest = { expanded = false }
                                     ) {

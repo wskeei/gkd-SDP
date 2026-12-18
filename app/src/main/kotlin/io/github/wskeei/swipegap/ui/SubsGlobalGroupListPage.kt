@@ -35,6 +35,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.Serializable
 import io.github.wskeei.swipegap.db.DbSet
 import io.github.wskeei.swipegap.ui.component.AnimationFloatingActionButton
+import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
+import io.github.wskeei.swipegap.ui.component.LiquidGlassDropdownMenu
 import io.github.wskeei.swipegap.ui.component.BatchActionButtonGroup
 import io.github.wskeei.swipegap.ui.component.EmptyText
 import io.github.wskeei.swipegap.ui.component.PerfIcon
@@ -104,7 +106,7 @@ fun SubsGlobalGroupListPage(route: SubsGlobalGroupListRoute) {
             }
         }
     }
-    Scaffold(
+    LiquidGlassScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             PerfTopAppBar(scrollBehavior = scrollBehavior, navigationIcon = {
@@ -185,7 +187,7 @@ fun SubsGlobalGroupListPage(route: SubsGlobalGroupListRoute) {
                         modifier = Modifier
                             .wrapContentSize(Alignment.TopStart)
                     ) {
-                        DropdownMenu(
+                        LiquidGlassDropdownMenu(
                             expanded = expanded,
                             onDismissRequest = { expanded = false }
                         ) {

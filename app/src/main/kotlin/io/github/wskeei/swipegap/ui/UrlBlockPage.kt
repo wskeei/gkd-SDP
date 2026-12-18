@@ -34,6 +34,8 @@ import kotlinx.serialization.Serializable
 import io.github.wskeei.swipegap.data.UrlBlockRule
 import io.github.wskeei.swipegap.data.UrlRuleGroup
 import io.github.wskeei.swipegap.data.UrlTimeRule
+import io.github.wskeei.swipegap.ui.component.LiquidGlassActionCluster
+import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
 import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.component.PerfIconButton
 import io.github.wskeei.swipegap.ui.component.PerfTopAppBar
@@ -66,7 +68,7 @@ fun UrlBlockPage() {
     var lockTargetTimeRule by remember { mutableStateOf<UrlTimeRule?>(null) }
     var lockTargetUrlRule by remember { mutableStateOf<UrlBlockRule?>(null) }
 
-    Scaffold(
+    LiquidGlassScaffold(
         topBar = {
             PerfTopAppBar(
                 navigationIcon = {
@@ -77,25 +79,27 @@ fun UrlBlockPage() {
                 },
                 title = { Text(text = "网址拦截") },
                 actions = {
-                    // 浏览器适配按钮
-                    IconButton(onClick = { vm.showBrowserList = true }) {
-                        Icon(
-                            PerfIcon.Settings,
-                            contentDescription = "浏览器适配",
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    // 全局锁定按钮
-                    IconButton(onClick = { showGlobalLockSheet = true }) {
-                        Icon(
-                            PerfIcon.Lock,
-                            contentDescription = "全局锁定",
-                            tint = if (globalLock?.isCurrentlyLocked == true) {
-                                MaterialTheme.colorScheme.error
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            }
-                        )
+                    LiquidGlassActionCluster {
+                        // 浏览器适配按钮
+                        IconButton(onClick = { vm.showBrowserList = true }) {
+                            Icon(
+                                PerfIcon.Settings,
+                                contentDescription = "浏览器适配",
+                                tint = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        // 全局锁定按钮
+                        IconButton(onClick = { showGlobalLockSheet = true }) {
+                            Icon(
+                                PerfIcon.Lock,
+                                contentDescription = "全局锁定",
+                                tint = if (globalLock?.isCurrentlyLocked == true) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                }
+                            )
+                        }
                     }
                 }
             )

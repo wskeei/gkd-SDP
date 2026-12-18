@@ -59,6 +59,9 @@ import io.github.wskeei.swipegap.data.AppGroup
 import io.github.wskeei.swipegap.data.BlockTimeRule
 import io.github.wskeei.swipegap.ui.component.AppIcon
 import io.github.wskeei.swipegap.ui.component.AppPickerDialog
+import io.github.wskeei.swipegap.ui.component.LiquidGlassAlertDialog
+import io.github.wskeei.swipegap.ui.component.LiquidGlassModalBottomSheet
+import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
 import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.component.PerfIconButton
 import io.github.wskeei.swipegap.ui.component.PerfTopAppBar
@@ -87,7 +90,7 @@ fun AppBlockerPage() {
     var lockTargetGroup by remember { mutableStateOf<AppGroup?>(null) }
     var lockTargetRule by remember { mutableStateOf<BlockTimeRule?>(null) }
 
-    Scaffold(
+    LiquidGlassScaffold(
         topBar = {
             PerfTopAppBar(
                 navigationIcon = {
@@ -640,7 +643,7 @@ private fun AppGroupCard(
     }
 
     if (showDeleteConfirm) {
-        AlertDialog(
+        LiquidGlassAlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text("删除应用组") },
             text = { Text("确定要删除应用组「${group.name}」吗？相关的时间规则也会被删除。") },
@@ -815,7 +818,7 @@ private fun AppRulesCard(
                 
                 // 删除确认对话框
                 if (showDeleteConfirm) {
-                    AlertDialog(
+                    LiquidGlassAlertDialog(
                         onDismissRequest = { showDeleteConfirm = false },
                         title = { Text("删除规则") },
                         text = { Text("确定要删除这条时间规则吗？") },
@@ -880,7 +883,7 @@ private fun GroupEditorSheet(
         skipPartiallyExpanded = true,
     )
 
-    ModalBottomSheet(
+    LiquidGlassModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
     ) {
@@ -1044,7 +1047,7 @@ private fun RuleEditorSheet(
         skipPartiallyExpanded = true,
     )
 
-    ModalBottomSheet(
+    LiquidGlassModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
     ) {

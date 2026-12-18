@@ -43,6 +43,7 @@ import io.github.wskeei.swipegap.data.CategoryConfig
 import io.github.wskeei.swipegap.data.RawSubscription
 import io.github.wskeei.swipegap.db.DbSet
 import io.github.wskeei.swipegap.ui.component.EmptyText
+import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
 import io.github.wskeei.swipegap.ui.component.FullscreenDialog
 import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.component.PerfIconButton
@@ -80,7 +81,7 @@ fun SubsCategoryPage(@Suppress("unused") route: SubsCategoryRoute) {
 
     val scrollKey = rememberSaveable { mutableIntStateOf(0) }
     val (scrollBehavior, listState) = useListScrollState(scrollKey)
-    Scaffold(modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection), topBar = {
+    LiquidGlassScaffold(modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection), topBar = {
         PerfTopAppBar(scrollBehavior = scrollBehavior, navigationIcon = {
             PerfIconButton(
                 imageVector = PerfIcon.ArrowBack,
@@ -270,7 +271,7 @@ fun UpsertCategoryDialog(
         }
     }
     FullscreenDialog(onDismissRequest = onDismissRequest) {
-        Scaffold(
+        LiquidGlassScaffold(
             topBar = {
                 PerfTopAppBar(
                     navigationIcon = {

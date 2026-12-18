@@ -63,6 +63,9 @@ import io.github.wskeei.swipegap.data.ConstraintConfig
 import io.github.wskeei.swipegap.data.InterceptConfig
 import io.github.wskeei.swipegap.service.AccessibilityGuardController
 import io.github.wskeei.swipegap.permission.canDrawOverlaysState
+import io.github.wskeei.swipegap.ui.component.LiquidGlassAlertDialog
+import io.github.wskeei.swipegap.ui.component.LiquidGlassModalBottomSheet
+import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
 import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.component.PerfIconButton
 import io.github.wskeei.swipegap.ui.component.PerfTopAppBar
@@ -106,7 +109,7 @@ fun FocusLockPage() {
     
     val scope = rememberCoroutineScope()
 
-    Scaffold(
+    LiquidGlassScaffold(
         topBar = {
             PerfTopAppBar(
                 navigationIcon = {
@@ -243,7 +246,7 @@ fun FocusLockPage() {
 
         // Lock Duration Sheet
         if (showLockSheet && currentLockTarget != null) {
-            ModalBottomSheet(
+            LiquidGlassModalBottomSheet(
                 onDismissRequest = { showLockSheet = false },
                 sheetState = lockSheetState
             ) {
@@ -268,7 +271,7 @@ fun FocusLockPage() {
 
         // Mindful Pause Config Sheet
         if (showPauseSheet && currentPauseTarget != null) {
-            ModalBottomSheet(
+            LiquidGlassModalBottomSheet(
                 onDismissRequest = { showPauseSheet = false },
                 sheetState = pauseSheetState
             ) {
@@ -302,7 +305,7 @@ fun FocusLockPage() {
         }
 
         if (showPermissionDialog) {
-            AlertDialog(
+            LiquidGlassAlertDialog(
                 onDismissRequest = { showPermissionDialog = false },
                 title = { Text("需要悬浮窗权限") },
                 text = { Text("全屏拦截功能需要悬浮窗权限才能正常显示。请前往设置开启。") },
@@ -329,7 +332,7 @@ fun FocusLockPage() {
         }
 
         if (showAccessibilityGuardDialog) {
-            AlertDialog(
+            LiquidGlassAlertDialog(
                 onDismissRequest = { showAccessibilityGuardDialog = false },
                 title = { Text("开启无障碍权限守护") },
                 text = {
@@ -371,7 +374,7 @@ fun FocusLockPage() {
         }
 
         if (showAccessibilityGuardDisableDialog) {
-            AlertDialog(
+            LiquidGlassAlertDialog(
                 onDismissRequest = { showAccessibilityGuardDisableDialog = false },
                 title = { Text("关闭无障碍权限守护") },
                 text = {
@@ -439,7 +442,7 @@ fun FocusLockPage() {
             val canSaveInterval = intervalInputValid && (!intervalChanged || autoReenableUiState.canEditInterval)
             val canSave = canSaveInterval && dailyLimitInputValid && (intervalChanged || dailyLimitChanged)
 
-            AlertDialog(
+            LiquidGlassAlertDialog(
                 onDismissRequest = { showAutoReenableDialog = false },
                 title = { Text("自动重开间隔") },
                 text = {

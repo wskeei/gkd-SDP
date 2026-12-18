@@ -44,6 +44,7 @@ import io.github.wskeei.swipegap.MainActivity
 import io.github.wskeei.swipegap.data.ActivityLog
 import io.github.wskeei.swipegap.db.DbSet
 import io.github.wskeei.swipegap.ui.component.AppNameText
+import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
 import io.github.wskeei.swipegap.ui.component.EmptyText
 import io.github.wskeei.swipegap.ui.component.FixedTimeText
 import io.github.wskeei.swipegap.ui.component.LocalNumberCharWidth
@@ -80,7 +81,7 @@ fun ActivityLogPage() {
     val (scrollBehavior, listState) = useListScrollState(resetKey, list.itemCount > 0)
     val timeTextWidth = measureNumberTextWidth(MaterialTheme.typography.bodySmall)
 
-    Scaffold(modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection), topBar = {
+    LiquidGlassScaffold(modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection), topBar = {
         PerfTopAppBar(
             scrollBehavior = scrollBehavior,
             navigationIcon = {

@@ -37,6 +37,7 @@ import io.github.wskeei.swipegap.permission.PermissionState
 import io.github.wskeei.swipegap.permission.appOpsRestrictStateList
 import io.github.wskeei.swipegap.permission.appOpsRestrictedFlow
 import io.github.wskeei.swipegap.ui.component.AuthButtonGroup
+import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
 import io.github.wskeei.swipegap.ui.component.EmptyText
 import io.github.wskeei.swipegap.ui.component.ManualAuthDialog
 import io.github.wskeei.swipegap.ui.component.PerfIcon
@@ -62,7 +63,7 @@ fun AppOpsAllowPage() {
     val vm = viewModel<AppOpsAllowVm>()
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val appOpsRestricted by appOpsRestrictedFlow.collectAsState()
-    Scaffold(modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection), topBar = {
+    LiquidGlassScaffold(modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection), topBar = {
         PerfTopAppBar(scrollBehavior = scrollBehavior, navigationIcon = {
             PerfIconButton(imageVector = PerfIcon.ArrowBack, onClick = {
                 mainVm.popPage()

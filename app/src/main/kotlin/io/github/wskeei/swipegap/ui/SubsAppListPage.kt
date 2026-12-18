@@ -32,6 +32,8 @@ import io.github.wskeei.swipegap.data.AppConfig
 import io.github.wskeei.swipegap.data.AppInfo
 import io.github.wskeei.swipegap.db.DbSet
 import io.github.wskeei.swipegap.ui.component.AnimatedIconButton
+import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
+import io.github.wskeei.swipegap.ui.component.LiquidGlassDropdownMenu
 import io.github.wskeei.swipegap.ui.component.AppBarTextField
 import io.github.wskeei.swipegap.ui.component.EmptyText
 import io.github.wskeei.swipegap.ui.component.MenuGroupCard
@@ -83,7 +85,7 @@ fun SubsAppListPage(route: SubsAppListRoute) {
     )
     var expanded by remember { mutableStateOf(false) }
 
-    Scaffold(
+    LiquidGlassScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             PerfTopAppBar(scrollBehavior = scrollBehavior, navigationIcon = {
@@ -142,7 +144,7 @@ fun SubsAppListPage(route: SubsAppListRoute) {
                 Box(
                     modifier = Modifier.wrapContentSize(Alignment.TopStart)
                 ) {
-                    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    LiquidGlassDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                         MenuGroupCard(inTop = true, title = "排序") {
                             var sortType by vm.sortTypeFlow.asMutableState()
                             AppSortOption.objects.forEach { option ->

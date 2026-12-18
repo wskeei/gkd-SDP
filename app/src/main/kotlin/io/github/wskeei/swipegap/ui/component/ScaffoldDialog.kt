@@ -17,7 +17,7 @@ fun ScaffoldDialog(
     onClose: () -> Unit,
     content: @Composable (ColumnScope.() -> Unit)
 ) = FullscreenDialog(onDismissRequest = onClose) {
-    Scaffold(
+    LiquidGlassScaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
             PerfTopAppBar(

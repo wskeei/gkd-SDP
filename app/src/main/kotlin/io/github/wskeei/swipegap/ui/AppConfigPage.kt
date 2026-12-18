@@ -47,6 +47,8 @@ import io.github.wskeei.swipegap.data.WechatPreset
 import io.github.wskeei.swipegap.data.prepareAppGroupsForCopy
 import io.github.wskeei.swipegap.store.storeFlow
 import io.github.wskeei.swipegap.ui.component.AnimatedBooleanContent
+import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
+import io.github.wskeei.swipegap.ui.component.LiquidGlassDropdownMenu
 import io.github.wskeei.swipegap.ui.component.AnimationFloatingActionButton
 import io.github.wskeei.swipegap.ui.component.AppNameText
 import io.github.wskeei.swipegap.ui.component.BatchActionButtonGroup
@@ -137,7 +139,7 @@ fun AppConfigPage(route: AppConfigRoute) {
     BackHandler(isSelectedMode) {
         vm.isSelectedModeFlow.value = false
     }
-    Scaffold(
+    LiquidGlassScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             PerfTopAppBar(scrollBehavior = scrollBehavior, navigationIcon = {
@@ -227,7 +229,7 @@ fun AppConfigPage(route: AppConfigRoute) {
                     modifier = Modifier.wrapContentSize(Alignment.TopStart)
                 ) {
                     key(isSelectedMode) {
-                        DropdownMenu(
+                        LiquidGlassDropdownMenu(
                             expanded = expanded,
                             onDismissRequest = { expanded = false }
                         ) {

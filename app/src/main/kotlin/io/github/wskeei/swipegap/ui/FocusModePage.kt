@@ -56,6 +56,9 @@ import io.github.wskeei.swipegap.app
 import io.github.wskeei.swipegap.data.FocusRule
 import io.github.wskeei.swipegap.data.FocusSession
 import io.github.wskeei.swipegap.ui.component.AppIcon
+import io.github.wskeei.swipegap.ui.component.LiquidGlassAlertDialog
+import io.github.wskeei.swipegap.ui.component.LiquidGlassModalBottomSheet
+import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
 import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.component.PerfIconButton
 import io.github.wskeei.swipegap.ui.component.PerfTopAppBar
@@ -89,7 +92,7 @@ fun FocusModePage() {
 
     val scope = rememberCoroutineScope()
 
-    Scaffold(
+    LiquidGlassScaffold(
         topBar = {
             PerfTopAppBar(
                 navigationIcon = {
@@ -538,7 +541,7 @@ private fun FocusRuleCard(
     }
 
     if (showDeleteConfirm) {
-        AlertDialog(
+        LiquidGlassAlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text("删除规则") },
             text = { Text("确定要删除规则「${rule.name}」吗？") },
@@ -567,7 +570,7 @@ private fun QuickStartSheet(
     onShowWhitelistPicker: () -> Unit,
     onStart: () -> Unit
 ) {
-    ModalBottomSheet(
+    LiquidGlassModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
@@ -719,7 +722,7 @@ private fun RuleEditorSheet(
     onShowWhitelistPicker: () -> Unit,
     onSave: () -> Unit
 ) {
-    ModalBottomSheet(
+    LiquidGlassModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
@@ -959,7 +962,7 @@ private fun WhitelistPickerDialog(
     val appInfoMap by appInfoMapFlow.collectAsState()
     val vm = viewModel<FocusModeVm>()
 
-    AlertDialog(
+    LiquidGlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("选择白名单应用") },
         text = {
@@ -1085,7 +1088,7 @@ private fun LockRuleSheet(
     onDismiss: () -> Unit,
     onLock: () -> Unit
 ) {
-    ModalBottomSheet(
+    LiquidGlassModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState()
     ) {
