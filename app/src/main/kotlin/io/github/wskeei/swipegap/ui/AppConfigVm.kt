@@ -13,7 +13,7 @@ import io.github.wskeei.swipegap.app
 import io.github.wskeei.swipegap.appScope
 import io.github.wskeei.swipegap.data.RawSubscription
 import io.github.wskeei.swipegap.data.SubsConfig
-import io.github.wskeei.swipegap.data.WechatPreset
+import io.github.wskeei.swipegap.data.AppRulePreset
 import io.github.wskeei.swipegap.db.DbSet
 import io.github.wskeei.swipegap.store.storeFlow
 import io.github.wskeei.swipegap.ui.component.ShowGroupState
@@ -35,6 +35,7 @@ import io.github.wskeei.swipegap.util.usedSubsEntriesFlow
 
 
 class AppConfigVm(val route: AppConfigRoute) : BaseViewModel() {
+    val presets = AppRulePreset.forApp(route.appId)
     val ruleSortTypeFlow = storeFlow.mapNew {
         RuleSortOption.objects.findOption(it.appRuleSort)
     }
@@ -59,8 +60,8 @@ class AppConfigVm(val route: AppConfigRoute) : BaseViewModel() {
 
     val localEnabledFlow = appUsedSubsIdsFlow.mapNew { LOCAL_SUBS_ID in it }
 
-    fun installWechatPreset(preset: WechatPreset) {
-        if (route.appId != WechatPreset.APP_ID || !localEnabledFlow.value) return
+    fun installAppRulePreset(preset: AppRulePreset) {
+        if (route.appId != preset.appId || !localEnabledFlow.value) return
         appScope.launchTry(Dispatchers.IO) {
             val source = app.assets.open(preset.asset).bufferedReader().use { it.readText() }
             updateSubscription {
@@ -178,8 +179,8 @@ class AppConfigVm(val route: AppConfigRoute) : BaseViewModel() {
             list.forEach { (entry, groups) ->
                 val newGroups = groups.filter { g ->
                     checkedSet.contains(Triple(entry.subsItem.id, g.groupType, g.key)) ||
-                        (route.appId == WechatPreset.APP_ID && entry.subsItem.id == LOCAL_SUBS_ID &&
-                            WechatPreset.entries.any { it.isPreset(g) })
+                        (entry.subsItem.id == LOCAL_SUBS_ID &&
+                            presets.any { it.isPreset(g) })
                 }
                 if (newGroups.isNotEmpty()) {
                     newList.add(entry to newGroups)

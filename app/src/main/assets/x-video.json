@@ -1,0 +1,20 @@
+{
+  "key": 88082,
+  "name": "X 视频-打开即退出",
+  "desc": "打开可上下滑动的沉浸式视频时自动返回，保留时间线内嵌视频",
+  "matchRoot": true,
+  "fastQuery": false,
+  "actionCd": 400,
+  "actionDelay": 120,
+  "rules": [
+    {
+      "key": 1,
+      "name": "退出沉浸式视频",
+      "matches": [
+        "[id=\"ImmersiveVideo\"][visibleToUser=true]",
+        "@ImageView[clickable=true][visibleToUser=true][desc=\"返回\" || desc=\"Back\"] <<n [id=\"VideoTab\"][visibleToUser=true]"
+      ],
+      "action": "clickNode"
+    }
+  ]
+}

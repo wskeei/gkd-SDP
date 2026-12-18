@@ -6,6 +6,11 @@ All notable SwipeGap changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Add an optional X rule that returns from the immersive video feed while
+  leaving inline timeline videos alone.
+
 ## [3.1.0] - 2026-12-14
 
 ### Added

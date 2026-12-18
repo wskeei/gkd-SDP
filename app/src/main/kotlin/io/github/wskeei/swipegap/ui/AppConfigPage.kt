@@ -43,7 +43,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.serialization.Serializable
 import io.github.wskeei.swipegap.data.ActionLog
 import io.github.wskeei.swipegap.data.RawSubscription
-import io.github.wskeei.swipegap.data.WechatPreset
 import io.github.wskeei.swipegap.data.prepareAppGroupsForCopy
 import io.github.wskeei.swipegap.store.storeFlow
 import io.github.wskeei.swipegap.ui.component.AnimatedBooleanContent
@@ -298,8 +297,8 @@ fun AppConfigPage(route: AppConfigRoute) {
         val categoryConfigs by vm.categoryConfigsFlow.collectAsState()
         val appSubsConfigs by vm.appSubsConfigsFlow.collectAsState()
         val subsPairs by vm.subsPairsFlow.collectAsState()
-        val presets = if (appId == WechatPreset.APP_ID && !firstLoading && !isSelectedMode) {
-            WechatPreset.entries.filterNot { preset ->
+        val presets = if (!firstLoading && !isSelectedMode) {
+            vm.presets.filterNot { preset ->
                 subsPairs.any { (entry, groups) ->
                     entry.subsItem.id == LOCAL_SUBS_ID && groups.any(preset::isPreset)
                 }
@@ -320,10 +319,10 @@ fun AppConfigPage(route: AppConfigRoute) {
                             title = preset.groupName,
                             subtitle = preset.subtitle,
                             checked = false,
-                            onCheckedChange = { vm.installWechatPreset(preset) },
+                            onCheckedChange = { vm.installAppRulePreset(preset) },
                         )
                     } else {
-                        Text("${preset.groupName}需先启用本地订阅及其中的微信规则", Modifier.padding(16.dp))
+                        Text("${preset.groupName}需先启用本地订阅及其中的${preset.appName}规则", Modifier.padding(16.dp))
                     }
                 }
             }
