@@ -23,6 +23,15 @@ All notable SwipeGap changes are documented here. The format follows
   cross-window blur behind where supported by the system while preserving
   `FLAG_SECURE` and existing runtime invariants.
 
+### Fixed
+
+- Make live glass blur follow scrolling content with less rendering work.
+  Reuse blur layers and effects, keep edge fades softer, and concentrate
+  color refraction near the glass rim.
+- Make the floating tab bar and segmented selectors follow the finger without
+  repeatedly loading intermediate pages; settle on the chosen destination
+  when released.
+
 ## [3.1.0] - 2026-12-14
 
 ### Added

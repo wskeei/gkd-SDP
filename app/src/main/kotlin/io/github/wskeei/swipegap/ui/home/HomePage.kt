@@ -1,13 +1,11 @@
 package io.github.wskeei.swipegap.ui.home
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -22,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,10 +34,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,19 +48,20 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 import io.github.wskeei.swipegap.ui.component.PerfIcon
+import io.github.wskeei.swipegap.ui.component.glassScrubLens
+import io.github.wskeei.swipegap.ui.component.glassScrubTrack
+import io.github.wskeei.swipegap.ui.component.rememberGlassScrub
 import io.github.wskeei.swipegap.ui.share.LocalMainViewModel
 import io.github.wskeei.swipegap.ui.style.LiquidGlassContainer
 import io.github.wskeei.swipegap.ui.style.LiquidGlassHaptics
@@ -77,7 +73,6 @@ import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassBackdrop
 import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassPalette
 import io.github.wskeei.swipegap.ui.style.liquidGlassBackdropSource
 import io.github.wskeei.swipegap.ui.style.rememberLiquidGlassBackdropState
-import kotlin.math.roundToInt
 
 sealed class BottomNavItem(
     val key: Int,
@@ -242,35 +237,16 @@ private fun LiquidGlassFloatingTabBar(
     val view = LocalView.current
     val density = LocalDensity.current
 
-    var isScrubbing by remember { mutableStateOf(false) }
-    var scrubPointerX by remember { mutableFloatStateOf(0f) }
-    var scrubDeltaX by remember { mutableFloatStateOf(0f) }
-    var scrubIndex by remember { mutableIntStateOf(selectedIndex) }
-    val latestPages by rememberUpdatedState(pages)
-    val latestSelectedIndex by rememberUpdatedState(selectedIndex)
-    val latestOnSelect by rememberUpdatedState(onSelect)
-
-    LaunchedEffect(selectedIndex, isScrubbing) {
-        if (!isScrubbing) {
-            scrubIndex = selectedIndex
-        }
-    }
+    val scrub = rememberGlassScrub(selectedIndex, pages.size)
+    val isScrubbing = scrub.dragging
 
     val effectiveMinimized = minimized && !isScrubbing && !a11y.reduceMotion
-    val barHeight by animateDpAsState(
-        targetValue = if (effectiveMinimized) 52.dp else 62.dp,
+    // Keep the optical sampling bounds constant throughout the spring. Animating the measured
+    // height used to resize/rebuild the blur surface on every frame of a long list scroll.
+    val minimizedFraction by animateFloatAsState(
+        targetValue = if (effectiveMinimized) 1f else 0f,
         animationSpec = LiquidGlassMotion.gentleSpring(a11y.reduceMotion),
-        label = "tab_bar_height",
-    )
-    val barScale by animateFloatAsState(
-        targetValue = if (effectiveMinimized) 0.94f else 1f,
-        animationSpec = LiquidGlassMotion.gentleSpring(a11y.reduceMotion),
-        label = "tab_bar_scale",
-    )
-    val barTranslationY by animateFloatAsState(
-        targetValue = if (effectiveMinimized) with(density) { 4.dp.toPx() } else 0f,
-        animationSpec = LiquidGlassMotion.gentleSpring(a11y.reduceMotion),
-        label = "tab_bar_offset_y",
+        label = "tab_bar_minimization",
     )
     val labelAlpha by animateFloatAsState(
         targetValue = if (effectiveMinimized) 0.72f else 1f,
@@ -283,24 +259,8 @@ private fun LiquidGlassFloatingTabBar(
         label = "tab_scrub_glow",
     )
 
-    val (targetStretchX, targetStretchY) = LiquidGlassMotion.resolveGelStretchScale(
-        dragDeltaPx = scrubDeltaX,
-        isDragging = isScrubbing,
-        reduceMotion = a11y.reduceMotion,
-    )
-    val lensStretchX by animateFloatAsState(
-        targetValue = targetStretchX,
-        animationSpec = LiquidGlassMotion.snappySpring(a11y.reduceMotion),
-        label = "tab_lens_stretch_x",
-    )
-    val lensStretchY by animateFloatAsState(
-        targetValue = targetStretchY,
-        animationSpec = LiquidGlassMotion.snappySpring(a11y.reduceMotion),
-        label = "tab_lens_stretch_y",
-    )
-
     val innerPadding = 5.dp
-    val activeIndex = if (isScrubbing) scrubIndex else selectedIndex
+    val activeIndex = if (isScrubbing) scrub.previewIndex else selectedIndex
 
     val navBarBottomDp = with(density) { WindowInsets.navigationBars.getBottom(density).toDp() }
     Box(
@@ -322,99 +282,36 @@ private fun LiquidGlassFloatingTabBar(
                 .padding(top = 4.dp, bottom = 10.dp)
                 .widthIn(max = 420.dp)
                 .fillMaxWidth()
-                .height(barHeight)
+                .height(62.dp)
                 .graphicsLayer {
-                    scaleX = barScale
-                    scaleY = barScale
-                    translationY = barTranslationY
+                    val compressedHeight = 1f - (10f / 62f) * minimizedFraction
+                    scaleX = 1f - 0.06f * minimizedFraction
+                    scaleY = scaleX * compressedHeight
+                    translationY = 9.dp.toPx() * minimizedFraction
                 },
             shape = CircleShape,
             variant = LiquidGlassPolicy.GlassVariant.Regular,
             opticalRole = LiquidGlassPolicy.OpticalSurfaceRole.TabBar,
             elevation = if (effectiveMinimized) 12.dp else 16.dp,
             borderWidth = 1.dp,
-            pressHighlight = scrubGlow,
+            pressHighlight = { scrubGlow },
             contentAlignment = Alignment.Center,
         ) {
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-                    .pointerInput(Unit) {
-                        detectHorizontalDragGestures(
-                            onDragStart = { startOffset ->
-                                val currentPages = latestPages
-                                isScrubbing = true
-                                scrubPointerX = startOffset.x
-                                scrubDeltaX = 0f
-                                val idx = LiquidGlassMotion.resolveScrubIndex(
-                                    pointerX = startOffset.x,
-                                    trackWidthPx = size.width.toFloat(),
-                                    itemCount = currentPages.size,
-                                )
-                                scrubIndex = idx
-                                LiquidGlassHaptics.segmentTick(view)
-                            },
-                            onHorizontalDrag = { change, dragAmount ->
-                                val currentPages = latestPages
-                                change.consume()
-                                scrubPointerX = (scrubPointerX + dragAmount).coerceIn(0f, size.width.toFloat())
-                                scrubDeltaX = dragAmount
-                                val nextIdx = LiquidGlassMotion.resolveScrubIndex(
-                                    pointerX = scrubPointerX,
-                                    trackWidthPx = size.width.toFloat(),
-                                    itemCount = currentPages.size,
-                                )
-                                if (nextIdx != scrubIndex) {
-                                    scrubIndex = nextIdx
-                                    LiquidGlassHaptics.segmentTick(view)
-                                    latestOnSelect(currentPages[nextIdx])
-                                }
-                            },
-                            onDragEnd = {
-                                val currentPages = latestPages
-                                val target = scrubIndex.coerceIn(0, currentPages.lastIndex)
-                                isScrubbing = false
-                                scrubDeltaX = 0f
-                                if (target != latestSelectedIndex) {
-                                    latestOnSelect(currentPages[target])
-                                }
-                            },
-                            onDragCancel = {
-                                isScrubbing = false
-                                scrubDeltaX = 0f
-                            },
-                        )
-                    },
+                    .glassScrubTrack(scrub, pages.size, selectedIndex) { index -> onSelect(pages[index]) },
             ) {
-                val trackWidthPx = with(density) { maxWidth.toPx() }
                 val tabWidth = maxWidth / pages.size
-                val tabWidthPx = trackWidthPx / pages.size
-                val targetOffsetPx = if (isScrubbing) {
-                    (scrubPointerX - tabWidthPx * 0.5f).coerceIn(0f, (trackWidthPx - tabWidthPx).coerceAtLeast(0f))
-                } else {
-                    tabWidthPx * selectedIndex
-                }
-                val animatedOffsetPx by animateFloatAsState(
-                    targetValue = targetOffsetPx,
-                    animationSpec = if (isScrubbing) {
-                        LiquidGlassMotion.snappySpring(a11y.reduceMotion)
-                    } else {
-                        LiquidGlassMotion.fluidSpring(a11y.reduceMotion)
-                    },
-                    label = "tab_lens_offset_px",
-                )
+                val tabWidthPx = with(density) { tabWidth.toPx() }
 
                 // Concentric gliding active lens capsule (tonal highlight, avoiding glass-on-glass)
                 Box(
                     modifier = Modifier
-                        .offset { IntOffset(animatedOffsetPx.roundToInt(), 0) }
                         .width(tabWidth)
                         .fillMaxHeight()
-                        .graphicsLayer {
-                            scaleX = lensStretchX
-                            scaleY = lensStretchY
-                        }
+                        .glassScrubLens(scrub, tabWidthPx)
                         .clip(CircleShape)
                         .background(
                             if (a11y.reduceTransparency) {
@@ -477,11 +374,12 @@ private fun LiquidGlassFloatingTabBar(
                                 .fillMaxHeight()
                                 .graphicsLayer {
                                     scaleX = itemScale
-                                    scaleY = itemScale
+                                    // Keep icons and labels in proportion while the capsule compresses.
+                                    scaleY = itemScale / (1f - (10f / 62f) * minimizedFraction)
                                 }
                                 .clip(CircleShape)
                                 .semantics {
-                                    selected = isSelected
+                                    selected = index == selectedIndex
                                 }
                                 .clickable(
                                     interactionSource = interactionSource,
