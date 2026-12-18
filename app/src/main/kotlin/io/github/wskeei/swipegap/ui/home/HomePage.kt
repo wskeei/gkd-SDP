@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -55,7 +56,10 @@ import io.github.wskeei.swipegap.ui.style.LiquidGlassContainer
 import io.github.wskeei.swipegap.ui.style.LiquidGlassPolicy
 import io.github.wskeei.swipegap.ui.style.LiquidGlassScrollEdge
 import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassAccessibility
+import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassBackdrop
 import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassPalette
+import io.github.wskeei.swipegap.ui.style.liquidGlassBackdropSource
+import io.github.wskeei.swipegap.ui.style.rememberLiquidGlassBackdropState
 
 sealed class BottomNavItem(
     val key: Int,
@@ -114,21 +118,32 @@ fun HomePage() {
     )
     val selectedIndex = pages.indexOfFirst { it.navItem.key == tab }.coerceAtLeast(0)
     val page = pages[selectedIndex]
+    val backdropState = rememberLiquidGlassBackdropState()
 
-    Scaffold(
-        modifier = page.modifier,
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = page.topBar,
-        floatingActionButton = page.floatingActionButton,
-        bottomBar = {
-            LiquidGlassFloatingTabBar(
-                pages = pages,
-                selectedIndex = selectedIndex,
-                onSelect = { mainVm.handleClickTab(it.navItem) },
-            )
-        },
-        content = page.content,
-    )
+    CompositionLocalProvider(LocalLiquidGlassBackdrop provides backdropState) {
+        Scaffold(
+            modifier = page.modifier,
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = page.topBar,
+            floatingActionButton = page.floatingActionButton,
+            bottomBar = {
+                LiquidGlassFloatingTabBar(
+                    pages = pages,
+                    selectedIndex = selectedIndex,
+                    onSelect = { mainVm.handleClickTab(it.navItem) },
+                )
+            },
+            content = { contentPadding ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .liquidGlassBackdropSource(backdropState),
+                ) {
+                    page.content(contentPadding)
+                }
+            },
+        )
+    }
 }
 
 /**
@@ -169,6 +184,7 @@ private fun LiquidGlassFloatingTabBar(
                 .height(barHeight),
             shape = CircleShape,
             variant = LiquidGlassPolicy.GlassVariant.Regular,
+            opticalRole = LiquidGlassPolicy.OpticalSurfaceRole.TabBar,
             elevation = 16.dp,
             borderWidth = 1.dp,
             contentAlignment = Alignment.Center,

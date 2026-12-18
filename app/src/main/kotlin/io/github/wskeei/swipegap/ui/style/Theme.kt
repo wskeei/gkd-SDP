@@ -1,7 +1,13 @@
 package io.github.wskeei.swipegap.ui.style
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.PowerManager
 import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
+import androidx.core.content.ContextCompat
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -101,13 +107,39 @@ fun AppTheme(
             )
         }.getOrDefault(1f)
     }
-    val glassAccessibility = remember(reduceTransparency, systemAnimatorScale) {
+    val powerManager = remember {
+        app.getSystemService(PowerManager::class.java)
+    }
+    var powerSaveMode by remember {
+        mutableStateOf(powerManager?.isPowerSaveMode == true)
+    }
+    DisposableEffect(powerManager) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                powerSaveMode = powerManager?.isPowerSaveMode == true
+            }
+        }
+        val filter = IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
+        runCatching {
+            ContextCompat.registerReceiver(
+                app,
+                receiver,
+                filter,
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+        }
+        onDispose {
+            runCatching { app.unregisterReceiver(receiver) }
+        }
+    }
+    val glassAccessibility = remember(reduceTransparency, systemAnimatorScale, powerSaveMode) {
         LiquidGlassPolicy.AccessibilityState(
             reduceTransparency = reduceTransparency,
             reduceMotion = LiquidGlassPolicy.resolveReduceMotion(
                 userReduceMotion = false,
                 systemAnimatorDurationScale = systemAnimatorScale,
             ),
+            powerSaveMode = powerSaveMode,
         )
     }
 

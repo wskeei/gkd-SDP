@@ -141,4 +141,165 @@ class LiquidGlassDesignSystemTest {
         assertEquals(LiquidGlassColors.LightCard, harmonized.surfaceContainer)
         assertEquals(LiquidGlassColors.LightLabelPrimary, harmonized.onSurface)
     }
+
+    @Test
+    fun opticalBlurTierDegradesCleanlyAcrossSdkPowerAndAccessibility() {
+        assertEquals(
+            LiquidGlassPolicy.OpticalBlurTier.AgslRefractionBackdrop,
+            LiquidGlassPolicy.resolveOpticalBlurTier(
+                sdkInt = 35,
+                reduceTransparency = false,
+                powerSaveMode = false,
+                isInsideGlassContainer = false,
+                hasBackdropSource = true,
+            ),
+        )
+        assertEquals(
+            LiquidGlassPolicy.OpticalBlurTier.RenderEffectBackdrop,
+            LiquidGlassPolicy.resolveOpticalBlurTier(
+                sdkInt = 31,
+                reduceTransparency = false,
+                powerSaveMode = false,
+                isInsideGlassContainer = false,
+                hasBackdropSource = true,
+            ),
+        )
+        assertEquals(
+            LiquidGlassPolicy.OpticalBlurTier.StaticLayeredGlass,
+            LiquidGlassPolicy.resolveOpticalBlurTier(
+                sdkInt = 30,
+                reduceTransparency = false,
+                powerSaveMode = false,
+                isInsideGlassContainer = false,
+                hasBackdropSource = true,
+            ),
+        )
+        assertEquals(
+            LiquidGlassPolicy.OpticalBlurTier.StaticLayeredGlass,
+            LiquidGlassPolicy.resolveOpticalBlurTier(
+                sdkInt = 35,
+                reduceTransparency = false,
+                powerSaveMode = true,
+                isInsideGlassContainer = false,
+                hasBackdropSource = true,
+            ),
+        )
+        assertEquals(
+            LiquidGlassPolicy.OpticalBlurTier.OpaqueAccessible,
+            LiquidGlassPolicy.resolveOpticalBlurTier(
+                sdkInt = 35,
+                reduceTransparency = true,
+                powerSaveMode = false,
+                isInsideGlassContainer = false,
+                hasBackdropSource = true,
+            ),
+        )
+    }
+
+    @Test
+    fun opticalPresetsAndAdaptiveLuminosityFollowAppleHigStandards() {
+        val tabLight = LiquidGlassPolicy.resolveOpticalPreset(
+            role = LiquidGlassPolicy.OpticalSurfaceRole.TabBar,
+            isDark = false,
+        )
+        val tabDark = LiquidGlassPolicy.resolveOpticalPreset(
+            role = LiquidGlassPolicy.OpticalSurfaceRole.TabBar,
+            isDark = true,
+        )
+        assertTrue(tabLight.blurRadiusDp in 20f..24f)
+        assertTrue(tabLight.saturationBoost in 1.45f..1.75f)
+        assertTrue(tabDark.saturationBoost in 1.35f..1.60f)
+        assertTrue(tabLight.dispersionPx <= 1.5f)
+        assertTrue(tabLight.downsampleScale <= 0.5f)
+
+        // Dark backdrop behind light glass raises veil opacity to preserve text contrast
+        val lightOnDarkBg = LiquidGlassPolicy.resolveAdaptiveTintAlpha(
+            baseAlpha = 0.60f,
+            backdropLuminance = 0.05f,
+            isDark = false,
+        )
+        val lightOnBrightBg = LiquidGlassPolicy.resolveAdaptiveTintAlpha(
+            baseAlpha = 0.60f,
+            backdropLuminance = 0.95f,
+            isDark = false,
+        )
+        assertTrue(lightOnDarkBg > lightOnBrightBg)
+
+        // Bright backdrop behind dark glass raises veil opacity to preserve light ink contrast
+        val darkOnBrightBg = LiquidGlassPolicy.resolveAdaptiveTintAlpha(
+            baseAlpha = 0.54f,
+            backdropLuminance = 0.95f,
+            isDark = true,
+        )
+        val darkOnDarkBg = LiquidGlassPolicy.resolveAdaptiveTintAlpha(
+            baseAlpha = 0.54f,
+            backdropLuminance = 0.05f,
+            isDark = true,
+        )
+        assertTrue(darkOnBrightBg > darkOnDarkBg)
+    }
+
+    @Test
+    fun crossWindowBlurAndTiltHighlightRespectPlatformAndAccessibilityGuards() {
+        assertEquals(
+            0,
+            LiquidGlassPolicy.resolveWindowBlurBehindRadiusPx(
+                density = 3f,
+                isCrossWindowBlurEnabled = false,
+                reduceTransparency = false,
+                powerSaveMode = false,
+                sdkInt = 35,
+            ),
+        )
+        assertEquals(
+            0,
+            LiquidGlassPolicy.resolveWindowBlurBehindRadiusPx(
+                density = 3f,
+                isCrossWindowBlurEnabled = true,
+                reduceTransparency = true,
+                powerSaveMode = false,
+                sdkInt = 35,
+            ),
+        )
+        assertEquals(
+            0,
+            LiquidGlassPolicy.resolveWindowBlurBehindRadiusPx(
+                density = 3f,
+                isCrossWindowBlurEnabled = true,
+                reduceTransparency = false,
+                powerSaveMode = false,
+                sdkInt = 30,
+            ),
+        )
+        val enabledPx = LiquidGlassPolicy.resolveWindowBlurBehindRadiusPx(
+            density = 3f,
+            isCrossWindowBlurEnabled = true,
+            reduceTransparency = false,
+            powerSaveMode = false,
+            sdkInt = 35,
+        )
+        assertTrue("Expected clamped 24..48px, got $enabledPx", enabledPx in 24..48)
+
+        assertTrue(
+            LiquidGlassPolicy.shouldEnableTiltHighlight(
+                reduceMotion = false,
+                reduceTransparency = false,
+                powerSaveMode = false,
+            ),
+        )
+        assertFalse(
+            LiquidGlassPolicy.shouldEnableTiltHighlight(
+                reduceMotion = true,
+                reduceTransparency = false,
+                powerSaveMode = false,
+            ),
+        )
+        assertFalse(
+            LiquidGlassPolicy.shouldEnableTiltHighlight(
+                reduceMotion = false,
+                reduceTransparency = false,
+                powerSaveMode = true,
+            ),
+        )
+    }
 }

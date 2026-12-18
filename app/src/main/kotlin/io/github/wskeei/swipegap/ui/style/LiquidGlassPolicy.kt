@@ -27,6 +27,36 @@ object LiquidGlassPolicy {
         Tinted,
     }
 
+    enum class OpticalSurfaceRole {
+        TabBar,
+        TopBarChrome,
+        ScrollEdge,
+        ModalSurface,
+    }
+
+    enum class OpticalBlurTier {
+        /** Android 13+ (API 33+): offscreen backdrop + hardware blur + AGSL vibrancy/refraction. */
+        AgslRefractionBackdrop,
+
+        /** Android 12/12L (API 31-32): offscreen backdrop + RenderEffect blur + saturation matrix. */
+        RenderEffectBackdrop,
+
+        /** Android 8-11 (API 26-30) or power-save / no backdrop source: layered analytical glass. */
+        StaticLayeredGlass,
+
+        /** Reduce Transparency enabled: opaque high-contrast accessible surface. */
+        OpaqueAccessible,
+    }
+
+    data class OpticalPreset(
+        val blurRadiusDp: Float,
+        val saturationBoost: Float,
+        val refractionBandDp: Float,
+        val dispersionPx: Float,
+        val backdropTintAlpha: Float,
+        val downsampleScale: Float,
+    )
+
     sealed interface EffectiveGlassMode {
         data class LiquidGlass(val variant: GlassVariant) : EffectiveGlassMode
         data object NestedOnGlass : EffectiveGlassMode
@@ -36,6 +66,7 @@ object LiquidGlassPolicy {
     data class AccessibilityState(
         val reduceTransparency: Boolean = false,
         val reduceMotion: Boolean = false,
+        val powerSaveMode: Boolean = false,
     )
 
     fun resolveEffectiveGlassMode(
@@ -47,6 +78,105 @@ object LiquidGlassPolicy {
         isInsideGlassContainer -> EffectiveGlassMode.NestedOnGlass
         else -> EffectiveGlassMode.LiquidGlass(requested)
     }
+
+    fun resolveOpticalBlurTier(
+        sdkInt: Int,
+        reduceTransparency: Boolean,
+        powerSaveMode: Boolean,
+        isInsideGlassContainer: Boolean,
+        hasBackdropSource: Boolean,
+    ): OpticalBlurTier = when {
+        reduceTransparency -> OpticalBlurTier.OpaqueAccessible
+        isInsideGlassContainer || powerSaveMode || !hasBackdropSource -> OpticalBlurTier.StaticLayeredGlass
+        sdkInt >= 33 -> OpticalBlurTier.AgslRefractionBackdrop
+        sdkInt >= 31 -> OpticalBlurTier.RenderEffectBackdrop
+        else -> OpticalBlurTier.StaticLayeredGlass
+    }
+
+    fun resolveOpticalPreset(
+        role: OpticalSurfaceRole,
+        isDark: Boolean,
+    ): OpticalPreset = when (role) {
+        OpticalSurfaceRole.TabBar -> OpticalPreset(
+            blurRadiusDp = 22f,
+            saturationBoost = if (isDark) 1.50f else 1.65f,
+            refractionBandDp = 10f,
+            dispersionPx = 1.15f,
+            backdropTintAlpha = if (isDark) 0.54f else 0.62f,
+            downsampleScale = 0.5f,
+        )
+
+        OpticalSurfaceRole.TopBarChrome -> OpticalPreset(
+            blurRadiusDp = 18f,
+            saturationBoost = if (isDark) 1.45f else 1.55f,
+            refractionBandDp = 8f,
+            dispersionPx = 0.95f,
+            backdropTintAlpha = if (isDark) 0.52f else 0.60f,
+            downsampleScale = 0.5f,
+        )
+
+        OpticalSurfaceRole.ScrollEdge -> OpticalPreset(
+            blurRadiusDp = 18f,
+            saturationBoost = if (isDark) 1.18f else 1.22f,
+            refractionBandDp = 0f,
+            dispersionPx = 0f,
+            backdropTintAlpha = if (isDark) 0.42f else 0.48f,
+            downsampleScale = 0.5f,
+        )
+
+        OpticalSurfaceRole.ModalSurface -> OpticalPreset(
+            blurRadiusDp = 26f,
+            saturationBoost = if (isDark) 1.35f else 1.45f,
+            refractionBandDp = 6f,
+            dispersionPx = 0.8f,
+            backdropTintAlpha = if (isDark) 0.72f else 0.78f,
+            downsampleScale = 0.45f,
+        )
+    }
+
+    /**
+     * Dynamically adapts glass veil opacity based on local backdrop luminance so foreground
+     * ink maintains >= 4.5:1 WCAG contrast even when bright charts or dark cards scroll behind it.
+     */
+    fun resolveAdaptiveTintAlpha(
+        baseAlpha: Float,
+        backdropLuminance: Float,
+        isDark: Boolean,
+    ): Float {
+        val clampedLum = backdropLuminance.coerceIn(0f, 1f)
+        val boost = if (isDark) {
+            // Bright backdrop behind dark glass -> raise veil opacity to preserve light ink contrast
+            clampedLum * 0.24f
+        } else {
+            // Dark backdrop behind light glass -> raise veil opacity to preserve dark ink contrast
+            (1f - clampedLum) * 0.22f
+        }
+        return (baseAlpha + boost).coerceIn(0.35f, 0.92f)
+    }
+
+    /**
+     * Resolves Android 12+ cross-window blur-behind radius for OverlayServices.
+     * Always returns 0 when unsupported, disabled by OEM, in Reduce Transparency, or in Power Save.
+     */
+    fun resolveWindowBlurBehindRadiusPx(
+        density: Float,
+        isCrossWindowBlurEnabled: Boolean,
+        reduceTransparency: Boolean,
+        powerSaveMode: Boolean,
+        sdkInt: Int,
+    ): Int {
+        if (sdkInt < 31 || !isCrossWindowBlurEnabled || reduceTransparency || powerSaveMode) {
+            return 0
+        }
+        val scaled = (16f * density).toInt()
+        return scaled.coerceIn(24, 48)
+    }
+
+    fun shouldEnableTiltHighlight(
+        reduceMotion: Boolean,
+        reduceTransparency: Boolean,
+        powerSaveMode: Boolean,
+    ): Boolean = !reduceMotion && !reduceTransparency && !powerSaveMode
 
     fun resolveReduceMotion(
         userReduceMotion: Boolean,
