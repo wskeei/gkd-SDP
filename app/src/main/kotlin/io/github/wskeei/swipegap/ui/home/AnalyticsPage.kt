@@ -29,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.wskeei.swipegap.ui.UsageGuardReviewRoute
 import io.github.wskeei.swipegap.ui.component.LiquidGlassLargeTitle
-import io.github.wskeei.swipegap.ui.component.LiquidGlassLayoutPolicy
 import io.github.wskeei.swipegap.ui.component.LiquidGlassSegmentedControl
 import io.github.wskeei.swipegap.ui.component.PerfTopAppBar
 import io.github.wskeei.swipegap.ui.component.liquidGlassContentWidth
@@ -46,7 +44,6 @@ import io.github.wskeei.swipegap.ui.share.LocalMainViewModel
 import io.github.wskeei.swipegap.ui.style.LiquidGlassContainer
 import io.github.wskeei.swipegap.ui.style.LiquidGlassPolicy
 import io.github.wskeei.swipegap.ui.style.LiquidGlassShapes
-import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassAccessibility
 import io.github.wskeei.swipegap.ui.style.itemHorizontalPadding
 import io.github.wskeei.swipegap.ui.style.liquidGlassContentBorder
 import io.github.wskeei.swipegap.ui.style.surfaceCardColors
@@ -68,14 +65,7 @@ fun useAnalyticsPage(): ScaffoldExt {
         }
     }
 
-    val density = LocalDensity.current
-    val collapseRangePx = with(density) { 44.dp.toPx() }
-    val reduceMotion = LocalLiquidGlassAccessibility.current.reduceMotion
-    val largeTitleCollapse = LiquidGlassLayoutPolicy.resolveLargeTitleCollapseFraction(
-        scrollOffsetPx = scrollState.value.toFloat(),
-        collapseRangePx = collapseRangePx,
-        reduceMotion = reduceMotion,
-    )
+    val largeTitleCollapse by rememberHomeTitleCollapse { scrollState.value.toFloat() }
 
     return ScaffoldExt(
         navItem = BottomNavItem.Analytics,
@@ -83,7 +73,7 @@ fun useAnalyticsPage(): ScaffoldExt {
         topBar = {
             PerfTopAppBar(
                 scrollBehavior = scrollBehavior,
-                inlineTitleAlpha = largeTitleCollapse,
+                inlineTitleAlpha = { largeTitleCollapse },
                 title = { Text(text = BottomNavItem.Analytics.label) },
                 actions = {
                     LiquidGlassContainer(
@@ -133,7 +123,7 @@ fun useAnalyticsPage(): ScaffoldExt {
             ) {
                 LiquidGlassLargeTitle(
                     title = BottomNavItem.Analytics.label,
-                    collapseFraction = largeTitleCollapse,
+                    collapseFraction = { largeTitleCollapse },
                 )
             // Time Range Selector (Apple iOS 26 Liquid Glass Segmented Control)
             val ranges = DigitalSelfDisciplineReviewPolicy.Range.entries

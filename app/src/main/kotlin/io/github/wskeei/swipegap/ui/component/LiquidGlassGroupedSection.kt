@@ -69,10 +69,9 @@ fun Modifier.liquidGlassContentWidth(
 @Composable
 fun LiquidGlassLargeTitle(
     title: String,
-    collapseFraction: Float,
+    collapseFraction: () -> Float,
     modifier: Modifier = Modifier,
 ) {
-    val alpha = (1f - collapseFraction * 1.35f).coerceIn(0f, 1f)
     Text(
         text = title,
         style = MaterialTheme.typography.displaySmall,
@@ -84,8 +83,9 @@ fun LiquidGlassLargeTitle(
             .fillMaxWidth()
             .padding(top = 2.dp, bottom = 6.dp)
             .graphicsLayer {
-                this.alpha = alpha
-                val scale = 1f - collapseFraction * 0.04f
+                val fraction = collapseFraction()
+                alpha = (1f - fraction * 1.35f).coerceIn(0f, 1f)
+                val scale = 1f - fraction * 0.04f
                 scaleX = scale
                 scaleY = scale
             },

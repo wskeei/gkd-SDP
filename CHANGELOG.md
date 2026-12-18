@@ -6,6 +6,12 @@ All notable SwipeGap changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Avoid recomposing the main screen on every scroll update just to animate the
+  title. Calculate analytics summaries in the background and reuse glass drawing
+  layers without reducing blur, refraction, or animation fidelity.
+
 ## [3.2.0] - 2026-12-18
 
 ### Added

@@ -81,7 +81,6 @@ import io.github.wskeei.swipegap.ui.component.LiquidGlassButton
 import io.github.wskeei.swipegap.ui.component.LiquidGlassGroupedCard
 import io.github.wskeei.swipegap.ui.component.LiquidGlassInsetDivider
 import io.github.wskeei.swipegap.ui.component.LiquidGlassLargeTitle
-import io.github.wskeei.swipegap.ui.component.LiquidGlassLayoutPolicy
 import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
 import io.github.wskeei.swipegap.ui.component.LiquidGlassSectionHeader
 import io.github.wskeei.swipegap.ui.component.LiquidGlassTextField
@@ -102,7 +101,6 @@ import io.github.wskeei.swipegap.ui.share.LocalMainViewModel
 import io.github.wskeei.swipegap.ui.share.asMutableState
 import io.github.wskeei.swipegap.ui.style.EmptyHeight
 import io.github.wskeei.swipegap.ui.style.LiquidGlassShapes
-import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassAccessibility
 import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassPalette
 import io.github.wskeei.swipegap.ui.style.iconTextSize
 import io.github.wskeei.swipegap.ui.style.itemHorizontalPadding
@@ -363,14 +361,7 @@ fun useSettingsPage(): ScaffoldExt {
             }
         }
     }
-    val density = LocalDensity.current
-    val collapseRangePx = with(density) { 44.dp.toPx() }
-    val reduceMotion = LocalLiquidGlassAccessibility.current.reduceMotion
-    val largeTitleCollapse = LiquidGlassLayoutPolicy.resolveLargeTitleCollapseFraction(
-        scrollOffsetPx = scrollState.value.toFloat(),
-        collapseRangePx = collapseRangePx,
-        reduceMotion = reduceMotion,
-    )
+    val largeTitleCollapse by rememberHomeTitleCollapse { scrollState.value.toFloat() }
 
     return ScaffoldExt(
         navItem = BottomNavItem.Settings,
@@ -378,7 +369,7 @@ fun useSettingsPage(): ScaffoldExt {
         topBar = {
             PerfTopAppBar(
                 scrollBehavior = scrollBehavior,
-                inlineTitleAlpha = largeTitleCollapse,
+                inlineTitleAlpha = { largeTitleCollapse },
                 title = {
                     Text(
                         text = BottomNavItem.Settings.label,
@@ -397,7 +388,7 @@ fun useSettingsPage(): ScaffoldExt {
             Column(modifier = Modifier.liquidGlassContentWidth()) {
                 LiquidGlassLargeTitle(
                     title = BottomNavItem.Settings.label,
-                    collapseFraction = largeTitleCollapse,
+                    collapseFraction = { largeTitleCollapse },
                     modifier = Modifier.padding(horizontal = itemHorizontalPadding),
                 )
             LiquidGlassSectionHeader(title = "常规")

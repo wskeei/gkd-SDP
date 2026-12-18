@@ -42,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -60,7 +59,6 @@ import io.github.wskeei.swipegap.ui.component.AnimationFloatingActionButton
 import io.github.wskeei.swipegap.ui.component.LiquidGlassActionCluster
 import io.github.wskeei.swipegap.ui.component.LiquidGlassDropdownMenu
 import io.github.wskeei.swipegap.ui.component.LiquidGlassLargeTitle
-import io.github.wskeei.swipegap.ui.component.LiquidGlassLayoutPolicy
 import io.github.wskeei.swipegap.ui.component.LiquidGlassPullToRefreshBox
 import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.component.PerfIconButton
@@ -163,19 +161,10 @@ fun useSubsManagePage(): ScaffoldExt {
 
     val scrollKey = rememberSaveable { mutableIntStateOf(0) }
     val (scrollBehavior, lazyListState) = usePinnedScrollBehaviorState(scrollKey)
-    val density = LocalDensity.current
-    val collapseRangePx = with(density) { 44.dp.toPx() }
     val reduceMotion = LocalLiquidGlassAccessibility.current.reduceMotion
-    val largeTitleScrollOffsetPx = if (lazyListState.firstVisibleItemIndex > 0) {
-        collapseRangePx
-    } else {
-        lazyListState.firstVisibleItemScrollOffset.toFloat()
+    val largeTitleCollapse by rememberHomeTitleCollapse { rangePx ->
+        if (lazyListState.firstVisibleItemIndex > 0) rangePx else lazyListState.firstVisibleItemScrollOffset.toFloat()
     }
-    val largeTitleCollapse = LiquidGlassLayoutPolicy.resolveLargeTitleCollapseFraction(
-        scrollOffsetPx = largeTitleScrollOffsetPx,
-        collapseRangePx = collapseRangePx,
-        reduceMotion = reduceMotion,
-    )
     LaunchedEffect(null) {
         mainVm.resetPageScrollEvent.collect {
             if (it == BottomNavItem.SubsManage) {
@@ -195,7 +184,7 @@ fun useSubsManagePage(): ScaffoldExt {
             }
             PerfTopAppBar(
                 scrollBehavior = scrollBehavior,
-                inlineTitleAlpha = if (isSelectedMode) 1f else largeTitleCollapse,
+                inlineTitleAlpha = { if (isSelectedMode) 1f else largeTitleCollapse },
                 navigationIcon = {
                 AnimatedContent(
                     targetState = isSelectedMode,
@@ -453,7 +442,7 @@ fun useSubsManagePage(): ScaffoldExt {
                     item(key = "large_title", contentType = "large_title") {
                         LiquidGlassLargeTitle(
                             title = BottomNavItem.SubsManage.label,
-                            collapseFraction = if (isSelectedMode) 1f else largeTitleCollapse,
+                            collapseFraction = { if (isSelectedMode) 1f else largeTitleCollapse },
                             modifier = Modifier.padding(horizontal = itemHorizontalPadding),
                         )
                     }
