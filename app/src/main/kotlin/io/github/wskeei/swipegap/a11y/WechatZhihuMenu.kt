@@ -2,11 +2,11 @@ package io.github.wskeei.swipegap.a11y
 
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
-import io.github.wskeei.swipegap.data.WechatPreset
+import io.github.wskeei.swipegap.data.WECHAT_APP_ID
 import kotlinx.coroutines.delay
 
 private fun AccessibilityNodeInfo.views(id: String) =
-    findAccessibilityNodeInfosByViewId("${WechatPreset.APP_ID}:id/$id").filter { it.isVisibleToUser }
+    findAccessibilityNodeInfosByViewId("${WECHAT_APP_ID}:id/$id").filter { it.isVisibleToUser }
 
 private fun AccessibilityNodeInfo.button(id: String) =
     views(id).singleOrNull()?.takeIf { it.isClickable && it.isEnabled }
@@ -44,7 +44,7 @@ private suspend fun A11yCommonImpl.awaitWechatWindow(
         delay(100)
         if (!current()) return null
         val root = windowNodeInfo ?: return@repeat
-        if (root.packageName?.toString() != WechatPreset.APP_ID) return null
+        if (root.packageName?.toString() != WECHAT_APP_ID) return null
         if (ready(root)) return root
     }
     return null
@@ -56,7 +56,7 @@ internal suspend fun WechatZhihuLaunch.checkWechatMenu(
 ): Boolean {
     try {
         val root = service.windowNodeInfo ?: return false
-        if (root.packageName?.toString() != WechatPreset.APP_ID) return false
+        if (root.packageName?.toString() != WECHAT_APP_ID) return false
         val more = root.homeMenuButton() ?: return false
         if (!current() || !more.refresh() || !more.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return false
         val menu = service.awaitWechatWindow(current) {

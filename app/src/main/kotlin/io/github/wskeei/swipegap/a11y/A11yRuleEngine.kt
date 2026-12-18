@@ -33,7 +33,8 @@ import io.github.wskeei.swipegap.data.ResolvedRule
 import io.github.wskeei.swipegap.data.RpcError
 import io.github.wskeei.swipegap.data.RuleStatus
 import io.github.wskeei.swipegap.data.SelfControlAttempt
-import io.github.wskeei.swipegap.data.WechatPreset
+import io.github.wskeei.swipegap.data.WECHAT_APP_ID
+import io.github.wskeei.swipegap.data.AppRulePreset
 import io.github.wskeei.swipegap.data.toSelectorRuleSnapshot
 import io.github.wskeei.swipegap.db.DbSet
 import io.github.wskeei.swipegap.isActivityVisible
@@ -160,18 +161,18 @@ class A11yRuleEngine(val service: A11yCommonImpl) {
         zhihuRechecks = scope.launch(Dispatchers.IO) {
             combine(activityRuleFlow, storeFlow) { activity, store ->
                 val top = activity.topActivity
-                if (store.enableMatch && top.appId == WechatPreset.APP_ID &&
+                if (store.enableMatch && top.appId == WECHAT_APP_ID &&
                     WechatZhihuLaunch.isMiniProgram(top.activityId)
                 ) {
                     activity.activityRules.firstOrNull {
-                        it.subsItem.id == LOCAL_SUBS_ID && WechatPreset.Zhihu.isPreset(it.group)
+                        it.subsItem.id == LOCAL_SUBS_ID && AppRulePreset.Zhihu.isPreset(it.group)
                     }?.let { top.activityId to it }
                 } else null
             }.distinctUntilChanged().collectLatest { visit ->
                 if (visit == null) return@collectLatest
                 val (activityId, rule) = visit
                 fun current() = effective && storeFlow.value.enableMatch && isInteractive &&
-                    topActivityFlow.value.sameAs(WechatPreset.APP_ID, activityId) &&
+                    topActivityFlow.value.sameAs(WECHAT_APP_ID, activityId) &&
                     rule in activityRuleFlow.value.activityRules
                 // Allow the entry rule to act first. Recheck a late-loading or restored page.
                 delay(3_000)
@@ -190,8 +191,8 @@ class A11yRuleEngine(val service: A11yCommonImpl) {
         }
     }
 
-    private fun RuleSummary.hasZhihuPreset() = appIdToRules[WechatPreset.APP_ID].orEmpty().any {
-        it.subsItem.id == LOCAL_SUBS_ID && WechatPreset.Zhihu.isPreset(it.group)
+    private fun RuleSummary.hasZhihuPreset() = appIdToRules[WECHAT_APP_ID].orEmpty().any {
+        it.subsItem.id == LOCAL_SUBS_ID && AppRulePreset.Zhihu.isPreset(it.group)
     }
 
     // WeChat detaches the entry before the normal 100 ms event batch arrives.
@@ -203,7 +204,7 @@ class A11yRuleEngine(val service: A11yCommonImpl) {
         val defaultEvents = defaults.eventTypes
         wechatObserver = scope.launch {
             combine(topActivityFlow, ruleSummaryFlow, storeFlow) { top, summary, store ->
-                store.enableMatch && top.appId == WechatPreset.APP_ID && summary.hasZhihuPreset()
+                store.enableMatch && top.appId == WECHAT_APP_ID && summary.hasZhihuPreset()
             }.distinctUntilChanged().collect { enabled ->
                 zhihuLaunch.clear()
                 val info = accessibility.serviceInfo ?: return@collect
@@ -218,12 +219,12 @@ class A11yRuleEngine(val service: A11yCommonImpl) {
     }
 
     internal fun isZhihuWindow(node: AccessibilityNodeInfo): Boolean =
-        node.packageName?.toString() == WechatPreset.APP_ID &&
+        node.packageName?.toString() == WECHAT_APP_ID &&
             zhihuLaunch.matches(SystemClock.uptimeMillis(), node.windowId)
 
     private fun trackWechatLaunch(event: AccessibilityEvent) {
         if (event.eventType != AccessibilityEvent.TYPE_VIEW_CLICKED && event.eventType != STATE_CHANGED) return
-        if (event.packageName?.toString() != WechatPreset.APP_ID ||
+        if (event.packageName?.toString() != WECHAT_APP_ID ||
             (AndroidTarget.TIRAMISU && event.displayId != Display.DEFAULT_DISPLAY)
         ) {
             zhihuLaunch.clear()

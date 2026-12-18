@@ -8,6 +8,8 @@ All notable SwipeGap changes are documented here. The format follows
 
 ### Added
 
+- Add an optional X rule that returns from the immersive video feed while
+  leaving inline timeline videos alone.
 - Add a "降低透明度" (Reduce Transparency) appearance setting in Settings so
   floating bars, sheets, dialogs, and overlays switch to high-contrast opaque
   surfaces on demand.
