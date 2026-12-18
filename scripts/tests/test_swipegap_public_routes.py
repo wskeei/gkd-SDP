@@ -30,3 +30,24 @@ class SwipeGapPublicRoutesTest(unittest.TestCase):
         self.assertLessEqual({"swipegap", "gkd"}, schemes)
         source = (CODE / "MainViewModel.kt").read_text(encoding="utf-8")
         self.assertRegex(source, r'uri != null && \(uri.scheme == "swipegap" \|\| uri.scheme == "gkd"\)')
+
+    def test_applications_move_to_settings_without_changing_tab_keys(self):
+        home = (CODE / "ui/home/HomePage.kt").read_text(encoding="utf-8")
+        keys = re.findall(r'object (\w+) : BottomNavItem\(\s*key = (\d+),', home)
+        self.assertEqual(keys, [("Control", "0"), ("Analytics", "4"), ("SubsManage", "1"), ("Settings", "3")])
+        self.assertNotIn("useAppListPage()", home)
+        settings = (CODE / "ui/home/SettingsPage.kt").read_text(encoding="utf-8")
+        self.assertRegex(settings, r'title = APP_LIST_TITLE,[\s\S]*?navigatePage\(AppListRoute\)')
+        activities = (CODE / "MainActivity.kt").read_text(encoding="utf-8")
+        self.assertIn("entry<AppListRoute> { AppListPage() }", activities)
+
+    def test_old_applications_tab_link_opens_settings_child(self):
+        home = (CODE / "ui/home/HomePage.kt").read_text(encoding="utf-8")
+        self.assertIn("LEGACY_APP_LIST_KEY = 2", home)
+        self.assertIn("if (key == LEGACY_APP_LIST_KEY) Settings.key else key", home)
+        vm = (CODE / "MainViewModel.kt").read_text(encoding="utf-8")
+        self.assertRegex(
+            vm,
+            r'tab == BottomNavItem\.LEGACY_APP_LIST_KEY -> \{\s*'
+            r'tabFlow\.value = BottomNavItem\.Settings\.key\s*navigatePage\(AppListRoute\)',
+        )

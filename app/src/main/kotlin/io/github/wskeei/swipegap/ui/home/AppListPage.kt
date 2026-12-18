@@ -49,9 +49,11 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation3.runtime.NavKey
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 import io.github.wskeei.swipegap.MainActivity
 import io.github.wskeei.swipegap.R
 import io.github.wskeei.swipegap.data.AppInfo
@@ -69,6 +71,7 @@ import io.github.wskeei.swipegap.ui.component.LiquidGlassActionCluster
 import io.github.wskeei.swipegap.ui.component.LiquidGlassDropdownMenu
 import io.github.wskeei.swipegap.ui.component.LiquidGlassLargeTitle
 import io.github.wskeei.swipegap.ui.component.LiquidGlassPullToRefreshBox
+import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
 import io.github.wskeei.swipegap.ui.component.MenuGroupCard
 import io.github.wskeei.swipegap.ui.component.MenuItemCheckbox
 import io.github.wskeei.swipegap.ui.component.MenuItemRadioButton
@@ -99,12 +102,17 @@ import io.github.wskeei.swipegap.util.throttle
 import io.github.wskeei.swipegap.util.updateAllAppInfo
 import io.github.wskeei.swipegap.util.updateAppMutex
 
+internal const val APP_LIST_TITLE = "应用列表"
+
+@Serializable
+data object AppListRoute : NavKey
+
 @Composable
-fun useAppListPage(): ScaffoldExt {
+fun AppListPage() {
     val mainVm = LocalMainViewModel.current
     val context = LocalActivity.current as MainActivity
 
-    val vm = viewModel<HomeVm>()
+    val vm = viewModel<AppListVm>()
     val appInfos by vm.appInfosFlow.collectAsState()
     val searchStr by vm.searchStrFlow.collectAsState()
     val ruleSummary by ruleSummaryFlow.collectAsState()
@@ -135,14 +143,23 @@ fun useAppListPage(): ScaffoldExt {
                 }
             }
         }
-        mainVm.resetPageScrollEvent.collect {
-            if (it == BottomNavItem.AppList) {
-                scrollKey.intValue++
+    }
+
+    fun goBack() {
+        if (showSearchBar) {
+            if (!context.justHideSoftInput()) {
+                vm.showSearchBarFlow.value = false
             }
+        } else if (editWhiteListMode) {
+            vm.editWhiteListModeFlow.value = false
+        } else {
+            mainVm.popPage()
         }
     }
-    return ScaffoldExt(
-        navItem = BottomNavItem.AppList,
+
+    // Outside search/edit let NavDisplay handle normal (including predictive) system back.
+    BackHandler(enabled = showSearchBar || editWhiteListMode, onBack = ::goBack)
+    LiquidGlassScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             DisposableEffect(null) {
@@ -155,6 +172,13 @@ fun useAppListPage(): ScaffoldExt {
             }
             PerfTopAppBar(
                 scrollBehavior = scrollBehavior,
+                navigationIcon = {
+                    PerfIconButton(
+                        imageVector = PerfIcon.ArrowBack,
+                        contentDescription = "返回",
+                        onClick = ::goBack,
+                    )
+                },
                 inlineTitleAlpha = { if (showSearchBar || editWhiteListMode) 1f else largeTitleCollapse },
                 title = {
                 val firstShowSearchBar = remember { showSearchBar }
@@ -175,11 +199,6 @@ fun useAppListPage(): ScaffoldExt {
                     label = "applist_search_morph",
                 ) { searching ->
                     if (searching) {
-                        BackHandler {
-                            if (!context.justHideSoftInput()) {
-                                vm.showSearchBarFlow.value = false
-                            }
-                        }
                         AppBarTextField(
                             value = searchStr,
                             onValueChange = { newValue -> vm.searchStrFlow.value = newValue.trim() },
@@ -193,11 +212,6 @@ fun useAppListPage(): ScaffoldExt {
                                     scrollKey.intValue++
                                 }
                             )
-                        if (editWhiteListMode) {
-                            BackHandler {
-                                vm.editWhiteListModeFlow.value = false
-                            }
-                        }
                         AnimatedContent(
                             targetState = editWhiteListMode,
                             transitionSpec = { getUpDownTransform() },
@@ -210,7 +224,7 @@ fun useAppListPage(): ScaffoldExt {
                             } else {
                                 Text(
                                     modifier = titleModifier,
-                                    text = BottomNavItem.AppList.label,
+                                    text = APP_LIST_TITLE,
                                 )
                             }
                         }
@@ -344,7 +358,7 @@ fun useAppListPage(): ScaffoldExt {
                     if (!showSearchBar && !editWhiteListMode) {
                         item(key = "large_title", contentType = "large_title") {
                             LiquidGlassLargeTitle(
-                                title = BottomNavItem.AppList.label,
+                                title = APP_LIST_TITLE,
                                 collapseFraction = { largeTitleCollapse },
                                 modifier = Modifier.padding(horizontal = itemHorizontalPadding),
                             )
@@ -405,7 +419,7 @@ private fun AppItemCard(
 ) {
     val mainVm = LocalMainViewModel.current
     val context = LocalActivity.current as MainActivity
-    val vm = viewModel<HomeVm>()
+    val vm = viewModel<AppListVm>()
     val editWhiteListMode = vm.editWhiteListModeFlow.collectAsState().value
     val inWhiteList = blockMatchAppListFlow.collectAsState().value.contains(appInfo.id)
     Row(
