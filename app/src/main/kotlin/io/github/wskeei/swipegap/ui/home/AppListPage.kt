@@ -86,6 +86,7 @@ import io.github.wskeei.swipegap.ui.share.LocalMainViewModel
 import io.github.wskeei.swipegap.ui.share.asMutableState
 import io.github.wskeei.swipegap.ui.share.noRippleClickable
 import io.github.wskeei.swipegap.ui.style.EmptyHeight
+import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassAccessibility
 import io.github.wskeei.swipegap.ui.style.appItemPadding
 import io.github.wskeei.swipegap.ui.style.itemHorizontalPadding
 import io.github.wskeei.swipegap.util.AppGroupOption
@@ -119,6 +120,7 @@ fun useAppListPage(): ScaffoldExt {
     val editWhiteListMode by vm.editWhiteListModeFlow.collectAsState()
     val scrollKey = rememberSaveable { mutableIntStateOf(0) }
     val (scrollBehavior, listState) = useListScrollState(scrollKey)
+    val reduceMotion = LocalLiquidGlassAccessibility.current.reduceMotion
     val largeTitleCollapse by rememberHomeTitleCollapse { rangePx ->
         if (listState.firstVisibleItemIndex > 0) rangePx else listState.firstVisibleItemScrollOffset.toFloat()
     }

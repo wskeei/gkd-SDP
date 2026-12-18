@@ -75,6 +75,7 @@ import io.github.wskeei.swipegap.ui.share.LocalMainViewModel
 import io.github.wskeei.swipegap.ui.style.EmptyHeight
 import io.github.wskeei.swipegap.ui.style.LiquidGlassHaptics
 import io.github.wskeei.swipegap.ui.style.LiquidGlassMotion
+import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassAccessibility
 import io.github.wskeei.swipegap.ui.style.itemHorizontalPadding
 import io.github.wskeei.swipegap.util.LOCAL_SUBS_ID
 import io.github.wskeei.swipegap.util.AutoReenableDisableGuard
@@ -160,6 +161,7 @@ fun useSubsManagePage(): ScaffoldExt {
 
     val scrollKey = rememberSaveable { mutableIntStateOf(0) }
     val (scrollBehavior, lazyListState) = usePinnedScrollBehaviorState(scrollKey)
+    val reduceMotion = LocalLiquidGlassAccessibility.current.reduceMotion
     val largeTitleCollapse by rememberHomeTitleCollapse { rangePx ->
         if (lazyListState.firstVisibleItemIndex > 0) rangePx else lazyListState.firstVisibleItemScrollOffset.toFloat()
     }
