@@ -18,6 +18,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +51,7 @@ import io.github.wskeei.swipegap.data.BlockTimeRule
 import io.github.wskeei.swipegap.data.SelfControlIntervalRepository
 import io.github.wskeei.swipegap.ui.component.InterceptionSourceCard
 import io.github.wskeei.swipegap.ui.component.InterceptionSourcePresentation
+import io.github.wskeei.swipegap.ui.component.LiquidGlassButton
 import io.github.wskeei.swipegap.ui.component.SelfControlElapsedCard
 import io.github.wskeei.swipegap.ui.component.SelfControlInsightCurrentReference
 import io.github.wskeei.swipegap.ui.style.AppTheme
@@ -77,6 +79,8 @@ class AppBlockerOverlayService : LifecycleService(), SavedStateRegistryOwner {
 
     private val windowManager by lazy { getSystemService(WINDOW_SERVICE) as WindowManager }
     private var view: ComposeView? = null
+    private var layoutParams: WindowManager.LayoutParams? = null
+    private val blurController = LiquidGlassOverlayBlurController()
     private var elapsedState by mutableStateOf<SelfControlElapsedPolicy.ElapsedState>(
         SelfControlElapsedPolicy.ElapsedState.Loading,
     )
@@ -205,6 +209,7 @@ class AppBlockerOverlayService : LifecycleService(), SavedStateRegistryOwner {
             setViewTreeSavedStateRegistryOwner(this@AppBlockerOverlayService)
             setContent {
                 AppTheme {
+                    val isWindowBlurActive by blurController.isWindowBlurActiveFlow.collectAsState()
                     AppBlockerInterceptScreen(
                         message = message,
                         elapsedState = elapsedState,
@@ -217,6 +222,7 @@ class AppBlockerOverlayService : LifecycleService(), SavedStateRegistryOwner {
                         selectedWindow = selectedWindow,
                         onWindowSelected = { selectedWindow = it },
                         source = source,
+                        isWindowBlurActive = isWindowBlurActive,
                         onExit = exit::request,
                     )
                 }
@@ -231,14 +237,19 @@ class AppBlockerOverlayService : LifecycleService(), SavedStateRegistryOwner {
                     WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT
         )
+        blurController.applyToParams(this, windowManager, params)
+        layoutParams = params
 
         var mounted = false
         runCatching {
             windowManager.addView(view, params)
             mounted = true
+            blurController.attachListener(this, windowManager, { view }, { layoutParams })
         }.onFailure { error ->
+            blurController.detach(windowManager)
             view?.let { runCatching { windowManager.removeViewImmediate(it) } }
             view = null
+            layoutParams = null
             LogUtils.d("app blocker overlay mount rejected", error::class.java.simpleName)
             AppBlockerEngine.clearCooldown()
             stopSelf()
@@ -248,8 +259,10 @@ class AppBlockerOverlayService : LifecycleService(), SavedStateRegistryOwner {
 
     override fun onDestroy() {
         super.onDestroy()
+        blurController.detach(windowManager)
         view?.let { runCatching { windowManager.removeView(it) } }
         view = null
+        layoutParams = null
     }
 
     private fun Intent.blockerSource(): InterceptionSourcePresentation? {
@@ -295,6 +308,7 @@ fun AppBlockerInterceptScreen(
         SelfControlInsightWindowPolicy.Window.LAST_24_HOURS,
     onWindowSelected: (SelfControlInsightWindowPolicy.Window) -> Unit = {},
     source: InterceptionSourcePresentation = InterceptionSourcePresentation.unknown(),
+    isWindowBlurActive: Boolean = false,
     onExit: () -> Boolean,
 ) {
     var timeLeft by remember { mutableIntStateOf(10) }
@@ -309,49 +323,58 @@ fun AppBlockerInterceptScreen(
         requestExit()
     }
 
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background
-    ) {
+    LiquidGlassOverlayBackdrop(isWindowBlurActive = isWindowBlurActive) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(32.dp),
+                .padding(horizontal = 24.dp, vertical = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = Arrangement.Center,
         ) {
-            Text(
-                text = message,
-                style = MaterialTheme.typography.headlineMedium,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onBackground
-            )
+            LiquidGlassOverlayCard {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.headlineMedium,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
 
-            InterceptionSourceCard(
-                presentation = source,
-                modifier = Modifier.padding(top = 24.dp),
-            )
+                    InterceptionSourceCard(
+                        presentation = source,
+                        modifier = Modifier.padding(top = 20.dp),
+                    )
 
-            SelfControlElapsedCard(
-                context = SelfControlElapsedPolicy.Context.APP_OPEN_ATTEMPT,
-                state = elapsedState,
-                samples = samples,
-                insightAnchorAt = insightAnchorAt,
-                currentReference = currentReference,
-                nowEpochMs = nowEpochMs,
-                selectedWindow = selectedWindow,
-                onWindowSelected = onWindowSelected,
-                modifier = Modifier.padding(top = 16.dp),
-            )
+                    SelfControlElapsedCard(
+                        context = SelfControlElapsedPolicy.Context.APP_OPEN_ATTEMPT,
+                        state = elapsedState,
+                        samples = samples,
+                        insightAnchorAt = insightAnchorAt,
+                        currentReference = currentReference,
+                        nowEpochMs = nowEpochMs,
+                        selectedWindow = selectedWindow,
+                        onWindowSelected = onWindowSelected,
+                        modifier = Modifier.padding(top = 14.dp),
+                    )
 
-            Spacer(modifier = Modifier.height(48.dp))
+                    Spacer(modifier = Modifier.height(28.dp))
 
-            Button(
-                onClick = requestExit,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(if (homeRejected) "返回桌面失败，点此重试或手动回桌面" else "算了（退出）${timeLeft}s")
+                    LiquidGlassButton(
+                        onClick = requestExit,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = if (homeRejected) "返回桌面失败，点此重试或手动回桌面" else "算了（退出）${timeLeft}s",
+                            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                        )
+                    }
+                }
             }
         }
     }
