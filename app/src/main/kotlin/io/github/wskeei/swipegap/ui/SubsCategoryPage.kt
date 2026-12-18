@@ -14,8 +14,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -43,6 +41,8 @@ import io.github.wskeei.swipegap.data.CategoryConfig
 import io.github.wskeei.swipegap.data.RawSubscription
 import io.github.wskeei.swipegap.db.DbSet
 import io.github.wskeei.swipegap.ui.component.EmptyText
+import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
+import io.github.wskeei.swipegap.ui.component.LiquidGlassTextField
 import io.github.wskeei.swipegap.ui.component.FullscreenDialog
 import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.component.PerfIconButton
@@ -80,7 +80,7 @@ fun SubsCategoryPage(@Suppress("unused") route: SubsCategoryRoute) {
 
     val scrollKey = rememberSaveable { mutableIntStateOf(0) }
     val (scrollBehavior, listState) = useListScrollState(scrollKey)
-    Scaffold(modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection), topBar = {
+    LiquidGlassScaffold(modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection), topBar = {
         PerfTopAppBar(scrollBehavior = scrollBehavior, navigationIcon = {
             PerfIconButton(
                 imageVector = PerfIcon.ArrowBack,
@@ -270,7 +270,7 @@ fun UpsertCategoryDialog(
         }
     }
     FullscreenDialog(onDismissRequest = onDismissRequest) {
-        Scaffold(
+        LiquidGlassScaffold(
             topBar = {
                 PerfTopAppBar(
                     navigationIcon = {
@@ -295,7 +295,7 @@ fun UpsertCategoryDialog(
                     .padding(paddingValues)
                     .padding(horizontal = 16.dp),
             ) {
-                OutlinedTextField(
+                LiquidGlassTextField(
                     label = { Text("类别名称") },
                     value = nameValue,
                     onValueChange = { nameValue = it.trim() },
@@ -306,7 +306,7 @@ fun UpsertCategoryDialog(
                     singleLine = true,
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                OutlinedTextField(
+                LiquidGlassTextField(
                     label = { Text("类别描述") },
                     value = descValue,
                     onValueChange = { descValue = it.trim() },

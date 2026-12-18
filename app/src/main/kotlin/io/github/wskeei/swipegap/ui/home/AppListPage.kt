@@ -3,12 +3,19 @@ package io.github.wskeei.swipegap.ui.home
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import io.github.wskeei.swipegap.ui.style.LiquidGlassMotion
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -16,13 +23,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -38,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -61,6 +66,11 @@ import io.github.wskeei.swipegap.ui.component.AppBarTextField
 import io.github.wskeei.swipegap.ui.component.AppIcon
 import io.github.wskeei.swipegap.ui.component.AppNameText
 import io.github.wskeei.swipegap.ui.component.EmptyText
+import io.github.wskeei.swipegap.ui.component.LiquidGlassActionCluster
+import io.github.wskeei.swipegap.ui.component.LiquidGlassDropdownMenu
+import io.github.wskeei.swipegap.ui.component.LiquidGlassLargeTitle
+import io.github.wskeei.swipegap.ui.component.LiquidGlassLayoutPolicy
+import io.github.wskeei.swipegap.ui.component.LiquidGlassPullToRefreshBox
 import io.github.wskeei.swipegap.ui.component.MenuGroupCard
 import io.github.wskeei.swipegap.ui.component.MenuItemCheckbox
 import io.github.wskeei.swipegap.ui.component.MenuItemRadioButton
@@ -70,6 +80,7 @@ import io.github.wskeei.swipegap.ui.component.PerfIconButton
 import io.github.wskeei.swipegap.ui.component.PerfTopAppBar
 import io.github.wskeei.swipegap.ui.component.QueryPkgAuthCard
 import io.github.wskeei.swipegap.ui.component.autoFocus
+import io.github.wskeei.swipegap.ui.component.liquidGlassContentWidth
 import io.github.wskeei.swipegap.ui.component.updateDialogOptions
 import io.github.wskeei.swipegap.ui.component.useListScrollState
 import io.github.wskeei.swipegap.ui.share.ListPlaceholder
@@ -77,7 +88,9 @@ import io.github.wskeei.swipegap.ui.share.LocalMainViewModel
 import io.github.wskeei.swipegap.ui.share.asMutableState
 import io.github.wskeei.swipegap.ui.share.noRippleClickable
 import io.github.wskeei.swipegap.ui.style.EmptyHeight
+import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassAccessibility
 import io.github.wskeei.swipegap.ui.style.appItemPadding
+import io.github.wskeei.swipegap.ui.style.itemHorizontalPadding
 import io.github.wskeei.swipegap.util.AppGroupOption
 import io.github.wskeei.swipegap.util.AppSortOption
 import io.github.wskeei.swipegap.util.appListAuthAbnormalFlow
@@ -109,6 +122,19 @@ fun useAppListPage(): ScaffoldExt {
     val editWhiteListMode by vm.editWhiteListModeFlow.collectAsState()
     val scrollKey = rememberSaveable { mutableIntStateOf(0) }
     val (scrollBehavior, listState) = useListScrollState(scrollKey)
+    val density = LocalDensity.current
+    val collapseRangePx = with(density) { 44.dp.toPx() }
+    val reduceMotion = LocalLiquidGlassAccessibility.current.reduceMotion
+    val largeTitleScrollOffsetPx = if (listState.firstVisibleItemIndex > 0) {
+        collapseRangePx
+    } else {
+        listState.firstVisibleItemScrollOffset.toFloat()
+    }
+    val largeTitleCollapse = LiquidGlassLayoutPolicy.resolveLargeTitleCollapseFraction(
+        scrollOffsetPx = largeTitleScrollOffsetPx,
+        collapseRangePx = collapseRangePx,
+        reduceMotion = reduceMotion,
+    )
     LaunchedEffect(null) {
         listOf(
             canQueryPkgState.stateFlow,
@@ -138,46 +164,66 @@ fun useAppListPage(): ScaffoldExt {
                     vm.editWhiteListModeFlow.value = false
                 }
             }
-            PerfTopAppBar(scrollBehavior = scrollBehavior, title = {
+            PerfTopAppBar(
+                scrollBehavior = scrollBehavior,
+                inlineTitleAlpha = if (showSearchBar || editWhiteListMode) 1f else largeTitleCollapse,
+                title = {
                 val firstShowSearchBar = remember { showSearchBar }
-                if (showSearchBar) {
-                    BackHandler {
-                        if (!context.justHideSoftInput()) {
-                            vm.showSearchBarFlow.value = false
-                        }
-                    }
-                    AppBarTextField(
-                        value = searchStr,
-                        onValueChange = { newValue -> vm.searchStrFlow.value = newValue.trim() },
-                        hint = "请输入应用名称/ID",
-                        modifier = if (firstShowSearchBar) Modifier else Modifier.autoFocus(),
-                    )
-                } else {
-                    val titleModifier = Modifier
-                        .noRippleClickable(
-                            onClick = throttle {
-                                scrollKey.intValue++
-                            }
-                        )
-                    if (editWhiteListMode) {
-                        BackHandler {
-                            vm.editWhiteListModeFlow.value = false
-                        }
-                    }
-                    AnimatedContent(
-                        targetState = editWhiteListMode,
-                        transitionSpec = { getUpDownTransform() },
-                    ) { localEditWhiteListMode ->
-                        if (localEditWhiteListMode) {
-                            Text(
-                                modifier = titleModifier,
-                                text = "应用白名单",
-                            )
+                AnimatedContent(
+                    targetState = showSearchBar,
+                    transitionSpec = {
+                        if (reduceMotion) {
+                            fadeIn(LiquidGlassMotion.colorTween(true)) togetherWith
+                                fadeOut(LiquidGlassMotion.colorTween(true))
                         } else {
-                            Text(
-                                modifier = titleModifier,
-                                text = BottomNavItem.AppList.label,
+                            (fadeIn(LiquidGlassMotion.colorTween(false, 180)) +
+                                scaleIn(
+                                    initialScale = 0.94f,
+                                    animationSpec = LiquidGlassMotion.snappySpring(false),
+                                )) togetherWith fadeOut(LiquidGlassMotion.colorTween(false, 120))
+                        }
+                    },
+                    label = "applist_search_morph",
+                ) { searching ->
+                    if (searching) {
+                        BackHandler {
+                            if (!context.justHideSoftInput()) {
+                                vm.showSearchBarFlow.value = false
+                            }
+                        }
+                        AppBarTextField(
+                            value = searchStr,
+                            onValueChange = { newValue -> vm.searchStrFlow.value = newValue.trim() },
+                            hint = "请输入应用名称/ID",
+                            modifier = if (firstShowSearchBar) Modifier else Modifier.autoFocus(),
+                        )
+                    } else {
+                        val titleModifier = Modifier
+                            .noRippleClickable(
+                                onClick = throttle {
+                                    scrollKey.intValue++
+                                }
                             )
+                        if (editWhiteListMode) {
+                            BackHandler {
+                                vm.editWhiteListModeFlow.value = false
+                            }
+                        }
+                        AnimatedContent(
+                            targetState = editWhiteListMode,
+                            transitionSpec = { getUpDownTransform() },
+                        ) { localEditWhiteListMode ->
+                            if (localEditWhiteListMode) {
+                                Text(
+                                    modifier = titleModifier,
+                                    text = "应用白名单",
+                                )
+                            } else {
+                                Text(
+                                    modifier = titleModifier,
+                                    text = BottomNavItem.AppList.label,
+                                )
+                            }
                         }
                     }
                 }
@@ -196,52 +242,54 @@ fun useAppListPage(): ScaffoldExt {
                         )
                     }
                 }
-                PerfIconButton(
-                    imageVector = PerfIcon.Block,
-                    contentDescription = "切换白名单编辑模式",
-                    onClickLabel = if (editWhiteListMode) "退出编辑" else "进入编辑",
-                    colors = IconButtonDefaults.iconButtonColors(
-                        contentColor = if (editWhiteListMode) {
-                            CheckboxDefaults.colors().checkedBoxColor
-                        } else {
-                            LocalContentColor.current
-                        }
-                    ),
-                    onClick = throttle {
-                        vm.editWhiteListModeFlow.update { !it }
-                    },
-                )
-                AnimatedIconButton(
-                    onClick = throttle {
-                        if (showSearchBar) {
-                            if (vm.searchStrFlow.value.isEmpty()) {
-                                vm.showSearchBarFlow.value = false
-                            } else {
-                                vm.searchStrFlow.value = ""
-                            }
-                        } else {
-                            vm.showSearchBarFlow.value = true
-                        }
-                    },
-                    id = R.drawable.ic_anim_search_close,
-                    atEnd = showSearchBar,
-                    contentDescription = if (showSearchBar) "关闭搜索" else "搜索应用列表",
-                )
                 var expanded by remember { mutableStateOf(false) }
-                PerfIconButton(
-                    imageVector = PerfIcon.Sort,
-                    contentDescription = "排序筛选",
-                    onClick = {
-                        expanded = true
-                    }
-                )
+                LiquidGlassActionCluster {
+                    PerfIconButton(
+                        imageVector = PerfIcon.Block,
+                        contentDescription = "切换白名单编辑模式",
+                        onClickLabel = if (editWhiteListMode) "退出编辑" else "进入编辑",
+                        colors = IconButtonDefaults.iconButtonColors(
+                            contentColor = if (editWhiteListMode) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                LocalContentColor.current
+                            }
+                        ),
+                        onClick = throttle {
+                            vm.editWhiteListModeFlow.update { !it }
+                        },
+                    )
+                    AnimatedIconButton(
+                        onClick = throttle {
+                            if (showSearchBar) {
+                                if (vm.searchStrFlow.value.isEmpty()) {
+                                    vm.showSearchBarFlow.value = false
+                                } else {
+                                    vm.searchStrFlow.value = ""
+                                }
+                            } else {
+                                vm.showSearchBarFlow.value = true
+                            }
+                        },
+                        id = R.drawable.ic_anim_search_close,
+                        atEnd = showSearchBar,
+                        contentDescription = if (showSearchBar) "关闭搜索" else "搜索应用列表",
+                    )
+                    PerfIconButton(
+                        imageVector = PerfIcon.Sort,
+                        contentDescription = "排序筛选",
+                        onClick = {
+                            expanded = true
+                        }
+                    )
+                }
                 Box(
                     modifier = Modifier
                         .wrapContentSize(Alignment.TopStart)
                 ) {
-                    DropdownMenu(
+                    LiquidGlassDropdownMenu(
                         expanded = expanded,
-                        onDismissRequest = { expanded = false }
+                        onDismissRequest = { expanded = false },
                     ) {
                         MenuGroupCard(inTop = true, title = "排序") {
                             var sortType by vm.sortTypeFlow.asMutableState()
@@ -287,17 +335,33 @@ fun useAppListPage(): ScaffoldExt {
         }
     ) { contentPadding ->
         val canQueryPkg by canQueryPkgState.stateFlow.collectAsState()
-        PullToRefreshBox(
-            modifier = Modifier.padding(contentPadding),
+        LiquidGlassPullToRefreshBox(
+            modifier = Modifier.padding(top = contentPadding.calculateTopPadding()),
             state = pullToRefreshState,
             isRefreshing = refreshing,
-            onRefresh = { updateAllAppInfo() }
+            onRefresh = { updateAllAppInfo() },
         ) {
-            LazyColumn(
+            Box(
                 modifier = Modifier.fillMaxSize(),
-                state = listState
+                contentAlignment = Alignment.TopCenter,
             ) {
-                if (!canQueryPkg) {
+                LazyColumn(
+                    modifier = Modifier
+                        .liquidGlassContentWidth()
+                        .fillMaxHeight(),
+                    state = listState,
+                    contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
+                ) {
+                    if (!showSearchBar && !editWhiteListMode) {
+                        item(key = "large_title", contentType = "large_title") {
+                            LiquidGlassLargeTitle(
+                                title = BottomNavItem.AppList.label,
+                                collapseFraction = largeTitleCollapse,
+                                modifier = Modifier.padding(horizontal = itemHorizontalPadding),
+                            )
+                        }
+                    }
+                    if (!canQueryPkg) {
                     item(key = 1, contentType = 1) {
                         QueryPkgAuthCard()
                     }
@@ -332,11 +396,12 @@ fun useAppListPage(): ScaffoldExt {
                         desc = desc,
                     )
                 }
-                item(ListPlaceholder.KEY, ListPlaceholder.TYPE) {
-                    Spacer(modifier = Modifier.height(EmptyHeight))
-                    if (appInfos.isEmpty() && searchStr.isNotEmpty()) {
-                        EmptyText(text = if (vm.appFilter.showAllAppFlow.collectAsState().value) "暂无搜索结果" else "暂无搜索结果，或修改筛选")
-                        Spacer(modifier = Modifier.height(EmptyHeight / 2))
+                    item(ListPlaceholder.KEY, ListPlaceholder.TYPE) {
+                        Spacer(modifier = Modifier.height(EmptyHeight))
+                        if (appInfos.isEmpty() && searchStr.isNotEmpty()) {
+                            EmptyText(text = if (vm.appFilter.showAllAppFlow.collectAsState().value) "暂无搜索结果" else "暂无搜索结果，或修改筛选")
+                            Spacer(modifier = Modifier.height(EmptyHeight / 2))
+                        }
                     }
                 }
             }

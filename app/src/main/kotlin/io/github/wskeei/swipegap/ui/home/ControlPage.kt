@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -45,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -88,16 +88,24 @@ import io.github.wskeei.swipegap.ui.FocusModeRoute
 import io.github.wskeei.swipegap.ui.UrlBlockRoute
 import io.github.wskeei.swipegap.ui.UsageGuardRoute
 import io.github.wskeei.swipegap.ui.component.GroupNameText
+import io.github.wskeei.swipegap.ui.component.LiquidGlassAlertDialog
+import io.github.wskeei.swipegap.ui.component.LiquidGlassLargeTitle
+import io.github.wskeei.swipegap.ui.component.LiquidGlassLayoutPolicy
 import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.component.PerfIconButton
 import io.github.wskeei.swipegap.ui.component.PerfSwitch
 import io.github.wskeei.swipegap.ui.component.PerfTopAppBar
+import io.github.wskeei.swipegap.ui.component.liquidGlassContentWidth
 import io.github.wskeei.swipegap.ui.component.textSize
 import io.github.wskeei.swipegap.ui.component.useScrollBehaviorState
 import io.github.wskeei.swipegap.ui.share.LocalMainViewModel
-import io.github.wskeei.swipegap.ui.style.EmptyHeight
+import io.github.wskeei.swipegap.ui.style.LiquidGlassGeometry
+import io.github.wskeei.swipegap.ui.style.LiquidGlassShapes
+import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassAccessibility
+import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassPalette
 import io.github.wskeei.swipegap.ui.style.itemHorizontalPadding
 import io.github.wskeei.swipegap.ui.style.itemVerticalPadding
+import io.github.wskeei.swipegap.ui.style.liquidGlassContentBorder
 import io.github.wskeei.swipegap.ui.style.surfaceCardColors
 import io.github.wskeei.swipegap.util.HomeA11yServiceTogglePolicy
 import io.github.wskeei.swipegap.util.SelfControlRuntimeReadiness
@@ -127,12 +135,22 @@ fun useControlPage(): ScaffoldExt {
         }
     }
 
+    val density = LocalDensity.current
+    val collapseRangePx = with(density) { 44.dp.toPx() }
+    val reduceMotion = LocalLiquidGlassAccessibility.current.reduceMotion
+    val largeTitleCollapse = LiquidGlassLayoutPolicy.resolveLargeTitleCollapseFraction(
+        scrollOffsetPx = scrollState.value.toFloat(),
+        collapseRangePx = collapseRangePx,
+        reduceMotion = reduceMotion,
+    )
+
     return ScaffoldExt(
         navItem = BottomNavItem.Control,
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             PerfTopAppBar(
                 scrollBehavior = scrollBehavior,
+                inlineTitleAlpha = largeTitleCollapse,
                 title = {
                     Text(
                         text = stringResource(R.string.app_name),
@@ -230,13 +248,25 @@ fun useControlPage(): ScaffoldExt {
             }
         }
 
-        Column(
+        Box(
             modifier = Modifier
+                .fillMaxWidth()
                 .verticalScroll(scrollState)
-                .padding(contentPadding)
-                .padding(horizontal = itemHorizontalPadding),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(
+                    top = contentPadding.calculateTopPadding() + 4.dp,
+                    start = itemHorizontalPadding,
+                    end = itemHorizontalPadding,
+                ),
+            contentAlignment = Alignment.TopCenter,
         ) {
+            Column(
+                modifier = Modifier.liquidGlassContentWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                LiquidGlassLargeTitle(
+                    title = stringResource(R.string.app_name),
+                    collapseFraction = largeTitleCollapse,
+                )
             // 0. Conditional Alerts
             if (appOpsRestricted) {
                 HomeAlertCard(
@@ -314,11 +344,12 @@ fun useControlPage(): ScaffoldExt {
                 onOpenUrlBlocker = { mainVm.navigatePage(UrlBlockRoute) },
             )
 
-            // 4. Protection Management & Logs (Clean grouped list)
+            // 4. Protection Management & Logs (Apple HIG inset grouped list)
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
+                shape = LiquidGlassShapes.Card,
                 colors = surfaceCardColors,
+                border = liquidGlassContentBorder(),
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     val a11yGuardOn = META.isGkdChannel && store.accessibilityGuardEnabled
@@ -368,11 +399,12 @@ fun useControlPage(): ScaffoldExt {
             // 5. Compact Subscriptions & Latest Trigger Card
             SubscriptionStatusCard(vm = vm)
 
-            Spacer(modifier = Modifier.height(EmptyHeight))
+                Spacer(modifier = Modifier.height(contentPadding.calculateBottomPadding() + 24.dp))
+            }
         }
 
         if (showA11yDisableInfoDialog) {
-            AlertDialog(
+            LiquidGlassAlertDialog(
                 onDismissRequest = { showA11yDisableInfoDialog = false },
                 title = { Text("不能在应用内关闭无障碍") },
                 text = {
@@ -421,8 +453,9 @@ private fun HomeAlertCard(
             .semantics(mergeDescendants = true) {
                 this.onClick(label = onClickLabel, action = null)
             },
-        shape = RoundedCornerShape(18.dp),
+        shape = LiquidGlassShapes.Tile,
         colors = CardDefaults.cardColors(containerColor = container),
+        border = liquidGlassContentBorder(),
         onClick = throttle(fn = onClick),
     ) {
         Row(
@@ -462,19 +495,16 @@ private fun HomeSwitchCard(
     onCheckedChange: (Boolean) -> Unit,
 ) {
     val onClick = throttle { onCheckedChange(!checked) }
-    val containerColor = if (emphasizeActive && checked) {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-    } else {
-        MaterialTheme.colorScheme.surfaceContainer
-    }
+    val activeAccentBadge = emphasizeActive && checked
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {
                 this.onClick(label = "切换$title", action = null)
             },
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = containerColor),
+        shape = LiquidGlassShapes.Card,
+        colors = surfaceCardColors,
+        border = liquidGlassContentBorder(),
         onClick = onClick,
     ) {
         Row(
@@ -487,10 +517,20 @@ private fun HomeSwitchCard(
                 imageVector = imageVector,
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer)
+                    .background(
+                        if (activeAccentBadge) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.primaryContainer
+                        }
+                    )
                     .padding(8.dp)
-                    .size(24.dp),
-                tint = MaterialTheme.colorScheme.primary,
+                    .size(22.dp),
+                tint = if (activeAccentBadge) {
+                    MaterialTheme.colorScheme.onPrimary
+                } else {
+                    MaterialTheme.colorScheme.primary
+                },
                 contentDescription = null,
             )
             Spacer(modifier = Modifier.width(itemHorizontalPadding))
@@ -739,8 +779,9 @@ private fun CapabilityCard(
         modifier = modifier.semantics(mergeDescendants = true) {
             this.onClick(label = onClickLabel, action = null)
         },
-        shape = RoundedCornerShape(18.dp),
+        shape = LiquidGlassShapes.Tile,
         colors = surfaceCardColors,
+        border = liquidGlassContentBorder(),
         onClick = throttle(fn = onClick),
     ) {
         Column(
@@ -865,8 +906,9 @@ private fun SubscriptionStatusCard(vm: HomeVm) {
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = LiquidGlassShapes.Card,
         colors = surfaceCardColors,
+        border = liquidGlassContentBorder(),
     ) {
         Column(
             modifier = Modifier
@@ -907,12 +949,16 @@ private fun SubscriptionStatusCard(vm: HomeVm) {
             }
 
             AnimatedVisibility(visible = latestRecordDesc != null) {
+                val innerShape = LiquidGlassGeometry.concentricShape(
+                    outerRadius = LiquidGlassShapes.CardRadius,
+                    insetPadding = 16.dp,
+                )
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = innerShape,
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(innerShape)
                         .clickable(
                             onClickLabel = "前往应用的规则汇总页面",
                             onClick = throttle {

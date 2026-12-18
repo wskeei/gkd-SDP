@@ -15,6 +15,7 @@ import kotlinx.serialization.Serializable
 import io.github.wskeei.swipegap.MainActivity
 import io.github.wskeei.swipegap.store.blockMatchAppListFlow
 import io.github.wskeei.swipegap.ui.component.MultiTextField
+import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
 import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.component.PerfIconButton
 import io.github.wskeei.swipegap.ui.component.PerfTopAppBar
@@ -46,7 +47,7 @@ fun EditBlockAppListPage() {
         mainVm.popPage()
     })
     BackHandler(onBack = onBack)
-    Scaffold(modifier = Modifier, topBar = {
+    LiquidGlassScaffold(modifier = Modifier, topBar = {
         PerfTopAppBar(
             modifier = Modifier.fillMaxWidth(),
             navigationIcon = {

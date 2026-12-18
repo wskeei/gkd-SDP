@@ -1,6 +1,7 @@
 package io.github.wskeei.swipegap.ui.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,15 +14,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -33,18 +29,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.wskeei.swipegap.ui.UsageGuardReviewRoute
+import io.github.wskeei.swipegap.ui.component.LiquidGlassLargeTitle
+import io.github.wskeei.swipegap.ui.component.LiquidGlassLayoutPolicy
+import io.github.wskeei.swipegap.ui.component.LiquidGlassSegmentedControl
 import io.github.wskeei.swipegap.ui.component.PerfTopAppBar
+import io.github.wskeei.swipegap.ui.component.liquidGlassContentWidth
 import io.github.wskeei.swipegap.ui.component.useScrollBehaviorState
 import io.github.wskeei.swipegap.ui.share.LocalMainViewModel
-import io.github.wskeei.swipegap.ui.style.EmptyHeight
+import io.github.wskeei.swipegap.ui.style.LiquidGlassContainer
+import io.github.wskeei.swipegap.ui.style.LiquidGlassPolicy
+import io.github.wskeei.swipegap.ui.style.LiquidGlassShapes
+import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassAccessibility
 import io.github.wskeei.swipegap.ui.style.itemHorizontalPadding
+import io.github.wskeei.swipegap.ui.style.liquidGlassContentBorder
 import io.github.wskeei.swipegap.ui.style.surfaceCardColors
 import io.github.wskeei.swipegap.util.DigitalSelfDisciplineReviewPolicy
 import io.github.wskeei.swipegap.util.throttle
@@ -64,18 +68,43 @@ fun useAnalyticsPage(): ScaffoldExt {
         }
     }
 
+    val density = LocalDensity.current
+    val collapseRangePx = with(density) { 44.dp.toPx() }
+    val reduceMotion = LocalLiquidGlassAccessibility.current.reduceMotion
+    val largeTitleCollapse = LiquidGlassLayoutPolicy.resolveLargeTitleCollapseFraction(
+        scrollOffsetPx = scrollState.value.toFloat(),
+        collapseRangePx = collapseRangePx,
+        reduceMotion = reduceMotion,
+    )
+
     return ScaffoldExt(
         navItem = BottomNavItem.Analytics,
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             PerfTopAppBar(
                 scrollBehavior = scrollBehavior,
+                inlineTitleAlpha = largeTitleCollapse,
                 title = { Text(text = BottomNavItem.Analytics.label) },
                 actions = {
-                    TextButton(
-                        onClick = throttle { mainVm.navigatePage(UsageGuardReviewRoute) },
+                    LiquidGlassContainer(
+                        modifier = Modifier
+                            .height(36.dp)
+                            .clickable(
+                                role = Role.Button,
+                                onClickLabel = "进入完整复盘页面",
+                                onClick = throttle { mainVm.navigatePage(UsageGuardReviewRoute) },
+                            ),
+                        shape = CircleShape,
+                        variant = LiquidGlassPolicy.GlassVariant.Regular,
+                        elevation = 6.dp,
                     ) {
-                        Text("完整复盘")
+                        Text(
+                            text = "完整复盘",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 14.dp),
+                        )
                     }
                 },
             )
@@ -87,35 +116,33 @@ fun useAnalyticsPage(): ScaffoldExt {
         val snapshot by vm.dashboardSnapshotFlow.collectAsState()
         val palette = rememberAnalyticsPalette()
 
-        Column(
+        Box(
             modifier = Modifier
+                .fillMaxWidth()
                 .verticalScroll(scrollState)
-                .padding(contentPadding)
-                .padding(horizontal = itemHorizontalPadding),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(
+                    top = contentPadding.calculateTopPadding() + 4.dp,
+                    start = itemHorizontalPadding,
+                    end = itemHorizontalPadding,
+                ),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            // Time Range Selector
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                val ranges = DigitalSelfDisciplineReviewPolicy.Range.entries
-                ranges.forEachIndexed { index, range ->
-                    val selected = selectedRange == range
-                    SegmentedButton(
-                        selected = selected,
-                        onClick = { vm.updateDashboardRange(range) },
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = ranges.size),
-                        modifier = Modifier.semantics {
-                            stateDescription = if (selected) "${range.label}，已选择" else "${range.label}，未选择"
-                        },
-                        label = {
-                            Text(
-                                text = range.label,
-                                maxLines = 1,
-                                softWrap = false,
-                            )
-                        },
-                    )
-                }
-            }
+            Column(
+                modifier = Modifier.liquidGlassContentWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                LiquidGlassLargeTitle(
+                    title = BottomNavItem.Analytics.label,
+                    collapseFraction = largeTitleCollapse,
+                )
+            // Time Range Selector (Apple iOS 26 Liquid Glass Segmented Control)
+            val ranges = DigitalSelfDisciplineReviewPolicy.Range.entries
+            LiquidGlassSegmentedControl(
+                items = ranges,
+                selectedIndex = ranges.indexOf(selectedRange).coerceAtLeast(0),
+                labelProvider = { it.label },
+                onSelect = { _, range -> vm.updateDashboardRange(range) },
+            )
 
             // 1. Primary 2x2 KPI Overview
             val m = snapshot.heroMetrics
@@ -283,27 +310,12 @@ fun useAnalyticsPage(): ScaffoldExt {
                     DigitalSelfDisciplineReviewPolicy.ReviewMetric.USAGE_GAP to "未使用间隔",
                     DigitalSelfDisciplineReviewPolicy.ReviewMetric.INTERCEPT_INTERVAL to "拦截间隔",
                 )
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    metrics.forEachIndexed { index, (metric, label) ->
-                        val selected = selectedTrendMetric == metric
-                        SegmentedButton(
-                            selected = selected,
-                            onClick = { vm.updateDashboardTrendMetric(metric) },
-                            shape = SegmentedButtonDefaults.itemShape(index = index, count = metrics.size),
-                            icon = {},
-                            modifier = Modifier.semantics {
-                                stateDescription = if (selected) "$label，已选择" else "$label，未选择"
-                            },
-                            label = {
-                                Text(
-                                    text = label,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                )
-                            },
-                        )
-                    }
-                }
+                LiquidGlassSegmentedControl(
+                    items = metrics,
+                    selectedIndex = metrics.indexOfFirst { it.first == selectedTrendMetric }.coerceAtLeast(0),
+                    labelProvider = { it.second },
+                    onSelect = { _, (metric, _) -> vm.updateDashboardTrendMetric(metric) },
+                )
                 val accent = when (selectedTrendMetric) {
                     DigitalSelfDisciplineReviewPolicy.ReviewMetric.USAGE_RATIO -> palette.ratio
                     DigitalSelfDisciplineReviewPolicy.ReviewMetric.USAGE_GAP -> palette.resist
@@ -322,27 +334,12 @@ fun useAnalyticsPage(): ScaffoldExt {
                 subtitle = "按来源、高频应用与申请标签查看占比",
             ) {
                 val tabs = HomeDashboardPolicy.BreakdownTab.entries
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    tabs.forEachIndexed { index, tab ->
-                        val selected = selectedBreakdownTab == tab
-                        SegmentedButton(
-                            selected = selected,
-                            onClick = { vm.updateDashboardBreakdownTab(tab) },
-                            shape = SegmentedButtonDefaults.itemShape(index = index, count = tabs.size),
-                            icon = {},
-                            modifier = Modifier.semantics {
-                                stateDescription = if (selected) "${tab.label}，已选择" else "${tab.label}，未选择"
-                            },
-                            label = {
-                                Text(
-                                    text = tab.label,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                )
-                            },
-                        )
-                    }
-                }
+                LiquidGlassSegmentedControl(
+                    items = tabs,
+                    selectedIndex = tabs.indexOf(selectedBreakdownTab).coerceAtLeast(0),
+                    labelProvider = { it.label },
+                    onSelect = { _, tab -> vm.updateDashboardBreakdownTab(tab) },
+                )
                 BreakdownDonutSection(
                     slices = snapshot.slicesFor(selectedBreakdownTab),
                     semanticSummary = snapshot.breakdownSemanticSummary(selectedBreakdownTab),
@@ -362,7 +359,8 @@ fun useAnalyticsPage(): ScaffoldExt {
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
             )
 
-            Spacer(modifier = Modifier.height(EmptyHeight))
+                Spacer(modifier = Modifier.height(contentPadding.calculateBottomPadding() + 24.dp))
+            }
         }
     }
 }
@@ -378,8 +376,9 @@ internal fun AnalyticsKpiCard(
 ) {
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
+        shape = LiquidGlassShapes.Tile,
         colors = surfaceCardColors,
+        border = liquidGlassContentBorder(),
     ) {
         Column(
             modifier = Modifier
@@ -447,8 +446,9 @@ private fun AnalyticsSectionCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = LiquidGlassShapes.Card,
         colors = surfaceCardColors,
+        border = liquidGlassContentBorder(),
     ) {
         Column(
             modifier = Modifier

@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 import io.github.wskeei.swipegap.ui.component.EmptyText
+import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
 import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.component.PerfIconButton
 import io.github.wskeei.swipegap.ui.component.PerfTopAppBar
@@ -45,7 +46,7 @@ fun SlowGroupPage() {
     val appInfoCache by appInfoMapFlow.collectAsState()
 
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
-    Scaffold(
+    LiquidGlassScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             PerfTopAppBar(

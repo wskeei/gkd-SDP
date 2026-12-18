@@ -59,6 +59,8 @@ import io.github.wskeei.swipegap.MainActivity
 import io.github.wskeei.swipegap.R
 import io.github.wskeei.swipegap.store.storeFlow
 import io.github.wskeei.swipegap.ui.component.PerfIcon
+import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
+import io.github.wskeei.swipegap.ui.component.LiquidGlassAlertDialog
 import io.github.wskeei.swipegap.ui.component.PerfIconButton
 import io.github.wskeei.swipegap.ui.component.PerfTopAppBar
 import io.github.wskeei.swipegap.ui.component.RotatingLoadingIcon
@@ -100,7 +102,7 @@ fun AboutPage() {
 
     var showInfoDlg by vm.showInfoDlgFlow.asMutableState()
     if (showInfoDlg) {
-        AlertDialog(
+        LiquidGlassAlertDialog(
             onDismissRequest = { showInfoDlg = false },
             title = { Text(text = "版本信息") },
             text = {
@@ -150,7 +152,7 @@ fun AboutPage() {
     }
     var showShareAppDlg by vm.showShareAppDlgFlow.asMutableState()
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
-    Scaffold(
+    LiquidGlassScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             PerfTopAppBar(

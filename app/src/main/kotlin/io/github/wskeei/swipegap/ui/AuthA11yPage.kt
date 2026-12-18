@@ -48,6 +48,7 @@ import io.github.wskeei.swipegap.shizuku.SafeAppOpsService
 import io.github.wskeei.swipegap.shizuku.shizukuUsedFlow
 import io.github.wskeei.swipegap.store.updateEnableAutomator
 import io.github.wskeei.swipegap.ui.component.AnimatedBooleanContent
+import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
 import io.github.wskeei.swipegap.ui.component.ManualAuthDialog
 import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.component.PerfIconButton
@@ -79,7 +80,7 @@ fun AuthA11yPage() {
     val a11yRunning by A11yService.isRunning.collectAsState()
     val automatorMode by mainVm.automatorModeFlow.collectAsState()
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
-    Scaffold(modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection), topBar = {
+    LiquidGlassScaffold(modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection), topBar = {
         PerfTopAppBar(scrollBehavior = scrollBehavior, navigationIcon = {
             PerfIconButton(
                 imageVector = PerfIcon.ArrowBack,

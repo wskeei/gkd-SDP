@@ -10,7 +10,9 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import io.github.wskeei.swipegap.R
+import io.github.wskeei.swipegap.ui.style.LiquidGlassPillButton
 
 @Composable
 private fun AnimatedIcon(
@@ -44,16 +46,32 @@ fun AnimatedIconButton(
 ) = TooltipIconButtonBox(
     contentDescription = contentDescription,
 ) {
-    IconButton(
-        onClick = onClick,
-    ) {
-        AnimatedIcon(
-            id = id,
-            atEnd = atEnd,
-            modifier = modifier,
-            tint = tint,
-            contentDescription = contentDescription,
-        )
+    if (LocalTopBarGlassChrome.current) {
+        LiquidGlassPillButton(
+            onClick = onClick,
+            size = 40.dp,
+            contentColor = tint,
+        ) {
+            AnimatedIcon(
+                id = id,
+                atEnd = atEnd,
+                modifier = modifier,
+                tint = tint,
+                contentDescription = contentDescription,
+            )
+        }
+    } else {
+        IconButton(
+            onClick = onClick,
+        ) {
+            AnimatedIcon(
+                id = id,
+                atEnd = atEnd,
+                modifier = modifier,
+                tint = tint,
+                contentDescription = contentDescription,
+            )
+        }
     }
 }
 

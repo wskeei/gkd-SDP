@@ -403,7 +403,7 @@ class RuleGroupState(
                     dismissExcludeGroupShow()
                 }
                 BackHandler(onBack = onBack)
-                Scaffold(
+                LiquidGlassScaffold(
                     topBar = {
                         PerfTopAppBar(
                             navigationIcon = {

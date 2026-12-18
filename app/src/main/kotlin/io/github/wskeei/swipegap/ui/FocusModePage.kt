@@ -14,21 +14,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -56,6 +51,11 @@ import io.github.wskeei.swipegap.app
 import io.github.wskeei.swipegap.data.FocusRule
 import io.github.wskeei.swipegap.data.FocusSession
 import io.github.wskeei.swipegap.ui.component.AppIcon
+import io.github.wskeei.swipegap.ui.component.LiquidGlassAlertDialog
+import io.github.wskeei.swipegap.ui.component.LiquidGlassChip
+import io.github.wskeei.swipegap.ui.component.LiquidGlassModalBottomSheet
+import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
+import io.github.wskeei.swipegap.ui.component.LiquidGlassTextField
 import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.component.PerfIconButton
 import io.github.wskeei.swipegap.ui.component.PerfTopAppBar
@@ -89,7 +89,7 @@ fun FocusModePage() {
 
     val scope = rememberCoroutineScope()
 
-    Scaffold(
+    LiquidGlassScaffold(
         topBar = {
             PerfTopAppBar(
                 navigationIcon = {
@@ -538,7 +538,7 @@ private fun FocusRuleCard(
     }
 
     if (showDeleteConfirm) {
-        AlertDialog(
+        LiquidGlassAlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text("删除规则") },
             text = { Text("确定要删除规则「${rule.name}」吗？") },
@@ -567,7 +567,7 @@ private fun QuickStartSheet(
     onShowWhitelistPicker: () -> Unit,
     onStart: () -> Unit
 ) {
-    ModalBottomSheet(
+    LiquidGlassModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
@@ -596,7 +596,7 @@ private fun QuickStartSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                OutlinedTextField(
+                LiquidGlassTextField(
                     value = vm.manualHours.toString(),
                     onValueChange = {
                         val hours = it.toIntOrNull()?.coerceIn(0, 48) ?: 0
@@ -608,7 +608,7 @@ private fun QuickStartSheet(
                     singleLine = true
                 )
 
-                OutlinedTextField(
+                LiquidGlassTextField(
                     value = vm.manualMinutes.toString(),
                     onValueChange = {
                         val minutes = it.toIntOrNull()?.coerceIn(0, 59) ?: 0
@@ -634,7 +634,7 @@ private fun QuickStartSheet(
             Spacer(modifier = Modifier.height(16.dp))
 
             // 拦截消息
-            OutlinedTextField(
+            LiquidGlassTextField(
                 value = vm.manualMessage,
                 onValueChange = { vm.manualMessage = it },
                 label = { Text("拦截提示语") },
@@ -673,10 +673,10 @@ private fun QuickStartSheet(
                                 packageName.split(".").lastOrNull() ?: packageName
                             }
                         }
-                        FilterChip(
+                        LiquidGlassChip(
+                            label = appName,
                             selected = true,
                             onClick = { vm.removeFromManualWhitelist(packageName) },
-                            label = { Text(appName) }
                         )
                     }
                 }
@@ -719,7 +719,7 @@ private fun RuleEditorSheet(
     onShowWhitelistPicker: () -> Unit,
     onSave: () -> Unit
 ) {
-    ModalBottomSheet(
+    LiquidGlassModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
@@ -737,7 +737,7 @@ private fun RuleEditorSheet(
             Spacer(modifier = Modifier.height(24.dp))
 
             // 规则名称
-            OutlinedTextField(
+            LiquidGlassTextField(
                 value = vm.ruleName,
                 onValueChange = { vm.ruleName = it },
                 label = { Text("规则名称") },
@@ -759,15 +759,15 @@ private fun RuleEditorSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                FilterChip(
+                LiquidGlassChip(
+                    label = "快速启动",
                     selected = vm.ruleType == FocusRule.RULE_TYPE_QUICK_START,
                     onClick = { vm.ruleType = FocusRule.RULE_TYPE_QUICK_START },
-                    label = { Text("快速启动") }
                 )
-                FilterChip(
+                LiquidGlassChip(
+                    label = "定时规则",
                     selected = vm.ruleType == FocusRule.RULE_TYPE_SCHEDULED,
                     onClick = { vm.ruleType = FocusRule.RULE_TYPE_SCHEDULED },
-                    label = { Text("定时规则") }
                 )
             }
 
@@ -787,7 +787,7 @@ private fun RuleEditorSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    OutlinedTextField(
+                    LiquidGlassTextField(
                         value = vm.ruleDurationHours.toString(),
                         onValueChange = {
                             vm.ruleDurationHours = it.toIntOrNull()?.coerceIn(0, 48) ?: 0
@@ -797,7 +797,7 @@ private fun RuleEditorSheet(
                         modifier = Modifier.weight(1f),
                         singleLine = true
                     )
-                    OutlinedTextField(
+                    LiquidGlassTextField(
                         value = vm.ruleDurationMinutes.toString(),
                         onValueChange = {
                             vm.ruleDurationMinutes = it.toIntOrNull()?.coerceIn(0, 59) ?: 0
@@ -837,7 +837,7 @@ private fun RuleEditorSheet(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    OutlinedTextField(
+                    LiquidGlassTextField(
                         value = vm.ruleStartTime,
                         onValueChange = { vm.ruleStartTime = it },
                         label = { Text("开始时间") },
@@ -845,7 +845,7 @@ private fun RuleEditorSheet(
                         modifier = Modifier.weight(1f),
                         singleLine = true
                     )
-                    OutlinedTextField(
+                    LiquidGlassTextField(
                         value = vm.ruleEndTime,
                         onValueChange = { vm.ruleEndTime = it },
                         label = { Text("结束时间") },
@@ -869,7 +869,8 @@ private fun RuleEditorSheet(
                 ) {
                     val dayNames = listOf("一", "二", "三", "四", "五", "六", "日")
                     (1..7).forEach { day ->
-                        FilterChip(
+                        LiquidGlassChip(
+                            label = "周${dayNames[day - 1]}",
                             selected = vm.ruleDaysOfWeek.contains(day),
                             onClick = {
                                 vm.ruleDaysOfWeek = if (vm.ruleDaysOfWeek.contains(day)) {
@@ -878,7 +879,6 @@ private fun RuleEditorSheet(
                                     (vm.ruleDaysOfWeek + day).sorted()
                                 }
                             },
-                            label = { Text("周${dayNames[day - 1]}") }
                         )
                     }
                 }
@@ -887,7 +887,7 @@ private fun RuleEditorSheet(
             Spacer(modifier = Modifier.height(16.dp))
 
             // 拦截消息
-            OutlinedTextField(
+            LiquidGlassTextField(
                 value = vm.ruleInterceptMessage,
                 onValueChange = { vm.ruleInterceptMessage = it },
                 label = { Text("拦截提示语") },
@@ -926,10 +926,10 @@ private fun RuleEditorSheet(
                                 packageName.split(".").lastOrNull() ?: packageName
                             }
                         }
-                        FilterChip(
+                        LiquidGlassChip(
+                            label = appName,
                             selected = true,
                             onClick = { vm.removeFromRuleWhitelist(packageName) },
-                            label = { Text(appName) }
                         )
                     }
                 }
@@ -959,13 +959,13 @@ private fun WhitelistPickerDialog(
     val appInfoMap by appInfoMapFlow.collectAsState()
     val vm = viewModel<FocusModeVm>()
 
-    AlertDialog(
+    LiquidGlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("选择白名单应用") },
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 // 搜索框
-                OutlinedTextField(
+                LiquidGlassTextField(
                     value = vm.whitelistSearchQuery,
                     onValueChange = { vm.whitelistSearchQuery = it },
                     placeholder = { Text("搜索应用") },
@@ -1085,7 +1085,7 @@ private fun LockRuleSheet(
     onDismiss: () -> Unit,
     onLock: () -> Unit
 ) {
-    ModalBottomSheet(
+    LiquidGlassModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState()
     ) {
@@ -1169,7 +1169,7 @@ private fun LockRuleSheet(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    OutlinedTextField(
+                    LiquidGlassTextField(
                         value = vm.lockState.customLockDaysText,
                         onValueChange = { vm.lockState.customLockDaysText = it },
                         label = { Text("天") },
@@ -1177,7 +1177,7 @@ private fun LockRuleSheet(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true
                     )
-                    OutlinedTextField(
+                    LiquidGlassTextField(
                         value = vm.lockState.customLockHoursText,
                         onValueChange = { vm.lockState.customLockHoursText = it },
                         label = { Text("小时") },

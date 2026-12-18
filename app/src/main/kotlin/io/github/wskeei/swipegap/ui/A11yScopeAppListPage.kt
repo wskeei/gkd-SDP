@@ -32,6 +32,8 @@ import io.github.wskeei.swipegap.R
 import io.github.wskeei.swipegap.store.a11yScopeAppListFlow
 import io.github.wskeei.swipegap.store.storeFlow
 import io.github.wskeei.swipegap.ui.component.AnimatedBooleanContent
+import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
+import io.github.wskeei.swipegap.ui.component.LiquidGlassDropdownMenu
 import io.github.wskeei.swipegap.ui.component.AnimatedIconButton
 import io.github.wskeei.swipegap.ui.component.AnimationFloatingActionButton
 import io.github.wskeei.swipegap.ui.component.AppBarTextField
@@ -87,7 +89,7 @@ fun A11yScopeAppListPage() {
         }
         editable = false
     })
-    Scaffold(
+    LiquidGlassScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             PerfTopAppBar(
@@ -188,7 +190,7 @@ fun A11yScopeAppListPage() {
                                     modifier = Modifier
                                         .wrapContentSize(Alignment.TopStart)
                                 ) {
-                                    DropdownMenu(
+                                    LiquidGlassDropdownMenu(
                                         expanded = expanded,
                                         onDismissRequest = { expanded = false }
                                     ) {

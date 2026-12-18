@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -27,9 +26,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -63,6 +59,10 @@ import io.github.wskeei.swipegap.data.ConstraintConfig
 import io.github.wskeei.swipegap.data.InterceptConfig
 import io.github.wskeei.swipegap.service.AccessibilityGuardController
 import io.github.wskeei.swipegap.permission.canDrawOverlaysState
+import io.github.wskeei.swipegap.ui.component.LiquidGlassAlertDialog
+import io.github.wskeei.swipegap.ui.component.LiquidGlassModalBottomSheet
+import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
+import io.github.wskeei.swipegap.ui.component.LiquidGlassTextField
 import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.component.PerfIconButton
 import io.github.wskeei.swipegap.ui.component.PerfTopAppBar
@@ -106,7 +106,7 @@ fun FocusLockPage() {
     
     val scope = rememberCoroutineScope()
 
-    Scaffold(
+    LiquidGlassScaffold(
         topBar = {
             PerfTopAppBar(
                 navigationIcon = {
@@ -243,7 +243,7 @@ fun FocusLockPage() {
 
         // Lock Duration Sheet
         if (showLockSheet && currentLockTarget != null) {
-            ModalBottomSheet(
+            LiquidGlassModalBottomSheet(
                 onDismissRequest = { showLockSheet = false },
                 sheetState = lockSheetState
             ) {
@@ -268,7 +268,7 @@ fun FocusLockPage() {
 
         // Mindful Pause Config Sheet
         if (showPauseSheet && currentPauseTarget != null) {
-            ModalBottomSheet(
+            LiquidGlassModalBottomSheet(
                 onDismissRequest = { showPauseSheet = false },
                 sheetState = pauseSheetState
             ) {
@@ -302,7 +302,7 @@ fun FocusLockPage() {
         }
 
         if (showPermissionDialog) {
-            AlertDialog(
+            LiquidGlassAlertDialog(
                 onDismissRequest = { showPermissionDialog = false },
                 title = { Text("需要悬浮窗权限") },
                 text = { Text("全屏拦截功能需要悬浮窗权限才能正常显示。请前往设置开启。") },
@@ -329,7 +329,7 @@ fun FocusLockPage() {
         }
 
         if (showAccessibilityGuardDialog) {
-            AlertDialog(
+            LiquidGlassAlertDialog(
                 onDismissRequest = { showAccessibilityGuardDialog = false },
                 title = { Text("开启无障碍权限守护") },
                 text = {
@@ -371,7 +371,7 @@ fun FocusLockPage() {
         }
 
         if (showAccessibilityGuardDisableDialog) {
-            AlertDialog(
+            LiquidGlassAlertDialog(
                 onDismissRequest = { showAccessibilityGuardDisableDialog = false },
                 title = { Text("关闭无障碍权限守护") },
                 text = {
@@ -439,7 +439,7 @@ fun FocusLockPage() {
             val canSaveInterval = intervalInputValid && (!intervalChanged || autoReenableUiState.canEditInterval)
             val canSave = canSaveInterval && dailyLimitInputValid && (intervalChanged || dailyLimitChanged)
 
-            AlertDialog(
+            LiquidGlassAlertDialog(
                 onDismissRequest = { showAutoReenableDialog = false },
                 title = { Text("自动重开间隔") },
                 text = {
@@ -452,7 +452,7 @@ fun FocusLockPage() {
                         if (!autoReenableUiState.canEditInterval) {
                             Text("冷却中，下次可修改：$nextEditableText")
                         }
-                        OutlinedTextField(
+                        LiquidGlassTextField(
                             value = inputText,
                             onValueChange = { value ->
                                 if (value.all { it.isDigit() }) {
@@ -472,7 +472,7 @@ fun FocusLockPage() {
                                 color = MaterialTheme.colorScheme.error
                             )
                         }
-                        OutlinedTextField(
+                        LiquidGlassTextField(
                             value = dailyLimitText,
                             onValueChange = { value ->
                                 if (value.all { it.isDigit() }) {
@@ -911,11 +911,12 @@ fun MindfulPauseSheet(
         HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
 
         // Message
-        OutlinedTextField(
+        LiquidGlassTextField(
             value = message,
             onValueChange = { message = it },
             label = { Text("沉思语录") },
             modifier = Modifier.fillMaxWidth(),
+            singleLine = false,
             maxLines = 2
         )
         
@@ -1036,7 +1037,7 @@ fun LockDurationSheet(
                         modifier = Modifier.weight(1f),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        OutlinedTextField(
+                        LiquidGlassTextField(
                             value = vm.lockState.customLockDaysText,
                             onValueChange = { newValue ->
                                 if (newValue.all { it.isDigit() }) {
@@ -1048,7 +1049,7 @@ fun LockDurationSheet(
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f)
                         )
-                        OutlinedTextField(
+                        LiquidGlassTextField(
                             value = vm.lockState.customLockHoursText,
                             onValueChange = { newValue ->
                                 if (newValue.all { it.isDigit() }) {

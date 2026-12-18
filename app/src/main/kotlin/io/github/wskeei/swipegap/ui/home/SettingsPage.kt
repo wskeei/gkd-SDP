@@ -6,6 +6,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -74,6 +75,17 @@ import io.github.wskeei.swipegap.ui.BlockA11yAppListRoute
 import io.github.wskeei.swipegap.ui.FocusLockRoute
 import io.github.wskeei.swipegap.ui.component.CustomOutlinedTextField
 import io.github.wskeei.swipegap.ui.component.FullscreenDialog
+import io.github.wskeei.swipegap.ui.component.LiquidGlassAlertDialog
+import io.github.wskeei.swipegap.ui.component.LiquidGlassBottomActionBar
+import io.github.wskeei.swipegap.ui.component.LiquidGlassButton
+import io.github.wskeei.swipegap.ui.component.LiquidGlassGroupedCard
+import io.github.wskeei.swipegap.ui.component.LiquidGlassInsetDivider
+import io.github.wskeei.swipegap.ui.component.LiquidGlassLargeTitle
+import io.github.wskeei.swipegap.ui.component.LiquidGlassLayoutPolicy
+import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
+import io.github.wskeei.swipegap.ui.component.LiquidGlassSectionHeader
+import io.github.wskeei.swipegap.ui.component.LiquidGlassTextField
+import io.github.wskeei.swipegap.ui.component.liquidGlassContentWidth
 import io.github.wskeei.swipegap.ui.component.PerfCustomIconButton
 import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.component.PerfIconButton
@@ -89,9 +101,11 @@ import io.github.wskeei.swipegap.ui.component.waitResult
 import io.github.wskeei.swipegap.ui.share.LocalMainViewModel
 import io.github.wskeei.swipegap.ui.share.asMutableState
 import io.github.wskeei.swipegap.ui.style.EmptyHeight
+import io.github.wskeei.swipegap.ui.style.LiquidGlassShapes
+import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassAccessibility
+import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassPalette
 import io.github.wskeei.swipegap.ui.style.iconTextSize
 import io.github.wskeei.swipegap.ui.style.itemHorizontalPadding
-import io.github.wskeei.swipegap.ui.style.titleItemPadding
 import io.github.wskeei.swipegap.util.AndroidTarget
 import io.github.wskeei.swipegap.util.BackupUtils
 import io.github.wskeei.swipegap.util.DarkThemeOption
@@ -120,7 +134,7 @@ fun useSettingsPage(): ScaffoldExt {
             mutableStateOf(store.actionToast)
         }
         val maxCharLen = 64
-        AlertDialog(
+        LiquidGlassAlertDialog(
             properties = DialogProperties(dismissOnClickOutside = false),
             title = {
                 Row(
@@ -150,7 +164,7 @@ fun useSettingsPage(): ScaffoldExt {
                 }
             },
             text = {
-                OutlinedTextField(
+                LiquidGlassTextField(
                     value = value,
                     placeholder = {
                         Text(text = "请输入提示内容")
@@ -165,9 +179,10 @@ fun useSettingsPage(): ScaffoldExt {
                             textAlign = TextAlign.End,
                         )
                     },
+                    singleLine = false,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .autoFocus()
+                        .autoFocus(),
                 )
             },
             onDismissRequest = { showToastInputDlg = false },
@@ -194,7 +209,7 @@ fun useSettingsPage(): ScaffoldExt {
     if (showNotifTextInputDlg) {
         var titleValue by remember { mutableStateOf(store.customNotifTitle) }
         var textValue by remember { mutableStateOf(store.customNotifText) }
-        AlertDialog(
+        LiquidGlassAlertDialog(
             properties = DialogProperties(dismissOnClickOutside = false),
             title = {
                 Row(
@@ -348,12 +363,22 @@ fun useSettingsPage(): ScaffoldExt {
             }
         }
     }
+    val density = LocalDensity.current
+    val collapseRangePx = with(density) { 44.dp.toPx() }
+    val reduceMotion = LocalLiquidGlassAccessibility.current.reduceMotion
+    val largeTitleCollapse = LiquidGlassLayoutPolicy.resolveLargeTitleCollapseFraction(
+        scrollOffsetPx = scrollState.value.toFloat(),
+        collapseRangePx = collapseRangePx,
+        reduceMotion = reduceMotion,
+    )
+
     return ScaffoldExt(
         navItem = BottomNavItem.Settings,
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             PerfTopAppBar(
                 scrollBehavior = scrollBehavior,
+                inlineTitleAlpha = largeTitleCollapse,
                 title = {
                     Text(
                         text = BottomNavItem.Settings.label,
@@ -362,226 +387,244 @@ fun useSettingsPage(): ScaffoldExt {
             )
         },
     ) { contentPadding ->
-        Column(
+        Box(
             modifier = Modifier
+                .fillMaxWidth()
                 .verticalScroll(scrollState)
-                .padding(contentPadding)
+                .padding(top = contentPadding.calculateTopPadding() + 4.dp),
+            contentAlignment = Alignment.TopCenter,
         ) {
+            Column(modifier = Modifier.liquidGlassContentWidth()) {
+                LiquidGlassLargeTitle(
+                    title = BottomNavItem.Settings.label,
+                    collapseFraction = largeTitleCollapse,
+                    modifier = Modifier.padding(horizontal = itemHorizontalPadding),
+                )
+            LiquidGlassSectionHeader(title = "常规")
+            LiquidGlassGroupedCard(
+                modifier = Modifier.padding(horizontal = itemHorizontalPadding),
+            ) {
+                val showToastSettingsDlg by vm.showToastSettingsDlgFlow.asMutableState()
+                TextSwitch(
+                    title = "触发提示",
+                    subtitle = store.actionToast,
+                    checked = store.toastWhenClick,
+                    onClickLabel = "打开触发提示弹窗",
+                    onClick = {
+                        showToastInputDlg = true
+                    },
+                    suffixIcon = {
+                        PerfCustomIconButton(
+                            size = 32.dp,
+                            iconSize = 20.dp,
+                            onClickLabel = "打开提示设置弹窗",
+                            onClick = { vm.showToastSettingsDlgFlow.update { !it } },
+                            id = R.drawable.ic_page_info,
+                            contentDescription = "提示设置",
+                            tint = if (showToastSettingsDlg) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+                        )
+                    },
+                    onCheckedChange = {
+                        storeFlow.value = store.copy(
+                            toastWhenClick = it
+                        )
+                    })
 
-            Text(
-                text = "常规",
-                modifier = Modifier.titleItemPadding(showTop = false),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            val showToastSettingsDlg by vm.showToastSettingsDlgFlow.asMutableState()
-            TextSwitch(
-                title = "触发提示",
-                subtitle = store.actionToast,
-                checked = store.toastWhenClick,
-                onClickLabel = "打开触发提示弹窗",
-                onClick = {
-                    showToastInputDlg = true
-                },
-                suffixIcon = {
-                    PerfCustomIconButton(
-                        size = 32.dp,
-                        iconSize = 20.dp,
-                        onClickLabel = "打开提示设置弹窗",
-                        onClick = { vm.showToastSettingsDlgFlow.update { !it } },
-                        id = R.drawable.ic_page_info,
-                        contentDescription = "提示设置",
-                        tint = if (showToastSettingsDlg) MaterialTheme.colorScheme.primary else LocalContentColor.current,
-                    )
-                },
-                onCheckedChange = {
-                    storeFlow.value = store.copy(
-                        toastWhenClick = it
-                    )
-                })
-
-            AnimatedVisibility(visible = showToastSettingsDlg) {
-                Column {
-                    TextSwitch(
-                        title = "提示样式",
-                        subtitle = "使用系统样式",
-                        suffix = "查看限制",
-                        onSuffixClick = {
-                            mainVm.dialogFlow.updateDialogOptions(
-                                title = "限制说明",
-                                text = "系统 Toast 存在频率限制, 触发过于频繁会被系统强制不显示\n\n如果只使用开屏一类低频率规则可使用系统提示, 否则建议关闭此项使用自定义样式提示",
-                            )
-                        },
-                        checked = store.useSystemToast,
-                        onCheckedChange = {
-                            storeFlow.value = store.copy(
-                                useSystemToast = it
-                            )
-                        })
-                    TextSwitch(
-                        title = "轨迹提示",
-                        subtitle = "显示触发位置信息",
-                        checked = TrackService.isRunning.collectAsState().value,
-                        onCheckedChange = vm.viewModelScope.launchAsFn<Boolean> {
-                            if (it) {
-                                mainVm.dialogFlow.waitResult(
-                                    title = "使用须知",
-                                    text = "开启「轨迹提示」后点击或滑动后会在屏幕上使用悬浮窗绘制轨迹(一段时间后消失)，如果新触摸事件恰好在悬浮窗区域内，可能会被目标应用拒绝，从而导致点击或滑动无响应",
-                                    confirmText = "继续",
+                AnimatedVisibility(visible = showToastSettingsDlg) {
+                    Column {
+                        LiquidGlassInsetDivider()
+                        TextSwitch(
+                            title = "提示样式",
+                            subtitle = "使用系统样式",
+                            suffix = "查看限制",
+                            onSuffixClick = {
+                                mainVm.dialogFlow.updateDialogOptions(
+                                    title = "限制说明",
+                                    text = "系统 Toast 存在频率限制, 触发过于频繁会被系统强制不显示\n\n如果只使用开屏一类低频率规则可使用系统提示, 否则建议关闭此项使用自定义样式提示",
                                 )
-                                requiredPermission(context, foregroundServiceSpecialUseState)
-                                requiredPermission(context, notificationState)
-                                requiredPermission(context, canDrawOverlaysState)
-                                TrackService.start()
-                            } else {
-                                TrackService.stop()
+                            },
+                            checked = store.useSystemToast,
+                            onCheckedChange = {
+                                storeFlow.value = store.copy(
+                                    useSystemToast = it
+                                )
+                            })
+                        LiquidGlassInsetDivider()
+                        TextSwitch(
+                            title = "轨迹提示",
+                            subtitle = "显示触发位置信息",
+                            checked = TrackService.isRunning.collectAsState().value,
+                            onCheckedChange = vm.viewModelScope.launchAsFn<Boolean> {
+                                if (it) {
+                                    mainVm.dialogFlow.waitResult(
+                                        title = "使用须知",
+                                        text = "开启「轨迹提示」后点击或滑动后会在屏幕上使用悬浮窗绘制轨迹(一段时间后消失)，如果新触摸事件恰好在悬浮窗区域内，可能会被目标应用拒绝，从而导致点击或滑动无响应",
+                                        confirmText = "继续",
+                                    )
+                                    requiredPermission(context, foregroundServiceSpecialUseState)
+                                    requiredPermission(context, notificationState)
+                                    requiredPermission(context, canDrawOverlaysState)
+                                    TrackService.start()
+                                } else {
+                                    TrackService.stop()
+                                }
                             }
-                        }
-                    )
-                }
-            }
-
-            val subsStatus by vm.subsStatusFlow.collectAsState()
-            TextSwitch(
-                title = "通知文案",
-                subtitle = if (store.useCustomNotifText) {
-                    store.customNotifTitle + " / " + store.customNotifText
-                } else {
-                    subsStatus
-                },
-                checked = store.useCustomNotifText,
-                onClickLabel = "打开修改通知文案弹窗",
-                onClick = { showNotifTextInputDlg = true },
-                onCheckedChange = {
-                    storeFlow.value = store.copy(
-                        useCustomNotifText = it
-                    )
-                })
-
-            TextSwitch(
-                title = "后台隐藏",
-                subtitle = "在「最近任务」隐藏卡片",
-                checked = store.excludeFromRecents,
-                onCheckedChange = vm.viewModelScope.launchAsFn<Boolean> {
-                    if (it) {
-                        mainVm.dialogFlow.waitResult(
-                            title = "后台隐藏",
-                            text = "隐藏卡片后可能导致部分设备无法给任务卡片加锁后台，建议先加锁后再隐藏，若已加锁或没有锁后台机制请继续",
-                            confirmText = "继续",
                         )
                     }
-                    storeFlow.value = store.copy(
-                        excludeFromRecents = !store.excludeFromRecents
-                    )
-                })
+                }
+
+                LiquidGlassInsetDivider()
+                val subsStatus by vm.subsStatusFlow.collectAsState()
+                TextSwitch(
+                    title = "通知文案",
+                    subtitle = if (store.useCustomNotifText) {
+                        store.customNotifTitle + " / " + store.customNotifText
+                    } else {
+                        subsStatus
+                    },
+                    checked = store.useCustomNotifText,
+                    onClickLabel = "打开修改通知文案弹窗",
+                    onClick = { showNotifTextInputDlg = true },
+                    onCheckedChange = {
+                        storeFlow.value = store.copy(
+                            useCustomNotifText = it
+                        )
+                    })
+
+                LiquidGlassInsetDivider()
+                TextSwitch(
+                    title = "后台隐藏",
+                    subtitle = "在「最近任务」隐藏卡片",
+                    checked = store.excludeFromRecents,
+                    onCheckedChange = vm.viewModelScope.launchAsFn<Boolean> {
+                        if (it) {
+                            mainVm.dialogFlow.waitResult(
+                                title = "后台隐藏",
+                                text = "隐藏卡片后可能导致部分设备无法给任务卡片加锁后台，建议先加锁后再隐藏，若已加锁或没有锁后台机制请继续",
+                                confirmText = "继续",
+                            )
+                        }
+                        storeFlow.value = store.copy(
+                            excludeFromRecents = !store.excludeFromRecents
+                        )
+                    })
+            }
 
             val scope = rememberCoroutineScope()
             val lazyOn = remember {
                 storeFlow.mapState(scope) { it.enableBlockA11yAppList }.debounce(300)
                     .stateIn(scope, SharingStarted.Eagerly, store.enableBlockA11yAppList)
             }.collectAsState()
-            AnimatedVisibility(visible = lazyOn.value) {
-                Text(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .titleItemPadding(),
-                    text = "无障碍",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
+            LiquidGlassSectionHeader(title = "无障碍")
+            LiquidGlassGroupedCard(
+                modifier = Modifier.padding(horizontal = itemHorizontalPadding),
+            ) {
+                TextSwitch(
+                    title = "局部关闭",
+                    subtitle = "白名单内关闭服务",
+                    checked = store.enableBlockA11yAppList && shizukuContextFlow.collectAsState().value.ok,
+                    onCheckedChange = vm.viewModelScope.launchAsFn<Boolean> {
+                        if (it) {
+                            showA11yBlockDlg = true
+                        } else {
+                            storeFlow.value = store.copy(enableBlockA11yAppList = false)
+                            fixRestartAutomatorService()
+                        }
+                    },
+                )
+                AnimatedVisibility(visible = lazyOn.value) {
+                    Column {
+                        LiquidGlassInsetDivider()
+                        SettingItem(title = "白名单", onClickLabel = "进入无障碍白名单页面", onClick = {
+                            mainVm.navigatePage(BlockA11yAppListRoute)
+                        })
+                    }
+                }
+            }
+
+            LiquidGlassSectionHeader(title = "外观")
+            LiquidGlassGroupedCard(
+                modifier = Modifier.padding(horizontal = itemHorizontalPadding),
+            ) {
+                TextMenu(
+                    title = "深色模式",
+                    option = DarkThemeOption.objects.findOption(store.enableDarkTheme),
+                    onOptionChange = {
+                        storeFlow.update { s -> s.copy(enableDarkTheme = it.value) }
+                    }
+                )
+
+                if (AndroidTarget.S) {
+                    LiquidGlassInsetDivider()
+                    TextSwitch(
+                        title = "动态配色",
+                        subtitle = "将系统主题强调色融合到液态玻璃外观",
+                        checked = store.enableDynamicColor,
+                        onCheckedChange = {
+                            storeFlow.update { s -> s.copy(enableDynamicColor = it) }
+                        }
+                    )
+                }
+
+                LiquidGlassInsetDivider()
+                TextSwitch(
+                    title = "降低透明度",
+                    subtitle = "将液态玻璃浮层切换为高对比度不透明材质",
+                    checked = store.reduceTransparency,
+                    onCheckedChange = {
+                        storeFlow.update { s -> s.copy(reduceTransparency = it) }
+                    }
                 )
             }
-            TextSwitch(
-                title = "局部关闭",
-                subtitle = "白名单内关闭服务",
-                checked = store.enableBlockA11yAppList && shizukuContextFlow.collectAsState().value.ok,
-                onCheckedChange = vm.viewModelScope.launchAsFn<Boolean> {
-                    if (it) {
-                        showA11yBlockDlg = true
-                    } else {
-                        storeFlow.value = store.copy(enableBlockA11yAppList = false)
-                        fixRestartAutomatorService()
+
+            LiquidGlassSectionHeader(title = "其他")
+            LiquidGlassGroupedCard(
+                modifier = Modifier.padding(horizontal = itemHorizontalPadding),
+            ) {
+                val summary by ruleSummaryFlow.collectAsState()
+                val constraints by FocusLockUtils.allConstraintsFlow.collectAsState()
+                val activeLockCount = remember(summary, constraints) {
+                    val now = System.currentTimeMillis()
+                    val activeConstraints = constraints.filter { it.lockEndTime > now }
+                    fun locked(subsId: Long, appId: String?, groupKey: Int): Boolean {
+                        return activeConstraints.any {
+                            when (it.targetType) {
+                                io.github.wskeei.swipegap.data.ConstraintConfig.TYPE_SUBSCRIPTION ->
+                                    it.subsId == subsId
+                                io.github.wskeei.swipegap.data.ConstraintConfig.TYPE_APP ->
+                                    appId != null && it.subsId == subsId && it.appId == appId
+                                io.github.wskeei.swipegap.data.ConstraintConfig.TYPE_RULE_GROUP ->
+                                    it.subsId == subsId && it.appId == appId && it.groupKey == groupKey
+                                else -> false
+                            }
+                        }
                     }
-                },
-            )
-            AnimatedVisibility(visible = lazyOn.value) {
-                SettingItem(title = "白名单", onClickLabel = "进入无障碍白名单页面", onClick = {
-                    mainVm.navigatePage(BlockA11yAppListRoute)
+                    summary.globalGroups.count { locked(it.subsItem.id, null, it.group.key) } +
+                        summary.appIdToAllGroups.values.flatten().count {
+                            locked(it.subsItem.id, it.appId, it.group.key)
+                        }
+                }
+                SettingItem(
+                    title = "数字自律",
+                    subtitle = if (activeLockCount > 0) "${activeLockCount} 项规则已锁定" else "未锁定",
+                    onClick = { mainVm.navigatePage(FocusLockRoute) },
+                )
+                LiquidGlassInsetDivider()
+                SettingItem(title = "高级设置", onClick = {
+                    mainVm.navigatePage(AdvancedPageRoute)
+                })
+                LiquidGlassInsetDivider()
+                SettingItem(title = "备份恢复", onClick = {
+                    vm.showBackupDlgFlow.value = true
+                })
+                LiquidGlassInsetDivider()
+                SettingItem(title = "关于", onClick = {
+                    mainVm.navigatePage(AboutRoute)
                 })
             }
 
-            Text(
-                text = "外观",
-                modifier = Modifier.titleItemPadding(),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-
-            TextMenu(
-                title = "深色模式",
-                option = DarkThemeOption.objects.findOption(store.enableDarkTheme),
-                onOptionChange = {
-                    storeFlow.update { s -> s.copy(enableDarkTheme = it.value) }
-                }
-            )
-
-            if (AndroidTarget.S) {
-                TextSwitch(
-                    title = "动态配色",
-                    checked = store.enableDynamicColor,
-                    onCheckedChange = {
-                        storeFlow.update { s -> s.copy(enableDynamicColor = it) }
-                    }
-                )
+                Spacer(modifier = Modifier.height(contentPadding.calculateBottomPadding() + 24.dp))
             }
-
-            Text(
-                text = "其他",
-                modifier = Modifier.titleItemPadding(),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-
-            val summary by ruleSummaryFlow.collectAsState()
-            val constraints by FocusLockUtils.allConstraintsFlow.collectAsState()
-            val activeLockCount = remember(summary, constraints) {
-                val now = System.currentTimeMillis()
-                val activeConstraints = constraints.filter { it.lockEndTime > now }
-                fun locked(subsId: Long, appId: String?, groupKey: Int): Boolean {
-                    return activeConstraints.any {
-                        when (it.targetType) {
-                            io.github.wskeei.swipegap.data.ConstraintConfig.TYPE_SUBSCRIPTION ->
-                                it.subsId == subsId
-                            io.github.wskeei.swipegap.data.ConstraintConfig.TYPE_APP ->
-                                appId != null && it.subsId == subsId && it.appId == appId
-                            io.github.wskeei.swipegap.data.ConstraintConfig.TYPE_RULE_GROUP ->
-                                it.subsId == subsId && it.appId == appId && it.groupKey == groupKey
-                            else -> false
-                        }
-                    }
-                }
-                summary.globalGroups.count { locked(it.subsItem.id, null, it.group.key) } +
-                    summary.appIdToAllGroups.values.flatten().count {
-                        locked(it.subsItem.id, it.appId, it.group.key)
-                    }
-            }
-            SettingItem(
-                title = "数字自律",
-                subtitle = if (activeLockCount > 0) "${activeLockCount} 项规则已锁定" else "未锁定",
-                onClick = { mainVm.navigatePage(FocusLockRoute) },
-            )
-
-            SettingItem(title = "高级设置", onClick = {
-                mainVm.navigatePage(AdvancedPageRoute)
-            })
-            SettingItem(title = "备份恢复", onClick = {
-                vm.showBackupDlgFlow.value = true
-            })
-
-            SettingItem(title = "关于", onClick = {
-                mainVm.navigatePage(AboutRoute)
-            })
-
-            Spacer(modifier = Modifier.height(EmptyHeight))
         }
     }
 }
@@ -593,7 +636,7 @@ private fun BlockA11yDialog(onDismissRequest: () -> Unit) = FullscreenDialog(onD
     val shizukuContext by shizukuContextFlow.collectAsState()
     val ignoreBatteryOptimizations by ignoreBatteryOptimizationsState.stateFlow.collectAsState()
     val context = LocalActivity.current as MainActivity
-    Scaffold(
+    LiquidGlassScaffold(
         topBar = {
             PerfTopAppBar(
                 navigationIcon = {
@@ -609,19 +652,18 @@ private fun BlockA11yDialog(onDismissRequest: () -> Unit) = FullscreenDialog(onD
             )
         },
         bottomBar = {
-            BottomAppBar {
+            LiquidGlassBottomActionBar {
                 Spacer(modifier = Modifier.weight(1f))
-                TextButton(
+                LiquidGlassButton(
                     enabled = shizukuContext.ok && statusRunning && ignoreBatteryOptimizations,
                     onClick = mainVm.viewModelScope.launchAsFn {
                         onDismissRequest()
                         delay(200)
                         storeFlow.update { it.copy(enableBlockA11yAppList = true) }
-                    }
+                    },
                 ) {
                     Text(text = "继续")
                 }
-                Spacer(modifier = Modifier.width(itemHorizontalPadding))
             }
         },
     ) { contentPadding ->

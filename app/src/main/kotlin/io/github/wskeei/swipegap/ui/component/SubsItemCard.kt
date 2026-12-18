@@ -40,6 +40,8 @@ import io.github.wskeei.swipegap.data.RawSubscription
 import io.github.wskeei.swipegap.data.SubsItem
 import io.github.wskeei.swipegap.ui.home.HomeVm
 import io.github.wskeei.swipegap.ui.share.LocalMainViewModel
+import io.github.wskeei.swipegap.ui.style.LiquidGlassShapes
+import io.github.wskeei.swipegap.ui.style.liquidGlassContentBorder
 import io.github.wskeei.swipegap.util.formatTimeAgo
 import io.github.wskeei.swipegap.util.mapState
 import io.github.wskeei.swipegap.util.subsLoadErrorsFlow
@@ -91,7 +93,7 @@ fun SubsItemCard(
     Card(
         onClick = onClick,
         modifier = modifier
-            .padding(16.dp, 4.dp)
+            .padding(16.dp, 5.dp)
             .semantics {
                 stateDescription = if (isSelectedMode) {
                     if (isSelected) "已选中" else "未选中"
@@ -101,7 +103,8 @@ fun SubsItemCard(
                 this.onClick(label = "查看订阅详情", action = null)
                 this.onLongClick(label = "进入多选模式", action = null)
             },
-        shape = MaterialTheme.shapes.small,
+        shape = LiquidGlassShapes.Tile,
+        border = liquidGlassContentBorder(),
         interactionSource = interactionSource,
         colors = CardDefaults.cardColors(
             containerColor = containerColor.value
@@ -109,7 +112,7 @@ fun SubsItemCard(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(8.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
         ) {
             Column(
                 modifier = Modifier.weight(1f),

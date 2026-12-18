@@ -10,6 +10,18 @@ All notable SwipeGap changes are documented here. The format follows
 
 - Add an optional X rule that returns from the immersive video feed while
   leaving inline timeline videos alone.
+- Add a "降低透明度" (Reduce Transparency) appearance setting in Settings so
+  floating bars, sheets, dialogs, and overlays switch to high-contrast opaque
+  surfaces on demand.
+
+### Changed
+
+- Adopt the Liquid Glass design language across primary tabs, secondary pages,
+  shared controls (dialogs, bottom sheets, menus, switches, segmented controls,
+  chips, text fields, and grouped top-bar pills), and system overlays with
+  tiered Android 12+/13+ backdrop blur, adaptive accessibility fallbacks, and
+  cross-window blur behind where supported by the system while preserving
+  `FLAG_SECURE` and existing runtime invariants.
 
 ## [3.1.0] - 2026-12-14
 

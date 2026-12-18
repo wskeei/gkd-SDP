@@ -51,6 +51,8 @@ import io.github.wskeei.swipegap.MainActivity
 import io.github.wskeei.swipegap.data.A11yEventLog
 import io.github.wskeei.swipegap.db.DbSet
 import io.github.wskeei.swipegap.ui.component.AppNameText
+import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
+import io.github.wskeei.swipegap.ui.component.LiquidGlassAlertDialog
 import io.github.wskeei.swipegap.ui.component.EmptyText
 import io.github.wskeei.swipegap.ui.component.FixedTimeText
 import io.github.wskeei.swipegap.ui.component.LocalNumberCharWidth
@@ -87,7 +89,7 @@ fun A11yEventLogPage() {
     val list = vm.pagingDataFlow.collectAsLazyPagingItems()
     val (scrollBehavior, listState) = useListScrollState(vm.resetKey, list.itemCount > 0)
 
-    Scaffold(modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection), topBar = {
+    LiquidGlassScaffold(modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection), topBar = {
         PerfTopAppBar(
             scrollBehavior = scrollBehavior,
             navigationIcon = {
@@ -168,7 +170,7 @@ fun A11yEventLogPage() {
                 dark,
             )
         }
-        AlertDialog(
+        LiquidGlassAlertDialog(
             onDismissRequest = onDismissRequest,
             title = { Text(text = "事件详情") },
             text = {

@@ -19,13 +19,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -68,6 +65,9 @@ import io.github.wskeei.swipegap.shizuku.shizukuContextFlow
 import io.github.wskeei.swipegap.shizuku.updateBinderMutex
 import io.github.wskeei.swipegap.store.storeFlow
 import io.github.wskeei.swipegap.ui.component.AuthCard
+import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
+import io.github.wskeei.swipegap.ui.component.LiquidGlassAlertDialog
+import io.github.wskeei.swipegap.ui.component.LiquidGlassTextField
 import io.github.wskeei.swipegap.ui.component.CustomOutlinedTextField
 import io.github.wskeei.swipegap.ui.component.PerfCustomIconButton
 import io.github.wskeei.swipegap.ui.component.PerfIcon
@@ -107,11 +107,11 @@ fun AdvancedPage() {
         var value by remember {
             mutableStateOf(store.httpServerPort.toString())
         }
-        AlertDialog(
+        LiquidGlassAlertDialog(
             properties = DialogProperties(dismissOnClickOutside = false),
             title = { Text(text = "服务端口") },
             text = {
-                OutlinedTextField(
+                LiquidGlassTextField(
                     value = value,
                     placeholder = {
                         Text(text = placeholderText)
@@ -172,7 +172,7 @@ fun AdvancedPage() {
     var showShizukuState by vm.showShizukuStateFlow.asMutableState()
     if (showShizukuState) {
         val onDismissRequest = { showShizukuState = false }
-        AlertDialog(
+        LiquidGlassAlertDialog(
             title = { Text(text = "授权状态") },
             text = {
                 val states = shizukuContextFlow.collectAsState().value.states
@@ -198,7 +198,7 @@ fun AdvancedPage() {
     if (showCaptureScreenshotDlg) {
         var appIdValue by remember { mutableStateOf(store.screenshotTargetAppId) }
         var eventSelectorValue by remember { mutableStateOf(store.screenshotEventSelector) }
-        AlertDialog(
+        LiquidGlassAlertDialog(
             properties = DialogProperties(dismissOnClickOutside = false),
             title = {
                 Row(
@@ -290,7 +290,7 @@ fun AdvancedPage() {
     var showHttpSettingDlg by rememberSaveable { mutableStateOf(false) }
 
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
-    Scaffold(
+    LiquidGlassScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             PerfTopAppBar(

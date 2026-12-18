@@ -4,7 +4,9 @@ import android.content.Intent
 import android.graphics.PixelFormat
 import android.view.Gravity
 import android.view.WindowManager
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -36,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
@@ -54,7 +58,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import io.github.wskeei.swipegap.R
 import io.github.wskeei.swipegap.a11y.UsageGuardEngine
+import io.github.wskeei.swipegap.ui.component.LiquidGlassDestructiveButton
+import io.github.wskeei.swipegap.ui.component.LiquidGlassTonalButton
 import io.github.wskeei.swipegap.ui.style.AppTheme
+import io.github.wskeei.swipegap.ui.style.LiquidGlassShapes
+import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassAccessibility
+import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassPalette
 import io.github.wskeei.swipegap.util.BarUtils
 import io.github.wskeei.swipegap.util.ScreenUtils
 import io.github.wskeei.swipegap.util.UsageGuardCountdownOverlayCaptureController
@@ -474,9 +483,29 @@ private fun UsageGuardCountdownPill(
         maxPillWidthPx.toDp()
     }
 
+    val a11y = LocalLiquidGlassAccessibility.current
+    val pillFill = if (a11y.reduceTransparency) {
+        Color(0xF5141418)
+    } else {
+        Color(0xCC141418)
+    }
+    val pillRim = remember {
+        Brush.linearGradient(
+            colors = listOf(
+                Color.White.copy(alpha = 0.42f),
+                Color.White.copy(alpha = 0.14f),
+                Color.White.copy(alpha = 0.24f),
+            ),
+        )
+    }
+
+    // Dynamic Island / Liquid Glass compact dark-frosted capsule pill (FLAG_SECURE preserved on window,
+    // no TalkBack live region on per-second ticker, no shadowElevation to avoid WRAP_CONTENT clipping).
     Surface(
-        color = Color.Black.copy(alpha = 0.72f),
-        shape = RoundedCornerShape(999.dp),
+        color = pillFill,
+        shape = CircleShape,
+        border = BorderStroke(0.75.dp, pillRim),
+        shadowElevation = 0.dp,
         modifier = Modifier
             .pointerInput(Unit) {
                 detectTapGestures(onTap = { onTap() })
@@ -491,25 +520,25 @@ private fun UsageGuardCountdownPill(
         Row(
             modifier = Modifier
                 .widthIn(max = maxPillWidth)
-                .padding(horizontal = 12.dp, vertical = 6.dp),
+                .padding(horizontal = 14.dp, vertical = 7.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = remainingText,
                 color = Color.White,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
                 maxLines = 1,
             )
             Box(
                 modifier = Modifier
                     .width(1.dp)
-                    .height(24.dp)
-                    .background(Color.White.copy(alpha = 0.36f)),
+                    .height(20.dp)
+                    .background(Color.White.copy(alpha = 0.30f)),
             )
             Text(
                 text = reasonText,
-                color = Color.White,
+                color = Color.White.copy(alpha = 0.94f),
                 style = MaterialTheme.typography.labelMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -525,17 +554,25 @@ private fun UsageGuardTerminateConfirmScreen(
     onHideForScreenshot: () -> Unit,
     onConfirm: () -> Unit,
 ) {
+    val palette = LocalLiquidGlassPalette.current
+    val a11y = LocalLiquidGlassAccessibility.current
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.45f))
+            .background(Color.Black.copy(alpha = if (a11y.reduceTransparency) 0.72f else 0.48f))
             .padding(24.dp),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
+            shape = LiquidGlassShapes.Dialog,
+            color = if (a11y.reduceTransparency) palette.opaqueAccessibleFill else palette.regularTopFill,
+            border = BorderStroke(
+                width = 0.75.dp,
+                brush = Brush.verticalGradient(
+                    colors = listOf(palette.specularTopHighlight, palette.cardHairlineBorder),
+                ),
+            ),
+            tonalElevation = 0.dp,
         ) {
             Column(
                 modifier = Modifier
@@ -553,7 +590,7 @@ private fun UsageGuardTerminateConfirmScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                OutlinedButton(
+                LiquidGlassTonalButton(
                     onClick = onHideForScreenshot,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -574,7 +611,7 @@ private fun UsageGuardTerminateConfirmScreen(
                     TextButton(onClick = onDismiss) {
                         Text(stringResource(R.string.usage_guard_back))
                     }
-                    Button(onClick = onConfirm) {
+                    LiquidGlassDestructiveButton(onClick = onConfirm) {
                         Text(stringResource(R.string.usage_guard_terminate))
                     }
                 }

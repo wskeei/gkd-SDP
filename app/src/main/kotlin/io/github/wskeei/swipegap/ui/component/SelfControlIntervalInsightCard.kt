@@ -327,7 +327,7 @@ fun SelfControlIntervalInsightCard(
                 ) {
                     Text(selectedWindow.label)
                 }
-                DropdownMenu(
+                LiquidGlassDropdownMenu(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false },
                 ) {
@@ -343,16 +343,16 @@ fun SelfControlIntervalInsightCard(
                 }
             }
             if (supportsUsageRatio) {
-                FilterChip(
+                LiquidGlassChip(
+                    label = "间隔",
                     selected = presentation.selectedMetric == SelfControlInsightWindowPolicy.Metric.INTERVAL,
                     onClick = { onMetricSelected(SelfControlInsightWindowPolicy.Metric.INTERVAL) },
-                    label = { Text("间隔") },
                     modifier = Modifier.semantics { contentDescription = "统计间隔" },
                 )
-                FilterChip(
+                LiquidGlassChip(
+                    label = "间用比",
                     selected = presentation.selectedMetric == SelfControlInsightWindowPolicy.Metric.USAGE_RATIO,
                     onClick = { onMetricSelected(SelfControlInsightWindowPolicy.Metric.USAGE_RATIO) },
-                    label = { Text("间用比") },
                     modifier = Modifier.semantics { contentDescription = "统计间用比" },
                 )
             }

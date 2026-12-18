@@ -6,22 +6,29 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CenterFocusWeak
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Analytics
 import androidx.compose.material.icons.outlined.Api
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.AutoMode
@@ -33,6 +40,7 @@ import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Equalizer
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Info
@@ -65,6 +73,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import io.github.wskeei.swipegap.ui.style.LiquidGlassPillButton
+import io.github.wskeei.swipegap.ui.style.LiquidGlassPolicy
 
 @Composable
 fun PerfIcon(
@@ -91,20 +102,50 @@ fun PerfIconButton(
 ) = TooltipIconButtonBox(
     contentDescription = contentDescription,
 ) {
-    IconButton(
-        modifier = modifier.semantics {
-            if (onClickLabel != null) {
-                this.onClick(label = onClickLabel, action = null)
-            }
-        },
-        enabled = enabled,
-        onClick = onClick,
-        colors = colors,
-    ) {
-        PerfIcon(
-            imageVector = imageVector,
-            contentDescription = contentDescription,
-        )
+    if (LocalTopBarGlassChrome.current) {
+        val contentColor = if (enabled) colors.contentColor else colors.disabledContentColor
+        val effectiveTint = if (contentColor == Color.Unspecified) LocalContentColor.current else contentColor
+        val hasTintedContainer = colors.containerColor != Color.Transparent && colors.containerColor != Color.Unspecified
+        LiquidGlassPillButton(
+            onClick = onClick,
+            modifier = modifier.semantics {
+                if (onClickLabel != null) {
+                    this.onClick(label = onClickLabel, action = null)
+                }
+            },
+            enabled = enabled,
+            size = 40.dp,
+            variant = if (hasTintedContainer) {
+                LiquidGlassPolicy.GlassVariant.Tinted
+            } else {
+                LiquidGlassPolicy.GlassVariant.Regular
+            },
+            tintColor = if (hasTintedContainer) colors.containerColor else null,
+            contentColor = effectiveTint,
+            onClickLabel = onClickLabel,
+        ) {
+            PerfIcon(
+                imageVector = imageVector,
+                contentDescription = contentDescription,
+                tint = effectiveTint,
+            )
+        }
+    } else {
+        IconButton(
+            modifier = modifier.semantics {
+                if (onClickLabel != null) {
+                    this.onClick(label = onClickLabel, action = null)
+                }
+            },
+            enabled = enabled,
+            onClick = onClick,
+            colors = colors,
+        ) {
+            PerfIcon(
+                imageVector = imageVector,
+                contentDescription = contentDescription,
+            )
+        }
     }
 }
 
@@ -133,20 +174,50 @@ fun PerfIconButton(
 ) = TooltipIconButtonBox(
     contentDescription = contentDescription,
 ) {
-    IconButton(
-        modifier = modifier.semantics {
-            if (onClickLabel != null) {
-                this.onClick(label = onClickLabel, action = null)
-            }
-        },
-        enabled = enabled,
-        onClick = onClick,
-        colors = colors,
-    ) {
-        PerfIcon(
-            id = id,
-            contentDescription = contentDescription,
-        )
+    if (LocalTopBarGlassChrome.current) {
+        val contentColor = if (enabled) colors.contentColor else colors.disabledContentColor
+        val effectiveTint = if (contentColor == Color.Unspecified) LocalContentColor.current else contentColor
+        val hasTintedContainer = colors.containerColor != Color.Transparent && colors.containerColor != Color.Unspecified
+        LiquidGlassPillButton(
+            onClick = onClick,
+            modifier = modifier.semantics {
+                if (onClickLabel != null) {
+                    this.onClick(label = onClickLabel, action = null)
+                }
+            },
+            enabled = enabled,
+            size = 40.dp,
+            variant = if (hasTintedContainer) {
+                LiquidGlassPolicy.GlassVariant.Tinted
+            } else {
+                LiquidGlassPolicy.GlassVariant.Regular
+            },
+            tintColor = if (hasTintedContainer) colors.containerColor else null,
+            contentColor = effectiveTint,
+            onClickLabel = onClickLabel,
+        ) {
+            PerfIcon(
+                id = id,
+                contentDescription = contentDescription,
+                tint = effectiveTint,
+            )
+        }
+    } else {
+        IconButton(
+            modifier = modifier.semantics {
+                if (onClickLabel != null) {
+                    this.onClick(label = onClickLabel, action = null)
+                }
+            },
+            enabled = enabled,
+            onClick = onClick,
+            colors = colors,
+        ) {
+            PerfIcon(
+                id = id,
+                contentDescription = contentDescription,
+            )
+        }
     }
 }
 
@@ -188,7 +259,15 @@ object PerfIcon {
     val Close get() = Icons.Default.Close
     val OpenInNew get() = Icons.AutoMirrored.Outlined.OpenInNew
     val Settings get() = Icons.Outlined.Settings
+    val SettingsFilled get() = Icons.Filled.Settings
     val Home get() = Icons.Outlined.Home
+    val HomeFilled get() = Icons.Filled.Home
+    val Analytics get() = Icons.Outlined.Analytics
+    val AnalyticsFilled get() = Icons.Filled.Analytics
+    val Subscriptions get() = Icons.AutoMirrored.Outlined.LibraryBooks
+    val SubscriptionsFilled get() = Icons.AutoMirrored.Filled.LibraryBooks
+    val GridApps get() = Icons.Outlined.GridView
+    val GridAppsFilled get() = Icons.Filled.GridView
     val FormatListBulleted get() = Icons.AutoMirrored.Filled.FormatListBulleted
     val Apps get() = Icons.Default.Apps
     val Info get() = Icons.Outlined.Info

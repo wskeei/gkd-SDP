@@ -18,6 +18,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
@@ -34,6 +36,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import io.github.wskeei.swipegap.R
 import io.github.wskeei.swipegap.app
 import io.github.wskeei.swipegap.ui.component.AppIcon
+import io.github.wskeei.swipegap.ui.component.LiquidGlassButton
 import io.github.wskeei.swipegap.ui.style.AppTheme
 import io.github.wskeei.swipegap.util.LogUtils
 import java.util.concurrent.atomic.AtomicBoolean
@@ -49,6 +52,8 @@ import java.util.concurrent.atomic.AtomicLong
 class AccessibilityGuardOverlayService : LifecycleService(), SavedStateRegistryOwner {
     private val windowManager by lazy { getSystemService(WINDOW_SERVICE) as WindowManager }
     private var view: ComposeView? = null
+    private var layoutParams: WindowManager.LayoutParams? = null
+    private val blurController = LiquidGlassOverlayBlurController()
     private var activeRequestToken = Long.MIN_VALUE
     private val homeClickHandled = AtomicBoolean(false)
 
@@ -97,8 +102,10 @@ class AccessibilityGuardOverlayService : LifecycleService(), SavedStateRegistryO
             setViewTreeSavedStateRegistryOwner(this@AccessibilityGuardOverlayService)
             setContent {
                 AppTheme {
+                    val isWindowBlurActive by blurController.isWindowBlurActiveFlow.collectAsState()
                     AccessibilityGuardOverlayContent(
                         appName = app.getString(R.string.app_name),
+                        isWindowBlurActive = isWindowBlurActive,
                         onGoHome = ::goHome,
                     )
                 }
@@ -112,6 +119,7 @@ class AccessibilityGuardOverlayService : LifecycleService(), SavedStateRegistryO
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT,
         )
+        blurController.applyToParams(this, windowManager, params)
 
         // Keep the requested-state check and addView in one critical section.
         // stop() can be called from a coordinator thread while this service is
@@ -124,7 +132,9 @@ class AccessibilityGuardOverlayService : LifecycleService(), SavedStateRegistryO
             try {
                 windowManager.addView(overlayView, params)
                 view = overlayView
+                layoutParams = params
                 _isRunning.value = true
+                blurController.attachListener(this, windowManager, { view }, { layoutParams })
             } catch (e: WindowManager.BadTokenException) {
                 overlayView.disposeComposition()
                 LogUtils.d("AccessibilityGuard overlay rejected by WindowManager", e)
@@ -154,7 +164,9 @@ class AccessibilityGuardOverlayService : LifecycleService(), SavedStateRegistryO
     }
 
     override fun onDestroy() {
+        blurController.detach(windowManager)
         removeOverlayView()
+        layoutParams = null
         _isRunning.value = false
         synchronized(requestLock) {
             // A newer start/stop request wins over this instance's teardown.
@@ -258,43 +270,51 @@ class AccessibilityGuardOverlayService : LifecycleService(), SavedStateRegistryO
 @Composable
 private fun AccessibilityGuardOverlayContent(
     appName: String,
+    isWindowBlurActive: Boolean = false,
     onGoHome: () -> Unit,
 ) {
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background,
-    ) {
+    LiquidGlassOverlayBackdrop(isWindowBlurActive = isWindowBlurActive) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(32.dp),
+                .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            AppIcon(appId = app.packageName)
-            Text(
-                text = appName,
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(top = 16.dp),
-            )
-            Text(
-                text = "无障碍权限已关闭",
-                style = MaterialTheme.typography.headlineSmall,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 24.dp),
-            )
-            Text(
-                text = "为保证已启用的自动化功能正常工作，请返回应用重新开启无障碍权限。",
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 16.dp, bottom = 32.dp),
-            )
-            Button(
-                onClick = onGoHome,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text("前往")
+            LiquidGlassOverlayCard {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    AppIcon(appId = app.packageName)
+                    Text(
+                        text = appName,
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.padding(top = 14.dp),
+                    )
+                    Text(
+                        text = "无障碍权限已关闭",
+                        style = MaterialTheme.typography.headlineSmall,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 20.dp),
+                    )
+                    Text(
+                        text = "为保证已启用的自动化功能正常工作，请返回应用重新开启无障碍权限。",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 12.dp, bottom = 28.dp),
+                    )
+                    LiquidGlassButton(
+                        onClick = onGoHome,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("前往")
+                    }
+                }
             }
         }
     }
