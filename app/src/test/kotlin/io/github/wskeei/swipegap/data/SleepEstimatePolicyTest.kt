@@ -28,6 +28,23 @@ class SleepEstimatePolicyTest {
     }
 
     @Test
+    fun shortEveningChecksShiftTentativeBedtimeButIsolatedNightCheckDoesNot() {
+        val d = SleepEstimateDetector()
+        d.reset(enabledFromUi = true)
+        d.off("2026-12-18T22:00:00Z")
+        d.unlock("2026-12-18T22:30:00Z")
+        assertNull(d.off("2026-12-18T22:32:00Z"))
+        d.unlock("2026-12-18T23:10:00Z")
+        assertNull(d.off("2026-12-18T23:11:00Z"))
+        d.unlock("2026-12-19T01:00:00Z")
+        assertNull(d.off("2026-12-19T01:02:00Z"))
+        d.unlock("2026-12-19T08:00:00Z")
+        val night = d.off("2026-12-19T08:12:00Z")!!
+        assertEquals(Instant.parse("2026-12-18T23:11:00Z"), night.bedtime)
+        assertEquals(Instant.parse("2026-12-19T08:00:00Z"), night.wakeTime)
+    }
+
+    @Test
     fun dismissingAlarmDoesNotBackdateSustainedSessionEvenWhenClose() {
         val d = SleepEstimateDetector()
         d.unlock("2026-12-18T22:50:00Z")

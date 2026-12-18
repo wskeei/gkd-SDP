@@ -77,11 +77,16 @@ internal class SleepEstimateDetector {
         val use = userPresent
         val length = use?.let { at.elapsedMillis - it.elapsedMillis } ?: 0L
         val result = if (use != null) confirmMorning(use, length, at) else null
-        // A brief unlock during the night or an alarm's automatic screen-off does not
-        // move bedtime forward. Sustained use means the previous bedtime was premature.
+        // Separate an early, tentative bedtime from an established stretch of non-use.
+        // Short evening/pre-dawn sessions can shift bedtime only while the prior screen-off
+        // is recent. A morning unlock is never a bedtime adjustment.
         val previousOff = lastOff
         val nextNight = bedtimeNight(at)
-        if (justEnabled || use != null && (
+        val adjustTentativeBedtime = use != null && previousOff != null &&
+            length >= MIN_CLUSTER_SESSION && nextNight != null && bedtimeNight(previousOff) == nextNight &&
+            use.time.atZone(use.zone).hour !in 4..12 &&
+            use.elapsedMillis - previousOff.elapsedMillis in 0L..TENTATIVE_BEDTIME
+        if (justEnabled || adjustTentativeBedtime || use != null && (
                 previousOff == null || length >= SUSTAINED_USE ||
                     nextNight != null && bedtimeNight(previousOff) != nextNight
                 )
@@ -151,6 +156,7 @@ internal class SleepEstimateDetector {
         const val MINUTE = 60_000L
         const val HOUR = 60 * MINUTE
         const val SUSTAINED_USE = 8 * MINUTE
+        const val TENTATIVE_BEDTIME = 90 * MINUTE
         const val MORNING_CLUSTER = 20 * MINUTE
         const val MIN_CLUSTER_SESSION = 45_000L
     }
