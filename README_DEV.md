@@ -156,6 +156,11 @@ For resumable grants, an expired record with a recorded departure closes at
 its deadline without overwriting the last real end. Show the request form on
 return. A live foreground expiry still shows the timeout screen.
 
+The app blocker consumes touch input without taking key focus. A focusable
+blocker can hide the launcher accessibility event after manual Home. If the
+initial Home request fails, observe new launcher events immediately, even
+before the first retry. Keep the observer scoped to the overlay service.
+
 The usage-request form is a focusable `TYPE_APPLICATION_OVERLAY`. Its window
 keeps `FLAG_SECURE`, uses `SOFT_INPUT_ADJUST_RESIZE`, excludes
 `FLAG_LAYOUT_NO_LIMITS` and `FLAG_ALT_FOCUSABLE_IM`, consumes the Compose IME

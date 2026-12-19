@@ -244,6 +244,8 @@ class AppBlockerOverlayService : LifecycleService(), SavedStateRegistryOwner {
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                // Keep touches on the blocker without hiding launcher focus after manual Home.
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_SECURE,
             PixelFormat.OPAQUE,
         ).apply { coverDisplayEdges() }
