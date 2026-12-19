@@ -8,6 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 
 class DigitalSelfDisciplineReviewPresentationTest {
     private val zone = ZoneId.of("Asia/Shanghai")
@@ -207,7 +208,11 @@ class DigitalSelfDisciplineReviewPresentationTest {
             DigitalSelfDisciplineReviewPolicy.InterceptKindFilter.All)
         val trend = DigitalSelfDisciplineReviewPresentation.trend(summary, zoneId = zone)
         assertEquals(listOf(2.0, 2.0, null, null, null, null, 2.0), trend.points.map { it.value })
-        assertEquals(4, trend.textRows.count { it.contains("无有效样本") })
+        val unavailable = if (Locale.getDefault().language == "zh") "无有效样本" else "No valid samples"
+        val unavailableDates = trend.textRows
+            .filter { it.endsWith(": $unavailable") }
+            .map { it.substringBefore(':') }
+        assertEquals(listOf("08-05", "08-06", "08-07", "08-08"), unavailableDates)
         assertTrue(trend.semanticSummary.contains("08-03"))
         assertEquals("—", trend.deltaText)
     }
