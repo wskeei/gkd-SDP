@@ -98,6 +98,9 @@ data class SelfControlAttempt(
         )
         fun queryByOccurredAtRange(startAt: Long, endAt: Long): Flow<List<SelfControlAttemptEvent>>
 
+        @Query("SELECT event_kind FROM self_control_attempt_event WHERE occurred_at >= :startAt AND occurred_at < :endAt")
+        fun eventKinds(startAt: Long, endAt: Long): Flow<List<Int>>
+
         @Query("SELECT COUNT(*) FROM self_control_attempt_event")
         suspend fun countEvents(): Int
 
