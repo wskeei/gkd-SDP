@@ -8,6 +8,8 @@
 
 ## Start small
 
+The bottom tabs are Home, Pause, Analytics, and Settings, from left to right.
+
 Install the stable APK, open Home and follow the [accessibility setup](docs/guide.en.md#accessibility). Pick one distracting app or feed. Set a block schedule if you do not need it then, or require a usage request if you still need occasional access. Test a normal page that should stay available. You can revoke permissions at any time in Android Settings.
 
 ## What it does

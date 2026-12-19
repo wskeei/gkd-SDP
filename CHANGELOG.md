@@ -6,6 +6,14 @@ All notable SwipeGap changes are documented here. The format follows
 
 ## [Unreleased]
 
+### 中文
+
+- 底栏顺序调整为「首页、知止、分析、设置」，原有快捷方式保持可用。
+
+### English
+
+- Reordered the bottom tabs to Home, Pause, Analytics, and Settings. Existing shortcuts still work.
+
 ## [3.5.0] - 2026-12-19
 
 ### 中文

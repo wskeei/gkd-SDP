@@ -36,7 +36,10 @@ class SwipeGapPublicRoutesTest(unittest.TestCase):
         # Public IDs and localized labels are the API, not the internal Kotlin symbol.
         nav = re.findall(r'object \w+ : BottomNavItem\(\s*key = (\d+),\s*'
                          r'labelRes = R\.string\.(\w+),', home)
-        self.assertEqual([key for key, _ in nav], ["0", "4", "1", "3"])
+        self.assertEqual([key for key, _ in nav], ["0", "1", "4", "3"])
+        pages = home.split("val pages = arrayOf(", 1)[1].split("\n    )", 1)[0]
+        self.assertEqual(re.findall(r"use(\w+)Page\(\)", pages),
+                         ["Control", "SubsManage", "Analytics", "Settings"])
         for folder, expected in (("values-zh", "知止"), ("values", "Pause")):
             strings = {
                 node.get("name"): "".join(node.itertext()).strip('"')

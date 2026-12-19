@@ -11,6 +11,8 @@
 
 > Keep the apps. Break the scroll.
 
+底栏从左到右依次为「首页」「知止」「分析」「设置」。
+
 [下载正式版 APK](https://github.com/wskeei/SwipeGap/releases/latest) · [反馈问题](https://github.com/wskeei/SwipeGap/issues)
 
 [官方网站](https://wskeei.github.io/SwipeGap/) · [网站源码与预览说明](website/README.md)
