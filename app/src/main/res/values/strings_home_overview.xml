@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_overview_runtime_details">"Runtime details"</string>
+    <string name="home_overview_open_runtime_details">"Open runtime details"</string>
+
+    <string name="home_overview_status_badge_checking">"Checking"</string>
+    <string name="home_overview_status_badge_switching">"Switching"</string>
+    <string name="home_overview_status_badge_action_required">"Action required"</string>
+    <string name="home_overview_status_badge_attention">"Permission missing"</string>
+    <string name="home_overview_status_badge_ready">"Ready"</string>
+    <string name="home_overview_status_action_disabled">"Unavailable while switching"</string>
+
+    <string name="home_overview_auth_title">"Accessibility service not connected"</string>
+    <string name="home_overview_auth_description">"Allow the service to connect before continuing setup."</string>
+    <string name="home_overview_auth_primary_action">"View authorization steps"</string>
+    <string name="home_overview_auth_primary_action_label">"Open authorization steps"</string>
+    <string name="home_overview_auth_rules_preserved_notice">"Existing rules are kept and will resume once the service reconnects."</string>
+
+    <string name="home_overview_ready_title">"Runtime conditions ready"</string>
+    <string name="home_overview_ready_description_a11y">"Accessibility is connected and overlay permission is allowed."</string>
+    <string name="home_overview_ready_primary_action_focus">"Open focus mode"</string>
+    <string name="home_overview_ready_primary_action_focus_label">"Open focus mode settings"</string>
+
+    <string name="home_overview_missing_overlay_title">"Overlay permission missing"</string>
+    <string name="home_overview_missing_overlay_focus_description">"Your focus session is still active, but blocking prompts may not appear."</string>
+    <string name="home_overview_missing_overlay_primary_action">"Restore overlay permission"</string>
+    <string name="home_overview_missing_overlay_primary_action_label">"Open system overlay permission settings"</string>
+
+    <string name="home_overview_switching_title">"Switching operating mode"</string>
+    <string name="home_overview_switching_description">"Waiting for the service to report its status. Existing rules and any active focus session remain viewable."</string>
+    <string name="home_overview_switching_primary_action">"Switching operating mode…"</string>
+
+    <string name="home_overview_secondary_manage_rules">"Manage rules → Pause"</string>
+    <string name="home_overview_secondary_manage_rules_supporting">"Configure usage requests, blocking, locks, and subscriptions"</string>
+    <string name="home_overview_secondary_manage_rules_label">"Switch to Pause tab to manage rules"</string>
+
+    <string name="home_overview_secondary_view_focus">"View current focus"</string>
+    <string name="home_overview_secondary_view_focus_supporting">"Check active focus session details"</string>
+    <string name="home_overview_secondary_view_focus_label">"Open current focus session"</string>
+
+    <string name="home_overview_secondary_other_issues">"View other issues"</string>
+    <string name="home_overview_secondary_other_issues_supporting">"Inspect remaining permissions and service details"</string>
+    <string name="home_overview_secondary_other_issues_label">"Open runtime details to check other issues"</string>
+
+    <string name="home_overview_secondary_runtime_progress">"Runtime details"</string>
+    <string name="home_overview_secondary_runtime_progress_supporting">"Inspect current mode and connection status"</string>
+
+    <string name="home_overview_briefing_title">"Today's summary"</string>
+    <string name="home_overview_briefing_counts">"%1$d requests · %2$d cancelled · %3$d blocks shown"</string>
+    <string name="home_overview_briefing_a11y_summary">"Today's summary: %1$d requests, %2$d cancelled, %3$d blocks shown."</string>
+    <string name="home_overview_briefing_open_today_analytics">"Open today's analytics"</string>
+    <string name="home_overview_briefing_empty_hint">"No local records today. Covers only requests and blocks recorded on this device."</string>
+    <string name="home_overview_briefing_loading">"Loading today's summary…"</string>
+    <string name="home_overview_briefing_error_title">"Today's summary unavailable"</string>
+    <string name="home_overview_briefing_error_body">"Could not read today's records. Rules and the actions above remain available."</string>
+    <string name="home_overview_briefing_retry">"Retry"</string>
+    <string name="home_overview_briefing_retry_label">"Retry loading today's summary"</string>
+</resources>
