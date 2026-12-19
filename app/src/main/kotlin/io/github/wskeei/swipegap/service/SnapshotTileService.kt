@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.service
 
+import io.github.wskeei.swipegap.app
+import io.github.wskeei.swipegap.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,7 +26,7 @@ private fun execSnapshot() {
     val service = A11yRuleEngine.instance
     if (service == null) {
         A11yRuleEngine.performActionBack()
-        toast("服务未连接", forced = true)
+        toast(app.getString(R.string.i18n_overlay_service_disconnected), forced = true)
         return
     }
     appScope.launchTry(Dispatchers.IO) {
@@ -32,7 +34,7 @@ private fun execSnapshot() {
 
         if (oldAppId == null) {
             A11yRuleEngine.performActionBack()
-            toast("获取信息根节点失败", forced = true)
+            toast(app.getString(R.string.i18n_overlay_could_not_get_the_root_accessibility_node), forced = true)
             return@launchTry
         }
 
@@ -48,7 +50,7 @@ private fun execSnapshot() {
                 // https://github.com/gkd-kit/gkd/issues/713
                 delay(250)
                 if (timeout()) {
-                    toast("当前应用没有无障碍信息，捕获失败", forced = true)
+                    toast(app.getString(R.string.i18n_overlay_this_app_provides_no_accessibility_information_capture_fai), forced = true)
                     break
                 }
             } else if (latestAppId != oldAppId) {
@@ -60,7 +62,7 @@ private fun execSnapshot() {
                 A11yRuleEngine.performActionBack()
                 delay(500)
                 if (timeout()) {
-                    toast("未检测到界面切换，捕获失败", forced = true)
+                    toast(app.getString(R.string.i18n_overlay_no_screen_change_detected_capture_failed), forced = true)
                     break
                 }
             }

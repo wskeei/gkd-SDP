@@ -1,5 +1,8 @@
 package io.github.wskeei.swipegap.ui.component
 
+import io.github.wskeei.swipegap.app
+import io.github.wskeei.swipegap.util.coreText
+import io.github.wskeei.swipegap.R
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
@@ -146,8 +149,8 @@ object OverlayDesignPolicy {
         val targetDate = target.toLocalDate()
         val nowDate = now.toLocalDate()
         return when {
-            targetDate == nowDate -> "今天 ${timeOnlyFormatter.format(target)}"
-            targetDate == nowDate.minusDays(1) -> "昨天 ${timeOnlyFormatter.format(target)}"
+            targetDate == nowDate -> coreText(R.string.i18n_overlay_today, "今天 %1\$s", timeOnlyFormatter.format(target))
+            targetDate == nowDate.minusDays(1) -> coreText(R.string.i18n_overlay_yesterday, "昨天 %1\$s", timeOnlyFormatter.format(target))
             target.year == now.year -> monthDayTimeFormatter.format(target)
             else -> fullDateTimeFormatter.format(target)
         }
@@ -480,10 +483,10 @@ fun OverlayCountdownExitButton(
             CompositionLocalProvider(LocalContentColor provides contentColor) {
                 Text(
                     text = when {
-                        homeRejected -> "返回桌面失败，点此重试或手动回桌面"
-                        homeAccepted -> "知道了"
-                        autoExitPaused -> "先不看了（返回桌面）"
-                        else -> "先不看了（退出）"
+                        homeRejected -> app.getString(R.string.i18n_overlay_could_not_go_home_tap_to_retry_or_go_home_manually)
+                        homeAccepted -> app.getString(R.string.i18n_overlay_got_it)
+                        autoExitPaused -> app.getString(R.string.i18n_overlay_not_now_go_home)
+                        else -> app.getString(R.string.i18n_overlay_not_now_exit)
                     },
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontWeight = FontWeight.SemiBold,

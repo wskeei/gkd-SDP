@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.service
 
+import io.github.wskeei.swipegap.app
+import io.github.wskeei.swipegap.R
 import android.content.Intent
 import android.graphics.PixelFormat
 import android.view.WindowManager
@@ -122,7 +124,7 @@ class InterceptOverlayService : LifecycleService(), SavedStateRegistryOwner {
 
         val subsId = intent?.getLongExtra(EXTRA_SUBS_ID, -1) ?: -1
         val groupKey = intent?.getIntExtra(EXTRA_GROUP_KEY, -1) ?: -1
-        val message = intent?.getStringExtra(EXTRA_MESSAGE) ?: "这真的重要吗？"
+        val message = intent?.getStringExtra(EXTRA_MESSAGE) ?: app.getString(R.string.i18n_overlay_does_this_really_matter_right_now)
         val cooldown = intent?.getIntExtra(EXTRA_COOLDOWN, 5) ?: 5
         val eventKey = intent?.getStringExtra(EXTRA_EVENT_KEY).orEmpty()
         val eventKind = intent?.getIntExtra(EXTRA_EVENT_KIND, 0) ?: 0
@@ -450,8 +452,8 @@ fun InterceptScreen(
     }
 
     val isUrlIntercept = eventKind == SelfControlAttempt.KIND_URL_INTERCEPT
-    val badgeText = if (isUrlIntercept) "网址拦截" else "规则拦截"
-    val subtitle = if (isUrlIntercept) "已阻断受限网页访问" else "已触发页面拦截规则"
+    val badgeText = if (isUrlIntercept) app.getString(R.string.i18n_overlay_website_blocked) else app.getString(R.string.i18n_overlay_rule_triggered)
+    val subtitle = if (isUrlIntercept) app.getString(R.string.i18n_overlay_access_to_a_restricted_page_was_blocked) else app.getString(R.string.i18n_overlay_a_page_blocking_rule_was_triggered)
     val displayTitle = subjectLabel.ifBlank { source.primarySummary.ifBlank { badgeText } }
 
     LiquidGlassOverlayBackdrop(

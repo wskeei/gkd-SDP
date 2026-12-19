@@ -302,17 +302,17 @@ private fun AccessibilityGuardOverlayContent(
                 ) {
                     OverlayAppIdentityHeader(
                         title = appName,
-                        badgeText = "无障碍守护",
+                        badgeText = app.getString(R.string.i18n_overlay_accessibility_guard),
                         appId = app.packageName,
                         fallbackIcon = PerfIcon.VerifiedUser,
-                        subtitle = "自动化防护已暂停",
+                        subtitle = app.getString(R.string.i18n_overlay_automation_protection_paused),
                         badgeContainerColor = badgeBg,
                         badgeContentColor = badgeFg,
                         badgeIcon = PerfIcon.WarningAmber,
                     )
 
                     Text(
-                        text = "无障碍权限已关闭",
+                        text = app.getString(R.string.i18n_overlay_accessibility_permission_is_off),
                         style = MaterialTheme.typography.headlineSmall.copy(
                             fontWeight = FontWeight.SemiBold,
                         ),
@@ -321,7 +321,7 @@ private fun AccessibilityGuardOverlayContent(
 
                     OverlayInsetPanel(padding = 14.dp) {
                         Text(
-                            text = "为保证已启用的自动化与数字自律功能正常工作，请返回应用重新开启无障碍权限。",
+                            text = app.getString(R.string.i18n_overlay_re_enable_accessibility_in_swipegap_to_resume_your_automat),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -333,7 +333,7 @@ private fun AccessibilityGuardOverlayContent(
                             .fillMaxWidth()
                             .height(50.dp),
                     ) {
-                        Text("前往")
+                        Text(app.getString(R.string.i18n_overlay_open_swipegap))
                     }
                 }
             }

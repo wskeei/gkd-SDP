@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui
 
+import io.github.wskeei.swipegap.R
+
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -71,6 +73,7 @@ data object ActivityLogRoute : NavKey
 
 @Composable
 fun ActivityLogPage() {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val context = LocalActivity.current as MainActivity
     val mainVm = context.mainVm
     val vm = viewModel<ActivityLogVm>()
@@ -91,7 +94,7 @@ fun ActivityLogPage() {
             },
             title = {
                 Text(
-                    text = "界面日志",
+                    text = pageResources.getString(R.string.i18n_pages_screen_log),
                     modifier = Modifier.noRippleClickable { resetKey.intValue++ },
                 )
             },
@@ -101,12 +104,12 @@ fun ActivityLogPage() {
                         imageVector = PerfIcon.Delete,
                         onClick = throttle(fn = vm.viewModelScope.launchAsFn {
                             mainVm.dialogFlow.waitResult(
-                                title = "删除日志",
-                                text = "确定删除所有界面日志?",
+                                title = pageResources.getString(R.string.i18n_pages_delete_log),
+                                text = pageResources.getString(R.string.i18n_pages_delete_all_screen_logs),
                                 error = true,
                             )
                             DbSet.activityLogDao.deleteAll()
-                            toast("删除成功")
+                            toast(pageResources.getString(R.string.i18n_pages_deleted))
                         })
                     )
                 }
@@ -132,7 +135,7 @@ fun ActivityLogPage() {
             item(ListPlaceholder.KEY, ListPlaceholder.TYPE) {
                 Spacer(modifier = Modifier.height(EmptyHeight))
                 if (logCount == 0 && list.loadState.refresh !is LoadState.Loading) {
-                    EmptyText(text = "暂无数据")
+                    EmptyText(text = pageResources.getString(R.string.i18n_pages_no_data_yet))
                 }
             }
         }
@@ -231,7 +234,7 @@ private fun ActivityLogCard(
                         )
                     } else {
                         Text(
-                            text = "null",
+                            text = androidx.compose.ui.res.stringResource(R.string.i18n_pages_not_available),
                             color = LocalContentColor.current.copy(alpha = 0.5f),
                         )
                     }

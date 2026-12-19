@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui
 
+import io.github.wskeei.swipegap.R
+
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -41,7 +43,7 @@ class FocusModeVm : BaseViewModel() {
     var ruleDurationHours by mutableIntStateOf(0)
     var ruleDurationMinutes by mutableIntStateOf(30)
     var ruleWhitelistApps by mutableStateOf(ensureSelfWhitelisted(emptyList()))
-    var ruleInterceptMessage by mutableStateOf("专注当下")
+    var ruleInterceptMessage by mutableStateOf(pagesText(R.string.i18n_pages_focus_on_the_present))
     var ruleIsLocked by mutableStateOf(false)
     var ruleLockDurationMinutes by mutableIntStateOf(30)
 
@@ -55,7 +57,7 @@ class FocusModeVm : BaseViewModel() {
         get() = manualHours * 60 + manualMinutes
 
     var manualWhitelistApps by mutableStateOf(ensureSelfWhitelisted(emptyList()))
-    var manualMessage by mutableStateOf("专注当下")
+    var manualMessage by mutableStateOf(pagesText(R.string.i18n_pages_focus_on_the_present))
     var manualIsLocked by mutableStateOf(false)
     var manualLockDurationMinutes by mutableIntStateOf(30)
 
@@ -76,7 +78,7 @@ class FocusModeVm : BaseViewModel() {
         ruleDurationHours = 0
         ruleDurationMinutes = 30
         ruleWhitelistApps = ensureSelfWhitelisted(emptyList())
-        ruleInterceptMessage = "专注当下"
+        ruleInterceptMessage = pagesText(R.string.i18n_pages_focus_on_the_present)
         ruleIsLocked = false
         ruleLockDurationMinutes = 30
         showRuleEditor = false
@@ -100,13 +102,13 @@ class FocusModeVm : BaseViewModel() {
 
     fun saveRule() = viewModelScope.launch(Dispatchers.IO) {
         if (ruleName.isBlank()) {
-            toast("请输入规则名称")
+            toast(pagesText(R.string.i18n_pages_enter_a_rule_name))
             return@launch
         }
 
         // 快速启动模板验证时长
         if (ruleType == FocusRule.RULE_TYPE_QUICK_START && ruleTotalDurationMinutes < 5) {
-            toast("专注时长至少为 5 分钟")
+            toast(pagesText(R.string.i18n_pages_focus_sessions_must_last_at_least))
             return@launch
         }
 
@@ -120,7 +122,7 @@ class FocusModeVm : BaseViewModel() {
             daysOfWeek = ruleDaysOfWeek.joinToString(","),
             enabled = editingRule?.enabled ?: true,
             whitelistApps = json.encodeToString(ruleWhitelistApps),
-            interceptMessage = ruleInterceptMessage.ifBlank { "专注当下" },
+            interceptMessage = ruleInterceptMessage.ifBlank { pagesText(R.string.i18n_pages_focus_on_the_present) },
             isLocked = editingRule?.isLocked ?: false,
             lockEndTime = editingRule?.lockEndTime ?: 0,
             lockDurationMinutes = ruleLockDurationMinutes,
@@ -128,23 +130,23 @@ class FocusModeVm : BaseViewModel() {
         )
 
         DbSet.focusRuleDao.insert(rule)
-        toast(if (editingRule != null) "规则已更新" else "规则已添加")
+        toast(if (editingRule != null) pagesText(R.string.i18n_pages_rule_updated) else pagesText(R.string.i18n_pages_rule_added))
         resetRuleForm()
     }
 
     fun deleteRule(rule: FocusRule) = viewModelScope.launch(Dispatchers.IO) {
         if (rule.isCurrentlyLocked) {
-            toast("规则已锁定，无法删除")
+            toast(pagesText(R.string.i18n_pages_this_rule_is_locked_and_cannot_7e2a34))
             return@launch
         }
         DbSet.focusRuleDao.delete(rule)
-        toast("规则已删除")
+        toast(pagesText(R.string.i18n_pages_rule_deleted))
     }
 
     fun toggleRuleEnabled(rule: FocusRule) = viewModelScope.launch(Dispatchers.IO) {
         // 锁定状态下不允许关闭规则
         if (rule.enabled && rule.isCurrentlyLocked) {
-            toast("规则已锁定，无法关闭")
+            toast(pagesText(R.string.i18n_pages_this_rule_is_locked_and_cannot_e27c08))
             return@launch
         }
         DbSet.focusRuleDao.update(rule.copy(enabled = !rule.enabled))
@@ -152,34 +154,34 @@ class FocusModeVm : BaseViewModel() {
 
     fun startManualSession() = viewModelScope.launch(Dispatchers.IO) {
         if (totalDurationMinutes < 5) {
-            toast("专注时长至少为 5 分钟")
+            toast(pagesText(R.string.i18n_pages_focus_sessions_must_last_at_least))
             return@launch
         }
 
         FocusModeEngine.startManualSession(
             durationMinutes = totalDurationMinutes,
             whitelistApps = manualWhitelistApps,
-            interceptMessage = manualMessage.ifBlank { "专注当下" },
+            interceptMessage = manualMessage.ifBlank { pagesText(R.string.i18n_pages_focus_on_the_present) },
             isLocked = manualIsLocked,
             lockDurationMinutes = if (manualIsLocked) manualLockDurationMinutes else 0
         )
-        toast("专注模式已开始")
+        toast(pagesText(R.string.i18n_pages_focus_session_started))
     }
 
     fun stopManualSession() = viewModelScope.launch(Dispatchers.IO) {
         val session = activeSessionFlow.value
         if (session?.isCurrentlyLocked == true) {
-            toast("专注模式已锁定，无法提前结束")
+            toast(pagesText(R.string.i18n_pages_this_focus_session_is_locked_and))
             return@launch
         }
         FocusModeEngine.stopManualSession()
-        toast("专注模式已结束")
+        toast(pagesText(R.string.i18n_pages_focus_session_ended))
     }
 
     fun lockRule(rule: FocusRule) = viewModelScope.launch(Dispatchers.IO) {
         val durationMillis = lockState.durationMillis()
         if (durationMillis == 0L) {
-            toast("请输入有效的锁定时长")
+            toast(pagesText(R.string.i18n_pages_enter_a_valid_lock_duration))
             return@launch
         }
 
@@ -199,7 +201,7 @@ class FocusModeVm : BaseViewModel() {
         )
 
         DbSet.focusRuleDao.update(updatedRule)
-        toast("规则已锁定")
+        toast(pagesText(R.string.i18n_pages_rule_locked))
     }
 
     fun removeFromRuleWhitelist(packageName: String) {
@@ -222,12 +224,12 @@ class FocusModeVm : BaseViewModel() {
      */
     fun startQuickRule(rule: FocusRule) = viewModelScope.launch(Dispatchers.IO) {
         if (!rule.isQuickStart) {
-            toast("这不是快速启动模板")
+            toast(pagesText(R.string.i18n_pages_not_a_quick_start_template))
             return@launch
         }
 
         if (rule.durationMinutes < 5) {
-            toast("专注时长至少为 5 分钟")
+            toast(pagesText(R.string.i18n_pages_focus_sessions_must_last_at_least))
             return@launch
         }
 
@@ -238,6 +240,6 @@ class FocusModeVm : BaseViewModel() {
             isLocked = rule.isLocked,
             lockDurationMinutes = rule.lockDurationMinutes
         )
-        toast("专注模式已开始")
+        toast(pagesText(R.string.i18n_pages_focus_session_started))
     }
 }

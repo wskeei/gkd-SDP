@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.util
 
+import io.github.wskeei.swipegap.R
+
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -245,7 +247,7 @@ fun updateAllAppInfo(): Unit = updateAppMutex.launchTry(appScope, Dispatchers.IO
     userAppInfoMapFlow.value = newAppMap
     userAppIconMapFlow.value = newIconMap
     if (!app.justStarted) {
-        toast("应用列表更新成功")
+        toast(localizedCoreText(R.string.i18n_core_app_list_updated))
     }
     if (canQueryPkgState.value && mayAuthDenied && app.justStarted) {
         // 概率出现：即使有「读取应用列表权限」在刚启动时也只能获取到少量应用，延迟几秒再试一次

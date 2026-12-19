@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.util
 
+import io.github.wskeei.swipegap.R
+
 import io.ktor.client.HttpClient
 import io.ktor.client.request.header
 import io.ktor.client.request.get
@@ -157,9 +159,9 @@ object GitHubReleaseUpdateSource {
         version.versionCode > currentVersionCode
 
     fun apiErrorMessage(statusCode: Int): String = when (statusCode) {
-        403, 429 -> "GitHub 更新接口触发访问频率限制（HTTP $statusCode），请稍后重试或打开 $RELEASES_PAGE_URL"
-        404 -> "GitHub 更新接口不存在（HTTP 404），请打开 $RELEASES_PAGE_URL 检查版本"
-        else -> "GitHub Releases 请求失败（HTTP $statusCode），请稍后重试或打开 $RELEASES_PAGE_URL"
+        403, 429 -> localizedCoreText(R.string.i18n_core_github_rate_limit_reached_http_try_again_later_or_open, statusCode, RELEASES_PAGE_URL)
+        404 -> localizedCoreText(R.string.i18n_core_update_endpoint_not_found_http_404_check_releases_at, RELEASES_PAGE_URL)
+        else -> localizedCoreText(R.string.i18n_core_github_releases_request_failed_http_try_again_later_or_open, statusCode, RELEASES_PAGE_URL)
     }
 
     fun validateDownloadUrl(url: String, releaseTag: String) {

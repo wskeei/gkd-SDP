@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui.component
 
+import io.github.wskeei.swipegap.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -30,14 +32,15 @@ fun ManualAuthDialog(
     show: Boolean,
     onUpdateShow: (Boolean) -> Unit,
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     if (show) {
         val mainVm = LocalMainViewModel.current
         LiquidGlassAlertDialog(
             onDismissRequest = { onUpdateShow(false) },
-            title = { Text(text = "命令授权") },
+            title = { Text(text = pageResources.getString(R.string.i18n_pages_authorize_with_a_command)) },
             text = {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    Text(text = "1. 有一台安装了 adb 的电脑\n\n2.手机开启调试模式后连接电脑授权调试\n\n3. 在电脑 cmd/pwsh 中运行如下命令")
+                    Text(text = pageResources.getString(R.string.i18n_pages_1_use_a_computer_with_adb))
                     Spacer(modifier = Modifier.height(4.dp))
                     Box(
                         modifier = Modifier.fillMaxWidth()
@@ -75,7 +78,7 @@ fun ManualAuthDialog(
                                 onUpdateShow(false)
                                 mainVm.openUrl(ProjectLinks.AUTHORIZATION)
                             }),
-                        text = "运行后授权失败?",
+                        text = pageResources.getString(R.string.i18n_pages_authorization_failed_after_running_the_command),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -85,7 +88,7 @@ fun ManualAuthDialog(
                 TextButton(onClick = {
                     onUpdateShow(false)
                 }) {
-                    Text(text = "关闭")
+                    Text(text = pageResources.getString(R.string.i18n_pages_close))
                 }
             },
         )

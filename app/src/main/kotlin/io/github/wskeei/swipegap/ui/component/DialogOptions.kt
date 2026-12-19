@@ -1,5 +1,8 @@
 package io.github.wskeei.swipegap.ui.component
 
+import io.github.wskeei.swipegap.R
+import io.github.wskeei.swipegap.ui.pagesText
+
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -101,9 +104,9 @@ fun MutableStateFlow<AlertDialogOptions?>.updateDialogOptions(
     )
 }
 
-private const val DEFAULT_IK_TEXT = "我知道了"
-private const val DEFAULT_CONFIRM_TEXT = "确定"
-private const val DEFAULT_DISMISS_TEXT = "取消"
+private val DEFAULT_IK_TEXT: String get() = pagesText(R.string.i18n_pages_got_it)
+private val DEFAULT_CONFIRM_TEXT: String get() = pagesText(R.string.i18n_pages_ok)
+private val DEFAULT_DISMISS_TEXT: String get() = pagesText(R.string.i18n_pages_cancel)
 
 suspend fun MutableStateFlow<AlertDialogOptions?>.getResult(
     title: String,

@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui
 
+import io.github.wskeei.swipegap.R
+
 import android.content.pm.PackageManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -166,24 +168,24 @@ class AppInstallMonitorVm : BaseViewModel() {
     
     fun addMonitoredApp(packageName: String, displayName: String) = viewModelScope.launch(Dispatchers.IO) {
         if (packageName.isBlank() || displayName.isBlank()) {
-            toast("请填写完整信息")
+            toast(pagesText(R.string.i18n_pages_complete_all_fields))
             return@launch
         }
         
         val existing = DbSet.monitoredAppDao.getByPackageName(packageName)
         if (existing != null) {
-            toast("该应用已在监控列表中")
+            toast(pagesText(R.string.i18n_pages_already_in_the_monitored_list))
             return@launch
         }
         
         DbSet.monitoredAppDao.insert(MonitoredApp(packageName, displayName))
-        toast("已添加: $displayName")
+        toast(pagesText(R.string.i18n_pages_added, displayName))
         refreshInstalledStatus()
     }
     
     fun deleteMonitoredApp(app: MonitoredApp) = viewModelScope.launch(Dispatchers.IO) {
         DbSet.monitoredAppDao.delete(app)
-        toast("已移除: ${app.displayName}")
+        toast(pagesText(R.string.i18n_pages_removed_76de37, app.displayName))
     }
     
     suspend fun exportToCsv(): File? = withContext(Dispatchers.IO) {
@@ -195,17 +197,17 @@ class AppInstallMonitorVm : BaseViewModel() {
         val file = File.createTempFile("app_install_logs_", ".csv", sharedDir)
         try {
             file.bufferedWriter().use { writer ->
-                writer.write("日期,时间,应用名,包名,操作,是否仍存在\n")
+                writer.write(pagesText(R.string.i18n_pages_date_time_app_name_package_name))
                 for (log in logs) {
                     val install = log.action == AppInstallLog.ACTION_INSTALL
                     val status = when {
                         !install -> "-"
-                        isInstalled(log.packageName) -> "是"
-                        else -> "否"
+                        isInstalled(log.packageName) -> pagesText(R.string.i18n_pages_yes)
+                        else -> pagesText(R.string.i18n_pages_no)
                     }
                     val row = listOf(
                         log.date, time.format(Date(log.timestamp)), log.appName, log.packageName,
-                        if (install) "安装" else "卸载", status,
+                        if (install) pagesText(R.string.i18n_pages_install) else pagesText(R.string.i18n_pages_uninstall), status,
                     )
                     writer.write(row.joinToString(",", transform = ::csvField))
                     writer.newLine()

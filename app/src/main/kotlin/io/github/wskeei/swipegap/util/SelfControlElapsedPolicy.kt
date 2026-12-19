@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.util
 
+import io.github.wskeei.swipegap.R
+
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -40,6 +42,8 @@ object SelfControlElapsedPolicy {
     private val absoluteFormatter = DateTimeFormatter
         .ofPattern("yyyy年MM月dd日 HH:mm:ss", Locale.CHINA)
 
+    private val englishAbsoluteFormatter = DateTimeFormatter.ofPattern("MMM d, yyyy HH:mm:ss", Locale.ENGLISH)
+
     fun formatElapsed(anchorAtEpochMs: Long, nowEpochMs: Long): String {
         val totalSeconds = ((nowEpochMs - anchorAtEpochMs).coerceAtLeast(0L)) / 1_000L
         val days = totalSeconds / (24 * 60 * 60)
@@ -47,40 +51,41 @@ object SelfControlElapsedPolicy {
         val minutes = (totalSeconds / 60) % 60
         val seconds = totalSeconds % 60
         val clock = "%02d:%02d:%02d".format(Locale.ROOT, hours, minutes, seconds)
-        return if (days > 0L) "${days}天 $clock" else clock
+        return if (days > 0L) localizedCoreText(R.string.i18n_core_d, days, clock) else clock
     }
 
     fun formatAbsolute(epochMs: Long, zoneId: ZoneId = ZoneId.systemDefault()): String {
-        return absoluteFormatter.format(Instant.ofEpochMilli(epochMs).atZone(zoneId))
+        val formatter = if (coreTextLocale().language == "zh") absoluteFormatter else englishAbsoluteFormatter
+        return formatter.format(Instant.ofEpochMilli(epochMs).atZone(zoneId))
     }
 
     fun copyFor(context: Context): Copy {
         return when (context) {
             Context.USAGE_REQUEST -> Copy(
-                title = "距离上次结束使用",
-                previousTimeLabel = "上次结束使用",
-                firstTimeLabel = "本次申请",
-                noHistoryText = "此前没有成功的使用申请",
-                firstSupportingText = "完成一次使用并离开后开始统计；取消申请不会重置这段时间。",
-                supportingText = "这段时间从上次实际结束使用开始计算；取消申请不会重置。",
+                title = localizedCoreText(R.string.i18n_core_since_you_last_finished_using_the_app),
+                previousTimeLabel = localizedCoreText(R.string.i18n_core_last_session_ended),
+                firstTimeLabel = localizedCoreText(R.string.i18n_core_this_request),
+                noHistoryText = localizedCoreText(R.string.i18n_core_no_previous_approved_request),
+                firstSupportingText = localizedCoreText(R.string.i18n_core_use_the_app_and_leave_it_once_to_start_tracking_cancelling_a_re),
+                supportingText = localizedCoreText(R.string.i18n_core_measured_from_the_last_time_you_left_the_app_cancelling_a_reque),
             )
 
             Context.APP_OPEN_ATTEMPT -> Copy(
-                title = "距离上次尝试打开",
-                previousTimeLabel = "上次尝试",
-                firstTimeLabel = "本次尝试",
-                noHistoryText = "首次记录到这个应用的拦截",
-                firstSupportingText = "从本次尝试开始累计下一段间隔。",
-                supportingText = "退出后，下一段间隔会从本次尝试继续累计。",
+                title = localizedCoreText(R.string.i18n_core_since_your_last_attempt_to_open_the_app),
+                previousTimeLabel = localizedCoreText(R.string.i18n_core_previous_attempt),
+                firstTimeLabel = localizedCoreText(R.string.i18n_core_this_attempt),
+                noHistoryText = localizedCoreText(R.string.i18n_core_first_recorded_block_for_this_app),
+                firstSupportingText = localizedCoreText(R.string.i18n_core_the_next_interval_is_measured_from_this_attempt),
+                supportingText = localizedCoreText(R.string.i18n_core_after_you_exit_the_next_interval_continues_from_this_attempt),
             )
 
             Context.RULE_TRIGGER -> Copy(
-                title = "距离上次触发拦截",
-                previousTimeLabel = "上次触发",
-                firstTimeLabel = "本次触发",
-                noHistoryText = "首次记录到这条拦截规则",
-                firstSupportingText = "从本次触发开始累计下一段间隔。",
-                supportingText = "退出后，下一段间隔会从本次触发继续累计。",
+                title = localizedCoreText(R.string.i18n_core_since_the_rule_last_blocked_access),
+                previousTimeLabel = localizedCoreText(R.string.i18n_core_previous_block),
+                firstTimeLabel = localizedCoreText(R.string.i18n_core_this_block),
+                noHistoryText = localizedCoreText(R.string.i18n_core_first_recorded_block_for_this_rule),
+                firstSupportingText = localizedCoreText(R.string.i18n_core_the_next_interval_is_measured_from_this_block),
+                supportingText = localizedCoreText(R.string.i18n_core_after_you_exit_the_next_interval_continues_from_this_block),
             )
         }
     }

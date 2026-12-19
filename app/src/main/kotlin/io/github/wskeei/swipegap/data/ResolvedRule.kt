@@ -1,5 +1,8 @@
 package io.github.wskeei.swipegap.data
 
+import io.github.wskeei.swipegap.R
+import io.github.wskeei.swipegap.util.localizedCoreText
+
 import android.view.accessibility.AccessibilityNodeInfo
 import kotlinx.atomicfu.atomic
 import kotlinx.atomicfu.update
@@ -217,14 +220,15 @@ sealed class ResetMatchType(val value: String) {
     }
 }
 
-sealed class RuleStatus(val name: String) {
-    data object StatusOk : RuleStatus("ok")
-    data object Status1 : RuleStatus("达到最大执行次数")
-    data object Status2 : RuleStatus("需要提前触发某个规则")
-    data object Status3 : RuleStatus("处于匹配延迟")
-    data object Status4 : RuleStatus("超出匹配时间")
-    data object Status5 : RuleStatus("处于冷却时间")
-    data object Status6 : RuleStatus("处于触发延迟")
+sealed class RuleStatus(private val statusText: () -> String) {
+    val name: String get() = statusText()
+    data object StatusOk : RuleStatus({ "ok" })
+    data object Status1 : RuleStatus({ localizedCoreText(R.string.i18n_core_maximum_executions_reached) })
+    data object Status2 : RuleStatus({ localizedCoreText(R.string.i18n_core_a_prerequisite_rule_must_run_first) })
+    data object Status3 : RuleStatus({ localizedCoreText(R.string.i18n_core_waiting_before_matching) })
+    data object Status4 : RuleStatus({ localizedCoreText(R.string.i18n_core_matching_window_ended) })
+    data object Status5 : RuleStatus({ localizedCoreText(R.string.i18n_core_on_cooldown) })
+    data object Status6 : RuleStatus({ localizedCoreText(R.string.i18n_core_waiting_before_triggering) })
 
     val ok: Boolean
         get() = this === StatusOk

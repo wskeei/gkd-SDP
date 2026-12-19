@@ -95,6 +95,7 @@ data object AboutRoute : NavKey
 
 @Composable
 fun AboutPage() {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val context = LocalActivity.current as MainActivity
     val mainVm = LocalMainViewModel.current
     val vm = viewModel<AboutVm>()
@@ -104,13 +105,13 @@ fun AboutPage() {
     if (showInfoDlg) {
         LiquidGlassAlertDialog(
             onDismissRequest = { showInfoDlg = false },
-            title = { Text(text = "版本信息") },
+            title = { Text(text = pageResources.getString(R.string.i18n_pages_version_information)) },
             text = {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Column {
-                        Text(text = "构建渠道")
+                        Text(text = pageResources.getString(R.string.i18n_pages_build_channel))
                         val channelLabel = if (META.isGkdChannel) {
                             R.string.channel_direct
                         } else {
@@ -119,15 +120,15 @@ fun AboutPage() {
                         Text(text = context.getString(channelLabel))
                     }
                     Column {
-                        Text(text = "版本代码")
+                        Text(text = pageResources.getString(R.string.i18n_pages_version_code))
                         Text(text = META.versionCode.toString())
                     }
                     Column {
-                        Text(text = "版本名称")
+                        Text(text = pageResources.getString(R.string.i18n_pages_version_name))
                         Text(text = META.versionName)
                     }
                     Column {
-                        Text(text = "代码记录")
+                        Text(text = pageResources.getString(R.string.i18n_pages_commit_history))
                         Text(
                             modifier = Modifier.clickable { openUri(META.commitUrl) },
                             text = META.tagName ?: META.commitId.substring(0, 16),
@@ -136,7 +137,7 @@ fun AboutPage() {
                         )
                     }
                     Column {
-                        Text(text = "提交时间")
+                        Text(text = pageResources.getString(R.string.i18n_pages_commit_time))
                         Text(text = META.commitTime.format("yyyy-MM-dd HH:mm:ss ZZ"))
                     }
                 }
@@ -145,7 +146,7 @@ fun AboutPage() {
                 TextButton(onClick = {
                     showInfoDlg = false
                 }) {
-                    Text(text = "关闭")
+                    Text(text = pageResources.getString(R.string.i18n_pages_close))
                 }
             },
         )
@@ -165,7 +166,7 @@ fun AboutPage() {
                         },
                     )
                 },
-                title = { Text(text = "关于") },
+                title = { Text(text = pageResources.getString(R.string.i18n_pages_about)) },
                 actions = {
                     PerfIconButton(
                         imageVector = PerfIcon.Share,
@@ -215,33 +216,33 @@ fun AboutPage() {
 
             SettingItem(
                 imageVector = null,
-                title = "开源代码",
+                title = pageResources.getString(R.string.i18n_pages_source_code),
                 onClick = {
                     mainVm.openUrl(REPOSITORY_URL)
                 },
             )
             SettingItem(
                 imageVector = null,
-                title = "使用指南",
+                title = pageResources.getString(R.string.i18n_pages_user_guide),
                 onClick = { mainVm.openUrl(ProjectLinks.GUIDE) },
             )
             SettingItem(
                 imageVector = null,
-                title = "使用协议",
+                title = pageResources.getString(R.string.i18n_pages_terms_of_use),
                 onClick = {
                     mainVm.openUrl(ProjectLinks.TERMS)
                 },
             )
             SettingItem(
                 imageVector = null,
-                title = "隐私政策",
+                title = pageResources.getString(R.string.i18n_pages_privacy_policy),
                 onClick = {
                     mainVm.openUrl(ProjectLinks.PRIVACY)
                 },
             )
 
             Text(
-                text = "反馈",
+                text = pageResources.getString(R.string.i18n_pages_feedback),
                 modifier = Modifier.titleItemPadding(),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.primary,
@@ -250,26 +251,26 @@ fun AboutPage() {
                 modifier = Modifier
                     .clickable(onClick = throttle(mainVm.viewModelScope.launchAsFn {
                         mainVm.dialogFlow.waitResult(
-                            title = "反馈须知",
+                            title = pageResources.getString(R.string.i18n_pages_before_sending_feedback),
                             textContent = {
                                 Text(text = buildAnnotatedString {
                                     val highlightStyle = SpanStyle(
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary,
                                     )
-                                    append("感谢你的反馈。")
+                                    append(pageResources.getString(R.string.i18n_pages_thanks_for_your_feedback))
                                     withStyle(style = highlightStyle) {
-                                        append("如果 SwipeGap 功能异常，请提供应用版本、系统版本和复现步骤。")
+                                        append(pageResources.getString(R.string.i18n_pages_if_swipegap_is_not_working_as))
                                     }
                                     append("\n\n")
-                                    append("如果只有某条第三方订阅规则失效或误触，请先联系规则维护者。\n\n")
+                                    append(pageResources.getString(R.string.i18n_pages_if_only_one_third_party_rule))
                                     withStyle(style = highlightStyle) {
-                                        append("提交前请遮挡账号、聊天内容等个人信息。")
+                                        append(pageResources.getString(R.string.i18n_pages_hide_personal_information_such_as_account))
                                     }
-                                    append("\n点击「继续」前往反馈页面。")
+                                    append(pageResources.getString(R.string.i18n_pages_nselect_continue_to_open_the_feedback))
                                 })
                             },
-                            confirmText = "继续",
+                            confirmText = pageResources.getString(R.string.i18n_pages_continue),
                             dismissRequest = true,
                         )
                         mainVm.openUrl(ISSUES_URL)
@@ -278,12 +279,12 @@ fun AboutPage() {
                     .itemPadding()
             ) {
                 Text(
-                    text = "问题反馈",
+                    text = pageResources.getString(R.string.i18n_pages_report_an_issue),
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }
             SettingItem(
-                title = "导出日志",
+                title = pageResources.getString(R.string.i18n_pages_export_logs),
                 imageVector = PerfIcon.Share,
                 onClick = {
                     mainVm.showShareLogDlgFlow.value = true
@@ -291,21 +292,21 @@ fun AboutPage() {
             )
             if (mainVm.updateStatus != null) {
                 Text(
-                    text = "更新",
+                    text = pageResources.getString(R.string.i18n_pages_updates),
                     modifier = Modifier.titleItemPadding(),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary,
                 )
                 TextMenu(
-                    title = "更新渠道",
+                    title = pageResources.getString(R.string.i18n_pages_update_channel),
                     option = UpdateChannelOption.objects.findOption(store.updateChannel)
                 ) {
                     if (mainVm.updateStatus.checkUpdatingFlow.value) return@TextMenu
                     if (it.value == UpdateChannelOption.Beta.value) {
                         mainVm.viewModelScope.launchTry {
                             mainVm.dialogFlow.waitResult(
-                                title = "版本渠道",
-                                text = "测试版本渠道更新快\n但不稳定可能存在较多BUG\n请谨慎使用",
+                                title = pageResources.getString(R.string.i18n_pages_release_channel),
+                                text = pageResources.getString(R.string.i18n_pages_test_builds_update_frequently_but_may),
                             )
                             storeFlow.update { s -> s.copy(updateChannel = it.value) }
                         }
@@ -326,7 +327,7 @@ fun AboutPage() {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "检查更新",
+                        text = pageResources.getString(R.string.i18n_pages_check_for_updates),
                         style = MaterialTheme.typography.bodyLarge,
                     )
                     RotatingLoadingIcon(loading = mainVm.updateStatus.checkUpdatingFlow.collectAsState().value)
@@ -340,27 +341,27 @@ fun AboutPage() {
         TextListDialog(
             onDismiss = { showShareAppDlg = false },
             textList = listOf(
-                "分享到其他应用" to mainVm.viewModelScope.launchAsFn(Dispatchers.IO) {
+                pageResources.getString(R.string.i18n_pages_share_to_another_app) to mainVm.viewModelScope.launchAsFn(Dispatchers.IO) {
                     if (!META.isGkdChannel) {
                         mainVm.dialogFlow.waitResult(
-                            title = "分享提示",
+                            title = pageResources.getString(R.string.i18n_pages_share_apk),
                             textContent = { Text(text = exportPlayTipTemplate()) },
-                            confirmText = "继续",
+                            confirmText = pageResources.getString(R.string.i18n_pages_continue),
                         )
                     }
-                    context.shareFile(getShareApkFile(), "分享安装文件")
+                    context.shareFile(getShareApkFile(), pageResources.getString(R.string.i18n_pages_share_installer))
                 },
-                "保存到下载" to mainVm.viewModelScope.launchAsFn(Dispatchers.IO) {
+                pageResources.getString(R.string.i18n_pages_save_to_downloads) to mainVm.viewModelScope.launchAsFn(Dispatchers.IO) {
                     if (!META.isGkdChannel) {
                         mainVm.dialogFlow.waitResult(
-                            title = "保存提示",
+                            title = pageResources.getString(R.string.i18n_pages_save_apk),
                             textContent = { Text(text = exportPlayTipTemplate()) },
-                            confirmText = "继续",
+                            confirmText = pageResources.getString(R.string.i18n_pages_continue),
                         )
                     }
                     context.saveFileToDownloads(getShareApkFile())
                 },
-                "SwipeGap 发布页" to {
+                pageResources.getString(R.string.i18n_pages_swipegap_releases) to {
                     mainVm.openUrl(RELEASES_PAGE_URL)
                 },
             )
@@ -370,8 +371,9 @@ fun AboutPage() {
 
 @Composable
 private fun exportPlayTipTemplate(): AnnotatedString {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     return buildAnnotatedString {
-        append("当前导出的 APK 文件只能在已安装 Google 框架的设备上才能使用，否则安装打开后会提示报错，")
+        append(pageResources.getString(R.string.i18n_pages_this_apk_requires_google_services_it))
         withLink(
             LinkAnnotation.Url(
                 RELEASES_PAGE_URL,
@@ -383,9 +385,9 @@ private fun exportPlayTipTemplate(): AnnotatedString {
                 )
             )
         ) {
-            append("建议从 SwipeGap 发布页下载")
+            append(pageResources.getString(R.string.i18n_pages_download_a_compatible_build_from_swipegap))
         }
-        append("，或点击下方继续操作")
+        append(pageResources.getString(R.string.i18n_pages_or_continue_below))
     }
 }
 

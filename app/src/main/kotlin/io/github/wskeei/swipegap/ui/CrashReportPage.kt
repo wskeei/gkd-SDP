@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui
 
+import io.github.wskeei.swipegap.R
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -42,6 +44,7 @@ data object CrashReportRoute : NavKey
 
 @Composable
 fun CrashReportPage() {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val mainVm = LocalMainViewModel.current
     val vm = viewModel<CrashReportVm>()
     val scrollKey = rememberSaveable { mutableIntStateOf(0) }
@@ -59,7 +62,7 @@ fun CrashReportPage() {
                 },
                 title = {
                     Text(
-                        text = "崩溃记录",
+                        text = pageResources.getString(R.string.i18n_pages_crash_reports),
                         modifier = Modifier.noRippleClickable(onClick = throttle { scrollKey.intValue++ })
                     )
                 },
@@ -72,13 +75,13 @@ fun CrashReportPage() {
                     TextButton(
                         onClick = throttle { mainVm.openUrl(ISSUES_URL) },
                     ) {
-                        Text(text = "问题反馈")
+                        Text(text = pageResources.getString(R.string.i18n_pages_report_an_issue))
                     }
                     Spacer(modifier = Modifier.width(itemHorizontalPadding))
                     TextButton(
                         onClick = { mainVm.showShareLogDlgFlow.value = true },
                     ) {
-                        Text(text = "导出日志")
+                        Text(text = pageResources.getString(R.string.i18n_pages_export_logs))
                     }
                     Spacer(modifier = Modifier.width(itemHorizontalPadding))
                 }

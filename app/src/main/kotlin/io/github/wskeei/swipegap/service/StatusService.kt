@@ -1,5 +1,6 @@
 package io.github.wskeei.swipegap.service
 
+import io.github.wskeei.swipegap.R
 import android.app.Service
 import android.content.Intent
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -89,23 +90,23 @@ class StatusService : Service(), OnSimpleLife by DefaultSimpleLifeImpl() {
             META.appName
         }
         return if (appOpsRestrictedFlow.value) {
-            Triple(title, "权限受限，请解除限制", "swipegap://page/3")
+            Triple(title, app.getString(R.string.i18n_overlay_permission_restricted_allow_restricted_settings_to_continu), "swipegap://page/3")
         } else if (shizukuWarn) {
-            Triple(title, "Shizuku 未连接，请授权或关闭优化", "swipegap://page/1")
+            Triple(title, app.getString(R.string.i18n_overlay_shizuku_is_disconnected_authorize_it_or_turn_off_the_optim), "swipegap://page/1")
         } else if (!automationRunning && !abRunning) {
             if (currentAppUseA11y) {
                 val text = if (a11yServiceEnabledFlow.value) {
-                    "无障碍发生故障"
+                    app.getString(R.string.i18n_overlay_accessibility_service_error)
                 } else if (writeSecureSettingsState.updateAndGet()) {
                     if (store.enableAutomator && store.enableBlockA11yAppList && a11yPartDisabledFlow.value) {
                         val name =
                             appInfoMapFlow.value[topAppIdFlow.value]?.name ?: topAppIdFlow.value
-                        "局部关闭 · $name"
+                        app.getString(R.string.i18n_overlay_partially_disabled, name)
                     } else {
-                        "无障碍已关闭"
+                        app.getString(R.string.i18n_overlay_accessibility_turned_off)
                     }
                 } else {
-                    "无障碍未授权"
+                    app.getString(R.string.i18n_overlay_accessibility_permission_required)
                 }
                 Triple(title, text, abNotif.uri)
             } else {
@@ -113,14 +114,14 @@ class StatusService : Service(), OnSimpleLife by DefaultSimpleLifeImpl() {
                     if (store.enableAutomator && store.enableBlockA11yAppList && a11yPartDisabledFlow.value) {
                         val name =
                             appInfoMapFlow.value[topAppIdFlow.value]?.name ?: topAppIdFlow.value
-                        "局部关闭 · $name"
+                        app.getString(R.string.i18n_overlay_partially_disabled, name)
                     } else {
-                        "自动化已关闭"
+                        app.getString(R.string.i18n_overlay_automation_is_off)
                     }
                 Triple(title, text, abNotif.uri)
             }
         } else if (!store.enableMatch) {
-            Triple(title, "暂停规则匹配", "swipegap://page?tab=1")
+            Triple(title, app.getString(R.string.i18n_overlay_rule_matching_paused), "swipegap://page?tab=1")
         } else if (store.useCustomNotifText) {
             Triple(
                 title,
@@ -135,7 +136,7 @@ class StatusService : Service(), OnSimpleLife by DefaultSimpleLifeImpl() {
     init {
         useAliveFlow(isRunning)
         useAliveToast(
-            name = "常驻通知",
+            name = app.getString(R.string.i18n_overlay_ongoing_notification),
             delayMillis = if (app.justStarted) 1000 else 0,
         )
         onCreated {
@@ -195,7 +196,7 @@ class StatusService : Service(), OnSimpleLife by DefaultSimpleLifeImpl() {
         fun start() = startForegroundServiceByClass(StatusService::class)
         fun stop() {
             if (storeFlow.value.accessibilityGuardEnabled) {
-                toast("请先关闭无障碍权限守护")
+                toast(app.getString(R.string.i18n_overlay_turn_off_accessibility_protection_first))
                 return
             }
             stopServiceByClass(StatusService::class)

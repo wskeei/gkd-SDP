@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.util
 
+import io.github.wskeei.swipegap.R
+
 /**
  * Pure copy and schedule rules for accessibility-permission reminders.
  *
@@ -19,7 +21,7 @@ object AccessibilityGuardNotificationPolicy {
         .map { (it / AccessibilityGuardPolicy.MINUTE_MS).toInt() }
         .toIntArray()
 
-    const val TITLE = "无障碍权限已关闭"
+    val TITLE: String get() = localizedCoreText(R.string.i18n_core_accessibility_is_off)
 
     fun isValidIndex(index: Int): Boolean = index in ELAPSED_MINUTES.indices
 
@@ -31,9 +33,9 @@ object AccessibilityGuardNotificationPolicy {
     fun text(index: Int): String {
         val elapsedMinutes = elapsedMinutes(index)
         return if (index == ELAPSED_MINUTES.lastIndex) {
-            "已关闭 $elapsedMinutes 分钟，将显示全屏提醒，请前往重新开启"
+            localizedCoreText(R.string.i18n_core_off_for_min_a_full_screen_reminder_will_appear_turn_accessibili, elapsedMinutes)
         } else {
-            "已关闭 $elapsedMinutes 分钟，请前往重新开启"
+            localizedCoreText(R.string.i18n_core_off_for_min_turn_accessibility_back_on, elapsedMinutes)
         }
     }
 
@@ -57,7 +59,7 @@ object AccessibilityGuardNotificationPolicy {
         if (enforcementStarted) {
             if (lastReminderIndex != ELAPSED_MINUTES.lastIndex) return null
             return GuardStatusNotification(
-                text = "最后提醒已发送，请立即开启无障碍",
+                text = localizedCoreText(R.string.i18n_core_final_reminder_sent_turn_accessibility_back_on),
                 targetEpochMs = null,
                 nextReminderIndex = null,
             )
@@ -68,7 +70,7 @@ object AccessibilityGuardNotificationPolicy {
         val targetEpochMs = disabledAtEpochMs +
             AccessibilityGuardPolicy.REMINDER_OFFSETS_MS[nextReminderIndex]
         return GuardStatusNotification(
-            text = "距离第 ${nextReminderIndex + 1} 次提醒",
+            text = localizedCoreText(R.string.i18n_core_time_until_reminder, nextReminderIndex + 1),
             targetEpochMs = targetEpochMs,
             nextReminderIndex = nextReminderIndex,
         )

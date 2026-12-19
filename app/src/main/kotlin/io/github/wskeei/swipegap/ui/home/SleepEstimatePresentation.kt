@@ -10,17 +10,17 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val dayFormat = DateTimeFormatter.ofPattern("M月d日", Locale.ROOT)
-private val clockFormat = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
-private val stampFormat = DateTimeFormatter.ofPattern("M月d日 HH:mm", Locale.ROOT)
+private val dayFormat get() = DateTimeFormatter.ofPattern(HomePhrase.MMM_D.text(), Locale.getDefault())
+private val clockFormat = DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault())
+private val stampFormat get() = DateTimeFormatter.ofPattern(HomePhrase.MMM_D_HH_MM.text(), Locale.getDefault())
 
 internal fun sleepDayLabel(date: LocalDate): String = dayFormat.format(date)
 internal fun sleepTimeLabel(time: LocalTime): String = clockFormat.format(time)
 internal fun sleepDurationLabel(minutes: Long): String = when {
-    minutes == 0L -> "不足 1 分钟"
-    minutes < 60L -> "${minutes} 分钟"
-    minutes % 60L == 0L -> "${minutes / 60} 小时"
-    else -> "${minutes / 60} 小时 ${minutes % 60} 分钟"
+    minutes == 0L -> HomePhrase.UNDER_1_MIN.text()
+    minutes < 60L -> HomePhrase.MIN.text(minutes)
+    minutes % 60L == 0L -> HomePhrase.HR.text(minutes / 60)
+    else -> HomePhrase.HR_MIN.text(minutes / 60, minutes % 60)
 }
 
 internal data class SleepDayPresentation(
@@ -79,19 +79,19 @@ internal data class SleepCorrectionDraft(
 
     fun resolve(now: Instant): SleepCorrectionResolution {
         if (bedtime == null || wakeTime == null) {
-            return SleepCorrectionResolution.Invalid("请选择入睡和醒来的时间。")
+            return SleepCorrectionResolution.Invalid(HomePhrase.SELECT_A_BEDTIME_AND_WAKE_TIME.text())
         }
         if (bedtimeDate != wakeDate && bedtimeDate != wakeDate.minusDays(1)) {
-            return SleepCorrectionResolution.Invalid("入睡日期须为醒来当天或前一天。")
+            return SleepCorrectionResolution.Invalid(HomePhrase.BEDTIME_MUST_BE_ON_THE_WAKE_DATE.text())
         }
         val start = resolveLocalTime(bedtimeDate, bedtime)
-            ?: return SleepCorrectionResolution.Invalid("所选入睡时间在当地时区不存在，请重新选择。")
+            ?: return SleepCorrectionResolution.Invalid(HomePhrase.THAT_BEDTIME_DOES_NOT_EXIST_IN_THE.text())
         val end = resolveLocalTime(wakeDate, wakeTime)
-            ?: return SleepCorrectionResolution.Invalid("所选醒来时间在当地时区不存在，请重新选择。")
-        if (end > now) return SleepCorrectionResolution.Invalid("醒来时间不能晚于现在。")
-        if (end <= start) return SleepCorrectionResolution.Invalid("醒来时间必须晚于入睡时间。")
+            ?: return SleepCorrectionResolution.Invalid(HomePhrase.THAT_WAKE_TIME_DOES_NOT_EXIST_IN.text())
+        if (end > now) return SleepCorrectionResolution.Invalid(HomePhrase.WAKE_TIME_CANNOT_BE_IN_THE_FUTURE.text())
+        if (end <= start) return SleepCorrectionResolution.Invalid(HomePhrase.WAKE_TIME_MUST_BE_AFTER_BEDTIME.text())
         if (Duration.between(start, end) >= Duration.ofDays(1)) {
-            return SleepCorrectionResolution.Invalid("一条记录须少于 24 小时。")
+            return SleepCorrectionResolution.Invalid(HomePhrase.A_RECORD_MUST_BE_SHORTER_THAN_24.text())
         }
         return SleepCorrectionResolution.Valid(start, end)
     }

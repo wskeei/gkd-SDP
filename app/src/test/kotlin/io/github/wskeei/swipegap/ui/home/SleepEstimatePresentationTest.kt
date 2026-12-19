@@ -5,7 +5,10 @@ import io.github.wskeei.swipegap.data.SleepEstimateSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
+import java.util.Locale
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -13,6 +16,28 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 
 class SleepEstimatePresentationTest {
+    private lateinit var previousLocale: Locale
+
+    @Before
+    fun selectChineseForExistingFixtures() {
+        previousLocale = Locale.getDefault()
+        Locale.setDefault(Locale.SIMPLIFIED_CHINESE)
+    }
+
+    @After
+    fun restoreLocale() { Locale.setDefault(previousLocale) }
+
+    @Test
+    fun englishLocaleLocalizesTheDayDurationAndValidation() {
+        Locale.setDefault(Locale.US)
+        assertEquals("Dec 18", sleepDayLabel(date))
+        assertEquals("1 hr 2 min", sleepDurationLabel(62))
+        assertEquals("Under 1 min", sleepDurationLabel(0))
+        val draft = SleepCorrectionDraft(date, zone, date.minusDays(1), null, null)
+        val invalid = draft.resolve(now) as SleepCorrectionResolution.Invalid
+        assertEquals("Select a bedtime and wake time.", invalid.message)
+    }
+
     private val date = LocalDate.parse("2026-12-18")
     private val zone = ZoneOffset.ofHours(8)
     private val bedtime = Instant.parse("2026-12-17T15:45:30Z")

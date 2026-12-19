@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui
 
+import io.github.wskeei.swipegap.R
+
 import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.JsonArray
@@ -52,41 +54,41 @@ class UpsertRuleGroupVm(val route: UpsertRuleGroupRoute) : ViewModel() {
     var addAppId: String? = null
 
     fun saveRule() {
-        val subs = subsMapFlow.value[route.subsId] ?: error("订阅不存在")
+        val subs = subsMapFlow.value[route.subsId] ?: error(pagesText(R.string.i18n_pages_subscription_not_found))
         val text = textFlow.value
         if (text.isBlank()) {
-            error("规则不能为空")
+            error(pagesText(R.string.i18n_pages_rule_cannot_be_empty))
         }
         if (text == initText) {
-            toast("规则无变动")
+            toast(pagesText(R.string.i18n_pages_rule_unchanged))
             return
         }
         val parsed = runCatching { Json5.parseToJson5Element(text) }.run {
             if (isFailure) {
-                error("非法格式\n${exceptionOrNull()?.message}")
+                error(pagesText(R.string.i18n_pages_invalid_format_n, exceptionOrNull()?.message))
             }
             getOrThrow()
         }
         if (parsed !is JsonObject) {
-            error("规则应为对象格式")
+            error(pagesText(R.string.i18n_pages_rule_must_be_an_object))
         }
         val jsonObject = parsed.fillRuleGroupKeys(groupKey ?: 0)
 
         if (jsonObject == initialGroup?.cacheJsonObject) {
-            toast("规则无变动")
+            toast(pagesText(R.string.i18n_pages_rule_unchanged))
             return
         }
         if (groupKey != null) {
             var newGroup = try {
                 if (appId != null) {
                     if (jsonObject["groups"] is JsonArray) {
-                        val id = jsonObject["id"] ?: error("缺少id")
+                        val id = jsonObject["id"] ?: error(pagesText(R.string.i18n_pages_missing_id))
                         if (!(id is JsonPrimitive && id.isString && id.content == appId)) {
-                            error("id与当前应用不一致")
+                            error(pagesText(R.string.i18n_pages_id_does_not_match_the_current))
                         }
                         RawSubscription.parseApp(jsonObject).let { newApp ->
                             if (newApp.groups.isEmpty()) {
-                                error("至少输入一个规则")
+                                error(pagesText(R.string.i18n_pages_enter_at_least_one_rule))
                             }
                             newApp.groups.first()
                         }
@@ -98,7 +100,7 @@ class UpsertRuleGroupVm(val route: UpsertRuleGroupRoute) : ViewModel() {
                 }
             } catch (e: Exception) {
                 LogUtils.d(e)
-                error("非法规则\n${e.message}")
+                error(pagesText(R.string.i18n_pages_invalid_rule_n, e.message))
             }
             newGroup.errorDesc?.let(::error)
             if (newGroup.key != groupKey) {
@@ -109,12 +111,12 @@ class UpsertRuleGroupVm(val route: UpsertRuleGroupRoute) : ViewModel() {
                 }
             }
             if (newGroup == initialGroup) {
-                toast("规则无变动")
+                toast(pagesText(R.string.i18n_pages_rule_unchanged))
                 return
             }
             val newSubs = if (appId != null) {
                 newGroup as RawSubscription.RawAppGroup
-                val app = subs.apps.find { a -> a.id == appId } ?: error("应用不存在")
+                val app = subs.apps.find { a -> a.id == appId } ?: error(pagesText(R.string.i18n_pages_app_not_found))
                 subs.copy(apps = subs.apps.toMutableList().apply {
                     set(
                         indexOfFirst { a -> a.id == appId },
@@ -138,12 +140,12 @@ class UpsertRuleGroupVm(val route: UpsertRuleGroupRoute) : ViewModel() {
                 val parsedApp = try {
                     RawSubscription.parseApp(jsonObject).apply {
                         if (groups.isEmpty()) {
-                            error("至少输入一个规则")
+                            error(pagesText(R.string.i18n_pages_enter_at_least_one_rule))
                         }
                     }
                 } catch (e: Exception) {
                     LogUtils.d(e)
-                    error("非法规则\n${e.message}")
+                    error(pagesText(R.string.i18n_pages_invalid_rule_n, e.message))
                 }
                 val existing = subs.getAppGroups(parsedApp.id)
                 val newApp = parsedApp.copy(
@@ -166,13 +168,13 @@ class UpsertRuleGroupVm(val route: UpsertRuleGroupRoute) : ViewModel() {
                 // add specified app group
                 val incoming = try {
                     if (jsonObject["groups"] is JsonArray) {
-                        val id = jsonObject["id"] ?: error("缺少id")
+                        val id = jsonObject["id"] ?: error(pagesText(R.string.i18n_pages_missing_id))
                         if (!(id is JsonPrimitive && id.isString && id.content == appId)) {
-                            error("id与当前应用不一致")
+                            error(pagesText(R.string.i18n_pages_id_does_not_match_the_current))
                         }
                         RawSubscription.parseApp(jsonObject).apply {
                             if (groups.isEmpty()) {
-                                error("至少输入一个规则")
+                                error(pagesText(R.string.i18n_pages_enter_at_least_one_rule))
                             }
                         }.groups
                     } else {
@@ -180,7 +182,7 @@ class UpsertRuleGroupVm(val route: UpsertRuleGroupRoute) : ViewModel() {
                     } ?: listOf(RawSubscription.parseAppGroup(jsonObject))
                 } catch (e: Exception) {
                     LogUtils.d(e)
-                    error("非法规则\n${e.message}")
+                    error(pagesText(R.string.i18n_pages_invalid_rule_n, e.message))
                 }
                 val oldApp = subs.getApp(appId)
                 val newGroups = prepareAppGroupsForAppend(oldApp.groups, incoming)
@@ -204,7 +206,7 @@ class UpsertRuleGroupVm(val route: UpsertRuleGroupRoute) : ViewModel() {
                     RawSubscription.parseGlobalGroup(jsonObject)
                 } catch (e: Exception) {
                     LogUtils.d(e)
-                    error("非法规则\n${e.message}")
+                    error(pagesText(R.string.i18n_pages_invalid_rule_n, e.message))
                 }
                 checkGroupKeyName(subs.globalGroups, newGroup)
                 if (subs.globalGroups.any { it.key == newGroup.key }) {
@@ -218,9 +220,9 @@ class UpsertRuleGroupVm(val route: UpsertRuleGroupRoute) : ViewModel() {
             }
         }
         if (isEdit) {
-            toast("更新成功")
+            toast(pagesText(R.string.i18n_pages_updated))
         } else {
-            toast("添加成功")
+            toast(pagesText(R.string.i18n_pages_added_6950d0))
         }
     }
 
@@ -234,6 +236,6 @@ private fun checkGroupKeyName(
     newGroup: RawSubscription.RawGroupProps
 ) {
     if (groups.any { it.name == newGroup.name }) {
-        error("已存在同名「${newGroup.name}」规则")
+        error(pagesText(R.string.i18n_pages_a_rule_named_already_exists, newGroup.name))
     }
 }

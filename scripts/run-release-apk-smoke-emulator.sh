@@ -76,4 +76,9 @@ done
 booted=""
 for _ in {1..90}; do booted="$("$adb_bin" -s "$serial" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"; [[ "$booted" == "1" ]] && break; sleep 2; done
 [[ "$booted" == "1" ]] || { cat "$smoke_root/emulator.log"; exit 1; }
-for apk in "${apks[@]}"; do bash "$(dirname "$0")/smoke-test-release-apk.sh" --apk "$apk" --serial "$serial"; done
+for apk in "${apks[@]}"; do
+  bash "$(dirname "$0")/smoke-test-release-apk.sh" --apk "$apk" --serial "$serial"
+  if [[ "${SWIPEGAP_BILINGUAL_SMOKE:-0}" == "1" ]]; then
+    python3 "$(dirname "$0")/smoke-test-bilingual.py" --adb "$adb_bin" --serial "$serial"
+  fi
+done

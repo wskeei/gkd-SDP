@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.util
 
+import io.github.wskeei.swipegap.R
+
 import java.math.BigInteger
 import java.util.Locale
 import kotlin.math.roundToLong
@@ -20,11 +22,13 @@ object SelfControlIntervalPolicy {
         Ready,
     }
 
-    enum class AxisUnit(val divisorMs: Long, val suffix: String) {
-        Seconds(1_000L, "秒"),
-        Minutes(60_000L, "分"),
-        Hours(3_600_000L, "小时"),
-        Days(86_400_000L, "天"),
+    enum class AxisUnit(val divisorMs: Long, private val suffixText: () -> String) {
+        Seconds(1_000L, { localizedCoreText(R.string.i18n_core_s_2) }),
+        Minutes(60_000L, { localizedCoreText(R.string.i18n_core_min_3) }),
+        Hours(3_600_000L, { localizedCoreText(R.string.i18n_core_h_2) }),
+        Days(86_400_000L, { localizedCoreText(R.string.i18n_core_d_2) });
+
+        val suffix: String get() = suffixText()
     }
 
     data class Event(
@@ -165,10 +169,10 @@ object SelfControlIntervalPolicy {
         val minutes = (totalSeconds / 60L) % 60L
         val seconds = totalSeconds % 60L
         return when {
-            days > 0L -> "${days}天 ${hours.toString().padStart(2, '0')}小时"
-            hours > 0L -> "${hours}小时 ${minutes.toString().padStart(2, '0')}分"
-            minutes > 0L -> "${minutes}分 ${seconds.toString().padStart(2, '0')}秒"
-            else -> "${seconds}秒"
+            days > 0L -> localizedCoreText(R.string.i18n_core_d_h, days, hours.toString().padStart(2, '0'))
+            hours > 0L -> localizedCoreText(R.string.i18n_core_h_min_2, hours, minutes.toString().padStart(2, '0'))
+            minutes > 0L -> localizedCoreText(R.string.i18n_core_min_s, minutes, seconds.toString().padStart(2, '0'))
+            else -> localizedCoreText(R.string.i18n_core_s_3, seconds)
         }
     }
 
@@ -179,7 +183,7 @@ object SelfControlIntervalPolicy {
         val minutes = (totalSeconds / 60L) % 60L
         val seconds = totalSeconds % 60L
         val clock = "%02d:%02d:%02d".format(Locale.ROOT, hours, minutes, seconds)
-        return if (days > 0L) "${days}天 $clock" else clock
+        return if (days > 0L) localizedCoreText(R.string.i18n_core_d, days, clock) else clock
     }
 
     fun hasWideSpan(stats: Stats, factor: Long = 30L): Boolean {

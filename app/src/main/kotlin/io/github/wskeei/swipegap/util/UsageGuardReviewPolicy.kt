@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.util
 
+import io.github.wskeei.swipegap.R
+
 import io.github.wskeei.swipegap.data.UsageGuardRecord
 import java.time.Instant
 import java.time.ZoneId
@@ -43,7 +45,7 @@ object UsageGuardReviewPolicy {
         val riskPeriod = periodCounts.maxWithOrNull(
             compareBy<Map.Entry<String, Int>> { it.value }
                 .thenBy { periodPriority(it.key) }
-        )?.let { RiskPeriod(it.key, it.value) } ?: RiskPeriod("平稳", 0)
+        )?.let { RiskPeriod(it.key, it.value) } ?: RiskPeriod(localizedCoreText(R.string.i18n_core_quiet), 0)
 
         return Summary(
             requestCount = effectiveRecords.size,
@@ -56,35 +58,35 @@ object UsageGuardReviewPolicy {
         )
     }
 
-    fun widgetSummary(summary: Summary, periodLabel: String = "今日"): WidgetSummary {
+    fun widgetSummary(summary: Summary, periodLabel: String = localizedCoreText(R.string.i18n_core_today)): WidgetSummary {
         if (summary.requestCount == 0) {
             return WidgetSummary(
-                title = "${periodLabel}申请 0 次",
-                metric = "保持安静",
-                hint = if (periodLabel == "今日") {
-                    "还没有新的使用申请。"
+                title = localizedCoreText(R.string.i18n_core_requests_0, periodLabel),
+                metric = localizedCoreText(R.string.i18n_core_no_activity),
+                hint = if (periodLabel == localizedCoreText(R.string.i18n_core_today)) {
+                    localizedCoreText(R.string.i18n_core_no_new_usage_requests_yet)
                 } else {
-                    "${periodLabel}还没有新的使用申请。"
+                    localizedCoreText(R.string.i18n_core_no_new_usage_requests, periodLabel)
                 },
             )
         }
-        val topAppText = summary.topApps.firstOrNull()?.let { " · 高频 ${it.label}" }.orEmpty()
+        val topAppText = summary.topApps.firstOrNull()?.let { localizedCoreText(R.string.i18n_core_most_frequent, it.label) }.orEmpty()
         return WidgetSummary(
-            title = "${periodLabel}申请 ${summary.requestCount} 次",
-            metric = "累计使用 ${formatUsedDuration(summary.totalUsedSeconds)}$topAppText",
-            hint = riskHint(summary.riskPeriod).replace("今天", periodLabel),
+            title = localizedCoreText(R.string.i18n_core_requests, periodLabel, summary.requestCount),
+            metric = localizedCoreText(R.string.i18n_core_total_use, formatUsedDuration(summary.totalUsedSeconds), topAppText),
+            hint = riskHint(summary.riskPeriod, periodLabel),
         )
     }
 
     fun endReasonLabel(endReason: Int): String {
         return when (endReason) {
-            UsageGuardRecord.END_REASON_ACTIVE -> "进行中"
-            UsageGuardRecord.END_REASON_EXPIRED -> "已到时"
-            UsageGuardRecord.END_REASON_LEFT_APP -> "离开结束"
-            UsageGuardRecord.END_REASON_REPLACED -> "被替换"
-            UsageGuardRecord.END_REASON_HOME_BUTTON -> "回桌面"
-            UsageGuardRecord.END_REASON_USER_TERMINATED -> "主动终止"
-            else -> "未知"
+            UsageGuardRecord.END_REASON_ACTIVE -> localizedCoreText(R.string.i18n_core_in_progress)
+            UsageGuardRecord.END_REASON_EXPIRED -> localizedCoreText(R.string.i18n_core_time_expired)
+            UsageGuardRecord.END_REASON_LEFT_APP -> localizedCoreText(R.string.i18n_core_left_the_app_2)
+            UsageGuardRecord.END_REASON_REPLACED -> localizedCoreText(R.string.i18n_core_replaced)
+            UsageGuardRecord.END_REASON_HOME_BUTTON -> localizedCoreText(R.string.i18n_core_returned_home_2)
+            UsageGuardRecord.END_REASON_USER_TERMINATED -> localizedCoreText(R.string.i18n_core_ended_manually_2)
+            else -> localizedCoreText(R.string.i18n_core_unknown)
         }
     }
 
@@ -99,11 +101,11 @@ object UsageGuardReviewPolicy {
 
     fun formatUsedDuration(totalSeconds: Long): String {
         val safeSeconds = totalSeconds.coerceAtLeast(0L)
-        if (safeSeconds < 60L) return "${safeSeconds} 秒"
+        if (safeSeconds < 60L) return localizedCoreText(R.string.i18n_core_s_4, safeSeconds)
         val minutes = safeSeconds / 60L
         val seconds = safeSeconds % 60L
-        if (seconds == 0L) return "${minutes} 分钟"
-        return "${minutes} 分 ${seconds} 秒"
+        if (seconds == 0L) return localizedCoreText(R.string.i18n_core_min_4, minutes)
+        return localizedCoreText(R.string.i18n_core_min_s_2, minutes, seconds)
     }
 
     private fun rankByCount(labels: List<String>): List<RankedItem> {
@@ -119,32 +121,32 @@ object UsageGuardReviewPolicy {
     private fun periodLabel(timestamp: Long, zoneId: ZoneId): String {
         val hour = Instant.ofEpochMilli(timestamp).atZone(zoneId).hour
         return when (hour) {
-            in 5..10 -> "上午"
-            in 11..13 -> "午间"
-            in 14..17 -> "下午"
-            in 18..20 -> "晚间"
-            else -> "夜间"
+            in 5..10 -> localizedCoreText(R.string.i18n_core_morning)
+            in 11..13 -> localizedCoreText(R.string.i18n_core_midday)
+            in 14..17 -> localizedCoreText(R.string.i18n_core_afternoon)
+            in 18..20 -> localizedCoreText(R.string.i18n_core_evening)
+            else -> localizedCoreText(R.string.i18n_core_night)
         }
     }
 
     private fun periodPriority(label: String): Int {
         return when (label) {
-            "夜间" -> 4
-            "晚间" -> 3
-            "午间" -> 2
-            "下午" -> 1
+            localizedCoreText(R.string.i18n_core_night) -> 4
+            localizedCoreText(R.string.i18n_core_evening) -> 3
+            localizedCoreText(R.string.i18n_core_midday) -> 2
+            localizedCoreText(R.string.i18n_core_afternoon) -> 1
             else -> 0
         }
     }
 
-    private fun riskHint(period: RiskPeriod): String {
+    private fun riskHint(period: RiskPeriod, periodLabel: String): String {
         return when (period.label) {
-            "夜间" -> "夜间申请偏多，睡前先收紧入口。"
-            "晚间" -> "晚间申请偏多，先安排离线缓冲。"
-            "午间" -> "午间申请偏多，休息前先定边界。"
-            "下午" -> "下午申请偏多，注意任务切换成本。"
-            "上午" -> "上午申请偏多，先保护开局节奏。"
-            else -> "今天的申请节奏很安静。"
+            localizedCoreText(R.string.i18n_core_night) -> localizedCoreText(R.string.i18n_core_requests_peak_at_night_consider_limiting_access_before_bed)
+            localizedCoreText(R.string.i18n_core_evening) -> localizedCoreText(R.string.i18n_core_requests_peak_in_the_evening_try_planning_some_time_offline)
+            localizedCoreText(R.string.i18n_core_midday) -> localizedCoreText(R.string.i18n_core_requests_peak_at_midday_set_a_limit_before_taking_a_break)
+            localizedCoreText(R.string.i18n_core_afternoon) -> localizedCoreText(R.string.i18n_core_requests_peak_in_the_afternoon_be_mindful_of_task_switching)
+            localizedCoreText(R.string.i18n_core_morning) -> localizedCoreText(R.string.i18n_core_requests_peak_in_the_morning_protect_your_first_hour)
+            else -> localizedCoreText(R.string.i18n_core_quiet_period, periodLabel)
         }
     }
 }

@@ -1,5 +1,8 @@
 package io.github.wskeei.swipegap.ui.component
 
+import io.github.wskeei.swipegap.app
+import io.github.wskeei.swipegap.util.coreText
+import io.github.wskeei.swipegap.R
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -43,43 +46,43 @@ data class InterceptionSourcePresentation(
             val subscriptionName = SelectorRuleSnapshot.normalizeLabel(snapshot.subscriptionName)
                 ?: "id=${snapshot.subsId}"
             val groupName = SelectorRuleSnapshot.normalizeLabel(snapshot.groupName)
-                ?: "规则组 ${snapshot.groupKey}"
+                ?: coreText(R.string.i18n_overlay_rule_group, "规则组 %1\$s", snapshot.groupKey)
             val ruleIdentity = snapshot.displayRuleIdentity()
             val lines = buildList {
-                add("订阅：$subscriptionName · v${snapshot.subsVersion}")
+                add(coreText(R.string.i18n_overlay_subscription_v, "订阅：%1\$s · v%2\$s", subscriptionName, snapshot.subsVersion))
                 val groupType = when (snapshot.groupType) {
-                    SubsConfig.AppGroupType -> "应用"
-                    SubsConfig.GlobalGroupType -> "全局"
-                    else -> "未知类型"
+                    SubsConfig.AppGroupType -> coreText(R.string.i18n_overlay_app, "应用")
+                    SubsConfig.GlobalGroupType -> coreText(R.string.i18n_overlay_global, "全局")
+                    else -> coreText(R.string.i18n_overlay_unknown_type, "未知类型")
                 }
-                add("规则组：$groupName（$groupType，key=${snapshot.groupKey}）")
-                add("具体规则：$ruleIdentity")
-                add("规则标识：groupType=${snapshot.groupType}, groupKey=${snapshot.groupKey}, " +
-                    "index=${snapshot.ruleIndex}, ${snapshot.ruleKey?.let { "key=$it" } ?: "未设置 key"}")
-                add("目标应用：${snapshot.appId}")
-                SelectorRuleSnapshot.shortActivityId(snapshot.activityId)?.let { add("页面：$it") }
+                add(coreText(R.string.i18n_overlay_rule_group_key, "规则组：%1\$s（%2\$s，key=%3\$s）", groupName, groupType, snapshot.groupKey))
+                add(coreText(R.string.i18n_overlay_rule, "具体规则：%1\$s", ruleIdentity))
+                add(coreText(R.string.i18n_overlay_rule_identity_grouptype_groupkey, "规则标识：groupType=%1\$s, groupKey=%2\$s, ", snapshot.groupType, snapshot.groupKey) +
+                    "index=${snapshot.ruleIndex}, ${snapshot.ruleKey?.let { "key=$it" } ?: coreText(R.string.i18n_overlay_key_not_set, "未设置 key")}")
+                add(coreText(R.string.i18n_overlay_target_app, "目标应用：%1\$s", snapshot.appId))
+                SelectorRuleSnapshot.shortActivityId(snapshot.activityId)?.let { add(coreText(R.string.i18n_overlay_screen, "页面：%1\$s", it)) }
             }
             return InterceptionSourcePresentation(
-                title = "拦截来源：选择器规则",
+                title = coreText(R.string.i18n_overlay_blocked_by_a_selector_rule, "拦截来源：选择器规则"),
                 lines = lines,
-                categoryLabel = "选择器规则",
+                categoryLabel = coreText(R.string.i18n_overlay_selector_rule, "选择器规则"),
                 primarySummary = "$groupName · $ruleIdentity",
                 secondarySummary = subscriptionName,
             )
         }
 
         fun url(ruleId: Long, ruleName: String?): InterceptionSourcePresentation {
-            val safeName = ruleName?.trim().takeUnless { it.isNullOrEmpty() } ?: "网址规则"
+            val safeName = ruleName?.trim().takeUnless { it.isNullOrEmpty() } ?: coreText(R.string.i18n_overlay_website_rule_name, "网址规则")
             val formattedId = String.format(Locale.ROOT, "%,d", ruleId)
             return InterceptionSourcePresentation(
-                title = "拦截来源：网址规则",
+                title = coreText(R.string.i18n_overlay_blocked_by_a_website_rule, "拦截来源：网址规则"),
                 lines = listOf(
-                    "规则：$safeName",
-                    "规则编号：$formattedId",
+                    coreText(R.string.i18n_overlay_named_rule, "规则：%1\$s", safeName),
+                    coreText(R.string.i18n_overlay_rule_id, "规则编号：%1\$s", formattedId),
                 ),
-                categoryLabel = "网址规则",
+                categoryLabel = coreText(R.string.i18n_overlay_website_rule_name, "网址规则"),
                 primarySummary = safeName,
-                secondarySummary = "编号 #$formattedId",
+                secondarySummary = coreText(R.string.i18n_overlay_id, "编号 #%1\$s", formattedId),
             )
         }
 
@@ -88,25 +91,25 @@ data class InterceptionSourcePresentation(
             val days = rule.formatDaysOfWeek()
             val mode = rule.formatModeDescription()
             return InterceptionSourcePresentation(
-                title = "拦截来源：应用时间规则",
+                title = coreText(R.string.i18n_overlay_blocked_by_an_app_schedule, "拦截来源：应用时间规则"),
                 lines = listOf(
-                    "规则 #${rule.id}",
-                    "目标：${if (rule.targetType == BlockTimeRule.TARGET_TYPE_GROUP) "应用组" else "应用"} · ${rule.targetId}",
-                    "时段：$timeRange",
-                    "日期：$days",
-                    "模式：$mode",
+                    coreText(R.string.i18n_overlay_rule_number, "规则 #%1\$s", rule.id),
+                    coreText(R.string.i18n_overlay_target, "目标：%1\$s · %2\$s", if (rule.targetType == BlockTimeRule.TARGET_TYPE_GROUP) coreText(R.string.i18n_overlay_app_group, "应用组") else coreText(R.string.i18n_overlay_app, "应用"), rule.targetId),
+                    coreText(R.string.i18n_overlay_time_window, "时段：%1\$s", timeRange),
+                    coreText(R.string.i18n_overlay_days, "日期：%1\$s", days),
+                    coreText(R.string.i18n_overlay_mode, "模式：%1\$s", mode),
                 ),
-                categoryLabel = "时间规则",
+                categoryLabel = coreText(R.string.i18n_overlay_schedule_rule, "时间规则"),
                 primarySummary = "$timeRange · $mode",
-                secondarySummary = "$days · 规则 #${rule.id}",
+                secondarySummary = coreText(R.string.i18n_overlay_days_and_rule_number, "%1\$s · 规则 #%2\$s", days, rule.id),
             )
         }
 
         fun unknown(): InterceptionSourcePresentation = InterceptionSourcePresentation(
-            title = "拦截来源",
-            lines = listOf("本次规则信息暂不可用"),
-            categoryLabel = "拦截规则",
-            primarySummary = "本次规则信息暂不可用",
+            title = coreText(R.string.i18n_overlay_blocking_rule, "拦截来源"),
+            lines = listOf(coreText(R.string.i18n_overlay_rule_information_is_unavailable_for_this_event, "本次规则信息暂不可用")),
+            categoryLabel = coreText(R.string.i18n_overlay_blocking_rule_category, "拦截规则"),
+            primarySummary = coreText(R.string.i18n_overlay_rule_information_is_unavailable_for_this_event, "本次规则信息暂不可用"),
             secondarySummary = null,
         )
     }
@@ -172,14 +175,14 @@ fun InterceptionSourceCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = if (expanded) "收起" else "详情",
+                    text = if (expanded) app.getString(R.string.i18n_overlay_collapse) else app.getString(R.string.i18n_overlay_details),
                     style = MaterialTheme.typography.labelMedium,
                     color = cs.primary,
                 )
                 PerfIcon(
                     imageVector = PerfIcon.KeyboardArrowRight,
                     tint = cs.primary,
-                    contentDescription = if (expanded) "收起规则详情" else "展开规则详情",
+                    contentDescription = if (expanded) app.getString(R.string.i18n_overlay_hide_rule_details) else app.getString(R.string.i18n_overlay_show_rule_details),
                     modifier = Modifier
                         .size(16.dp)
                         .rotate(if (expanded) 90f else 0f),

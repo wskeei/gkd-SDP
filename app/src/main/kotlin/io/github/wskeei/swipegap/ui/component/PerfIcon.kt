@@ -1,5 +1,8 @@
 package io.github.wskeei.swipegap.ui.component
 
+import io.github.wskeei.swipegap.R
+import io.github.wskeei.swipegap.ui.pagesText
+
 import androidx.annotation.DrawableRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -222,22 +225,22 @@ fun PerfIconButton(
 }
 
 fun getIconDefaultDesc(imageVector: ImageVector): String? = when (imageVector) {
-    PerfIcon.Add -> "添加"
-    PerfIcon.Edit -> "编辑"
-    PerfIcon.Save -> "保存"
-    PerfIcon.Delete -> "删除"
-    PerfIcon.Share -> "分享"
-    PerfIcon.Settings -> "设置"
-    PerfIcon.Close -> "关闭"
-    PerfIcon.ArrowBack -> "返回"
-    PerfIcon.HelpOutline -> "帮助"
-    PerfIcon.ToggleOff -> "关闭"
-    PerfIcon.ToggleOn -> "开启"
-    PerfIcon.History -> "历史记录"
-    PerfIcon.Sort -> "排序筛选"
-    PerfIcon.OpenInNew -> "新页面打开"
-    PerfIcon.ContentCopy -> "复制文本"
-    PerfIcon.MoreVert -> "更多操作"
+    PerfIcon.Add -> pagesText(R.string.i18n_pages_add)
+    PerfIcon.Edit -> pagesText(R.string.i18n_pages_edit)
+    PerfIcon.Save -> pagesText(R.string.i18n_pages_save)
+    PerfIcon.Delete -> pagesText(R.string.i18n_pages_delete)
+    PerfIcon.Share -> pagesText(R.string.i18n_pages_share)
+    PerfIcon.Settings -> pagesText(R.string.i18n_pages_settings)
+    PerfIcon.Close -> pagesText(R.string.i18n_pages_close)
+    PerfIcon.ArrowBack -> pagesText(R.string.i18n_pages_back)
+    PerfIcon.HelpOutline -> pagesText(R.string.i18n_pages_help)
+    PerfIcon.ToggleOff -> pagesText(R.string.i18n_pages_close)
+    PerfIcon.ToggleOn -> pagesText(R.string.i18n_pages_enable)
+    PerfIcon.History -> pagesText(R.string.i18n_pages_history)
+    PerfIcon.Sort -> pagesText(R.string.i18n_pages_sort_and_filter)
+    PerfIcon.OpenInNew -> pagesText(R.string.i18n_pages_open_in_new_screen)
+    PerfIcon.ContentCopy -> pagesText(R.string.i18n_pages_copy_text)
+    PerfIcon.MoreVert -> pagesText(R.string.i18n_pages_more_options)
     else -> null
 }
 

@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui
 
+import io.github.wskeei.swipegap.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -76,6 +78,7 @@ data class SubsCategoryGroupRoute(val subsId: Long, val categoryKey: Int) : NavK
 
 @Composable
 fun SubsCategoryGroupPage(route: SubsCategoryGroupRoute) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val mainVm = LocalMainViewModel.current
     val vm = viewModel { SubsCategoryGroupVm(route) }
     val subs = vm.subsFlow.collectAsState().value
@@ -103,7 +106,7 @@ fun SubsCategoryGroupPage(route: SubsCategoryGroupRoute) {
                 )
             } else {
                 TowLineText(
-                    title = subs.name,
+                    title = subs.displayName,
                     subtitle = category.name,
                     modifier = modifier,
                 )
@@ -136,8 +139,8 @@ fun SubsCategoryGroupPage(route: SubsCategoryGroupRoute) {
             )
             val resetAll = suspend {
                 mainVm.dialogFlow.waitResult(
-                    title = "重置开关",
-                    text = "重置当前类别下所有规则开关为默认值？\n重置后规则可由类别批量控制开关",
+                    title = pageResources.getString(R.string.i18n_pages_reset_switches),
+                    text = pageResources.getString(R.string.i18n_pages_restore_all_rule_switches_in_this),
                 )
                 val updatedList = DbSet.subsConfigDao.batchResetAppGroupEnable(
                     subs.id,
@@ -145,9 +148,9 @@ fun SubsCategoryGroupPage(route: SubsCategoryGroupRoute) {
                         .map { g -> g to subs.getAppByGroup(g) },
                 )
                 if (updatedList.isNotEmpty()) {
-                    toast("重置 ${updatedList.size} 规则")
+                    toast(pageResources.getString(R.string.i18n_pages_rules_reset, updatedList.size.toString()))
                 } else {
-                    toast("无可重置规则")
+                    toast(pageResources.getString(R.string.i18n_pages_no_rules_to_reset))
                 }
             }
             if (subs.isLocal) {
@@ -164,7 +167,7 @@ fun SubsCategoryGroupPage(route: SubsCategoryGroupRoute) {
                         if (groupSize > 0) {
                             DropdownMenuItem(
                                 leadingIcon = { PerfIcon(imageVector = ResetSettings) },
-                                text = { Text(text = "重置") },
+                                text = { Text(text = pageResources.getString(R.string.i18n_pages_reset)) },
                                 onClick = throttle(vm.viewModelScope.launchAsFn {
                                     expanded = false
                                     resetAll()
@@ -173,7 +176,7 @@ fun SubsCategoryGroupPage(route: SubsCategoryGroupRoute) {
                         }
                         DropdownMenuItem(
                             leadingIcon = { PerfIcon(imageVector = PerfIcon.Edit) },
-                            text = { Text(text = "编辑") },
+                            text = { Text(text = pageResources.getString(R.string.i18n_pages_edit)) },
                             onClick = {
                                 expanded = false
                                 vm.showEditCategoryFlow.value = true
@@ -181,7 +184,7 @@ fun SubsCategoryGroupPage(route: SubsCategoryGroupRoute) {
                         )
                         DropdownMenuItem(
                             leadingIcon = { PerfIcon(imageVector = PerfIcon.Delete) },
-                            text = { Text(text = "删除") },
+                            text = { Text(text = pageResources.getString(R.string.i18n_pages_delete)) },
                             colors = MenuDefaults.itemColors(
                                 textColor = MaterialTheme.colorScheme.error,
                                 leadingIconColor = MaterialTheme.colorScheme.error,
@@ -189,8 +192,8 @@ fun SubsCategoryGroupPage(route: SubsCategoryGroupRoute) {
                             onClick = throttle(mainVm.viewModelScope.launchAsFn {
                                 expanded = false
                                 mainVm.dialogFlow.waitResult(
-                                    title = "删除类别",
-                                    text = "确定删除 ${category.name} ?",
+                                    title = pageResources.getString(R.string.i18n_pages_delete_category),
+                                    text = pageResources.getString(R.string.i18n_pages_delete_344703, category.name),
                                     error = true,
                                 )
                                 mainVm.popPage()
@@ -204,7 +207,7 @@ fun SubsCategoryGroupPage(route: SubsCategoryGroupRoute) {
                                     subs.id,
                                     category.key
                                 )
-                                toast("删除成功")
+                                toast(pageResources.getString(R.string.i18n_pages_deleted))
                             })
                         )
                     }
@@ -226,7 +229,7 @@ fun SubsCategoryGroupPage(route: SubsCategoryGroupRoute) {
                 modifier = Modifier.wrapContentSize(Alignment.TopStart)
             ) {
                 LiquidGlassDropdownMenu(expanded = sortExpanded, onDismissRequest = { sortExpanded = false }) {
-                    MenuGroupCard(inTop = true, title = "排序") {
+                    MenuGroupCard(inTop = true, title = pageResources.getString(R.string.i18n_pages_sort)) {
                         var sortType by vm.sortTypeFlow.asMutableState()
                         AppSortOption.objects.forEach { option ->
                             MenuItemRadioButton(
@@ -236,7 +239,7 @@ fun SubsCategoryGroupPage(route: SubsCategoryGroupRoute) {
                             )
                         }
                     }
-                    MenuGroupCard(title = "分组") {
+                    MenuGroupCard(title = pageResources.getString(R.string.i18n_pages_grouping)) {
                         var appGroupType by vm.appGroupTypeFlow.asMutableState()
                         AppGroupOption.allObjects.forEach { option ->
                             val newValue = option.invert(appGroupType)
@@ -248,9 +251,9 @@ fun SubsCategoryGroupPage(route: SubsCategoryGroupRoute) {
                             )
                         }
                     }
-                    MenuGroupCard(title = "筛选") {
+                    MenuGroupCard(title = pageResources.getString(R.string.i18n_pages_filter)) {
                         MenuItemCheckbox(
-                            text = "白名单",
+                            text = pageResources.getString(R.string.i18n_pages_allowlist),
                             stateFlow = vm.showBlockAppFlow,
                         )
                     }
@@ -310,7 +313,7 @@ fun SubsCategoryGroupPage(route: SubsCategoryGroupRoute) {
             item(ListPlaceholder.KEY, ListPlaceholder.TYPE) {
                 Spacer(modifier = Modifier.height(EmptyHeight))
                 if (apps.isEmpty()) {
-                    EmptyText(text = if (vm.showAllAppFlow.collectAsState().value) "暂无数据" else "暂无数据，或修改筛选")
+                    EmptyText(text = if (vm.showAllAppFlow.collectAsState().value) pageResources.getString(R.string.i18n_pages_no_data_yet) else pageResources.getString(R.string.i18n_pages_no_data_try_adjusting_your_filters))
                     Spacer(modifier = Modifier.height(EmptyHeight))
                 }
             }

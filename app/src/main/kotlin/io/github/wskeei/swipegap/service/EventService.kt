@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.service
 
+import io.github.wskeei.swipegap.app
+import io.github.wskeei.swipegap.R
 import android.view.accessibility.AccessibilityEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -94,7 +96,7 @@ class EventService : OverlayWindowService(positionKey = "event") {
                     .padding(4.dp)
             ) {
                 ClosableTitle(
-                    title = if (A11yService.isRunning.collectAsState().value || uiAutomationFlow.collectAsState().value != null) "事件服务" else "事件服务(无权限)"
+                    title = if (A11yService.isRunning.collectAsState().value || uiAutomationFlow.collectAsState().value != null) app.getString(R.string.i18n_overlay_event_service) else app.getString(R.string.i18n_overlay_event_service_permission_required)
                 )
                 val textStyle = MaterialTheme.typography.labelSmall
                 val numCharWidth = measureNumberTextWidth(textStyle)
@@ -181,7 +183,7 @@ class EventService : OverlayWindowService(positionKey = "event") {
 
         useLogLifecycle()
         useAliveFlow(isRunning)
-        useAliveToast("事件服务")
+        useAliveToast(app.getString(R.string.i18n_overlay_event_service))
         StopServiceReceiver.autoRegister()
         onCreated { eventNotif.notifyService() }
     }

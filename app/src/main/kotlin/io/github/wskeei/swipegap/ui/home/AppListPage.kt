@@ -1,5 +1,6 @@
 package io.github.wskeei.swipegap.ui.home
 
+import androidx.compose.ui.platform.LocalResources
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
@@ -102,13 +103,15 @@ import io.github.wskeei.swipegap.util.throttle
 import io.github.wskeei.swipegap.util.updateAllAppInfo
 import io.github.wskeei.swipegap.util.updateAppMutex
 
-internal const val APP_LIST_TITLE = "应用列表"
+internal val APP_LIST_TITLE: String
+    @Composable get() = androidx.compose.ui.res.stringResource(R.string.i18n_home_app_list)
 
 @Serializable
 data object AppListRoute : NavKey
 
 @Composable
 fun AppListPage() {
+    val homeResources = LocalResources.current
     val mainVm = LocalMainViewModel.current
     val context = LocalActivity.current as MainActivity
 
@@ -118,7 +121,7 @@ fun AppListPage() {
     val ruleSummary by ruleSummaryFlow.collectAsState()
 
     val globalDesc = if (ruleSummary.globalGroups.isNotEmpty()) {
-        "${ruleSummary.globalGroups.size}全局"
+        homeResources.getString(R.string.i18n_home_global, ruleSummary.globalGroups.size.toString())
     } else {
         null
     }
@@ -175,7 +178,7 @@ fun AppListPage() {
                 navigationIcon = {
                     PerfIconButton(
                         imageVector = PerfIcon.ArrowBack,
-                        contentDescription = "返回",
+                        contentDescription = homeResources.getString(R.string.i18n_home_back),
                         onClick = ::goBack,
                     )
                 },
@@ -202,7 +205,7 @@ fun AppListPage() {
                         AppBarTextField(
                             value = searchStr,
                             onValueChange = { newValue -> vm.searchStrFlow.value = newValue.trim() },
-                            hint = "请输入应用名称/ID",
+                            hint = homeResources.getString(R.string.i18n_home_search_by_app_name_or_id),
                             modifier = if (firstShowSearchBar) Modifier else Modifier.autoFocus(),
                         )
                     } else {
@@ -219,7 +222,7 @@ fun AppListPage() {
                             if (localEditWhiteListMode) {
                                 Text(
                                     modifier = titleModifier,
-                                    text = "应用白名单",
+                                    text = homeResources.getString(R.string.i18n_home_app_allowlist),
                                 )
                             } else {
                                 Text(
@@ -235,11 +238,11 @@ fun AppListPage() {
                     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.error) {
                         PerfIconButton(
                             imageVector = PerfIcon.WarningAmber,
-                            contentDescription = canQueryPkgState.name + "异常",
+                            contentDescription = canQueryPkgState.name + homeResources.getString(R.string.i18n_home_unavailable),
                             onClick = throttle {
                                 mainVm.dialogFlow.updateDialogOptions(
-                                    title = "权限异常",
-                                    text = "检测到已授予「${canQueryPkgState.name}」但实际获取应用数量稀少，已使用其它方式获取但可能不全，在应用列表下拉刷新可重新获取，若无法解决可尝试关闭权限后重新授予或重启设备"
+                                    title = homeResources.getString(R.string.i18n_home_permission_issue),
+                                    text = homeResources.getString(R.string.i18n_home_is_granted_but_android_returned_very_few, canQueryPkgState.name)
                                 )
                             },
                         )
@@ -249,8 +252,8 @@ fun AppListPage() {
                 LiquidGlassActionCluster {
                     PerfIconButton(
                         imageVector = PerfIcon.Block,
-                        contentDescription = "切换白名单编辑模式",
-                        onClickLabel = if (editWhiteListMode) "退出编辑" else "进入编辑",
+                        contentDescription = homeResources.getString(R.string.i18n_home_toggle_allowlist_editing),
+                        onClickLabel = if (editWhiteListMode) homeResources.getString(R.string.i18n_home_finish_editing) else homeResources.getString(R.string.i18n_home_edit),
                         colors = IconButtonDefaults.iconButtonColors(
                             contentColor = if (editWhiteListMode) {
                                 MaterialTheme.colorScheme.primary
@@ -276,11 +279,11 @@ fun AppListPage() {
                         },
                         id = R.drawable.ic_anim_search_close,
                         atEnd = showSearchBar,
-                        contentDescription = if (showSearchBar) "关闭搜索" else "搜索应用列表",
+                        contentDescription = if (showSearchBar) homeResources.getString(R.string.i18n_home_close_search) else homeResources.getString(R.string.i18n_home_search_apps),
                     )
                     PerfIconButton(
                         imageVector = PerfIcon.Sort,
-                        contentDescription = "排序筛选",
+                        contentDescription = homeResources.getString(R.string.i18n_home_sort_and_filter),
                         onClick = {
                             expanded = true
                         }
@@ -294,7 +297,7 @@ fun AppListPage() {
                         expanded = expanded,
                         onDismissRequest = { expanded = false },
                     ) {
-                        MenuGroupCard(inTop = true, title = "排序") {
+                        MenuGroupCard(inTop = true, title = homeResources.getString(R.string.i18n_home_sort)) {
                             var sortType by vm.sortTypeFlow.asMutableState()
                             AppSortOption.objects.forEach { option ->
                                 MenuItemRadioButton(
@@ -304,7 +307,7 @@ fun AppListPage() {
                                 )
                             }
                         }
-                        MenuGroupCard(title = "分组") {
+                        MenuGroupCard(title = homeResources.getString(R.string.i18n_home_group)) {
                             var appGroupType by vm.appGroupTypeFlow.asMutableState()
                             AppGroupOption.normalObjects.forEach { option ->
                                 val newValue = option.invert(appGroupType)
@@ -316,9 +319,9 @@ fun AppListPage() {
                                 )
                             }
                         }
-                        MenuGroupCard(title = "筛选") {
+                        MenuGroupCard(title = homeResources.getString(R.string.i18n_home_filter)) {
                             MenuItemCheckbox(
-                                text = "白名单",
+                                text = homeResources.getString(R.string.i18n_home_allowlist),
                                 stateFlow = vm.showBlockAppFlow,
                             )
                         }
@@ -329,7 +332,7 @@ fun AppListPage() {
         floatingActionButton = {
             AnimationFloatingActionButton(
                 visible = editWhiteListMode,
-                contentDescription = "编辑白名单",
+                contentDescription = homeResources.getString(R.string.i18n_home_edit_allowlist),
                 onClick = {
                     mainVm.navigatePage(EditBlockAppListRoute)
                 },
@@ -375,10 +378,10 @@ fun AppListPage() {
                         val appGroups = ruleSummary.appIdToAllGroups[appInfo.id] ?: emptyList()
                         val appDesc = if (appGroups.isNotEmpty()) {
                             when (val disabledCount = appGroups.count { g -> !g.enable }) {
-                                0 -> "${appGroups.size}组规则"
-                                appGroups.size -> "${appGroups.size}组规则/${disabledCount}关闭"
+                                0 -> homeResources.getString(R.string.i18n_home_rule_groups, appGroups.size.toString())
+                                appGroups.size -> homeResources.getString(R.string.i18n_home_rule_groups_off, appGroups.size.toString(), disabledCount.toString())
                                 else -> {
-                                    "${appGroups.size}组规则/${appGroups.size - disabledCount}启用/${disabledCount}关闭"
+                                    homeResources.getString(R.string.i18n_home_rule_groups_on_off, appGroups.size.toString(), (appGroups.size - disabledCount).toString(), disabledCount.toString())
                                 }
                             }
                         } else {
@@ -402,7 +405,7 @@ fun AppListPage() {
                     item(ListPlaceholder.KEY, ListPlaceholder.TYPE) {
                         Spacer(modifier = Modifier.height(EmptyHeight))
                         if (appInfos.isEmpty() && searchStr.isNotEmpty()) {
-                            EmptyText(text = if (vm.appFilter.showAllAppFlow.collectAsState().value) "暂无搜索结果" else "暂无搜索结果，或修改筛选")
+                            EmptyText(text = if (vm.appFilter.showAllAppFlow.collectAsState().value) homeResources.getString(R.string.i18n_home_no_results) else homeResources.getString(R.string.i18n_home_no_results_try_changing_the_filters))
                             Spacer(modifier = Modifier.height(EmptyHeight / 2))
                         }
                     }
@@ -417,6 +420,7 @@ private fun AppItemCard(
     appInfo: AppInfo,
     desc: String?,
 ) {
+    val homeResources = LocalResources.current
     val mainVm = LocalMainViewModel.current
     val context = LocalActivity.current as MainActivity
     val vm = viewModel<AppListVm>()
@@ -437,15 +441,15 @@ private fun AppItemCard(
                 contentDescription = if (editWhiteListMode) {
                     appInfo.name
                 } else {
-                    "应用：${appInfo.name}，${desc ?: appInfo.id}"
+                    homeResources.getString(R.string.i18n_home_app, appInfo.name, desc ?: appInfo.id)
                 }
                 if (inWhiteList) {
-                    stateDescription = "已加入白名单"
+                    stateDescription = homeResources.getString(R.string.i18n_home_on_the_allowlist)
                 } else if (editWhiteListMode) {
-                    stateDescription = "未加入白名单"
+                    stateDescription = homeResources.getString(R.string.i18n_home_not_on_the_allowlist)
                 }
                 onClick(
-                    label = if (editWhiteListMode) if (inWhiteList) "从白名单中移除" else "加入白名单" else "进入规则汇总页面",
+                    label = if (editWhiteListMode) if (inWhiteList) homeResources.getString(R.string.i18n_home_remove_from_allowlist) else homeResources.getString(R.string.i18n_home_add_to_allowlist) else homeResources.getString(R.string.i18n_home_open_rule_summary),
                     action = null
                 )
             }

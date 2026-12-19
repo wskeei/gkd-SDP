@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.util
 
+import io.github.wskeei.swipegap.R
+
 import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -67,7 +69,7 @@ object BackupUtils {
     }
 
     suspend fun importBackUpData(uri: Uri) {
-        toast("导入备份中...")
+        toast(localizedCoreText(R.string.i18n_core_importing_backup))
         val tempDir = createGkdTempDir()
         val zipFile = tempDir.resolve("file.zip").apply {
             writeBytes(UriUtils.uri2Bytes(uri))
@@ -78,7 +80,7 @@ object BackupUtils {
             zipFile.delete()
         } catch (e: Exception) {
             LogUtils.d("importBackUpData.unzipFile", e)
-            toast("解压失败，非法备份文件")
+            toast(localizedCoreText(R.string.i18n_core_could_not_extract_the_backup_the_file_is_not_valid))
             tempDir.deleteRecursively()
             return
         }
@@ -125,7 +127,7 @@ object BackupUtils {
                 }
             }
         }
-        toast("导入成功")
+        toast(localizedCoreText(R.string.i18n_core_import_complete))
         tempDir.deleteRecursively()
         delay(1000)
         checkSubsUpdate(false)

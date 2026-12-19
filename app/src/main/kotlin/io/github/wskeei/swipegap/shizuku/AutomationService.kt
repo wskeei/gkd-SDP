@@ -1,5 +1,8 @@
 package io.github.wskeei.swipegap.shizuku
 
+import io.github.wskeei.swipegap.R
+import io.github.wskeei.swipegap.util.localizedCoreText
+
 import android.app.UiAutomation
 import android.app.UiAutomationHidden
 import android.graphics.Bitmap
@@ -77,7 +80,7 @@ class AutomationService private constructor() : A11yCommonImpl {
         uiAutomation.casted.connect(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
         uiAutomation.setOnAccessibilityEventListener(listener)
         connected = true
-        toast("自动化已启动")
+        toast(localizedCoreText(R.string.i18n_core_automation_started))
         updateEnableAutomator(true)
         // Keep the existing foreground notification service lifecycle in place
         // before overlays are launched from a background UiAutomation runtime.
@@ -95,9 +98,9 @@ class AutomationService private constructor() : A11yCommonImpl {
             uiAutomation.casted.disconnect()
         }
         if (tempShutdownFlag) {
-            toast("自动化局部关闭")
+            toast(localizedCoreText(R.string.i18n_core_some_automation_features_stopped))
         } else {
-            toast("自动化已关闭")
+            toast(localizedCoreText(R.string.i18n_core_automation_stopped))
             updateEnableAutomator(false)
         }
     }
@@ -131,13 +134,13 @@ class AutomationService private constructor() : A11yCommonImpl {
                     uiAutomationFlow.value = null
                     // https://github.com/android-cs/16/blob/main/services/accessibility/java/com/android/server/accessibility/UiAutomationManager.java#L110
                     if (e is IllegalStateException && e.message?.contains("already registered") == true) {
-                        toast("自动化启动失败，被其他应用占用")
+                        toast(localizedCoreText(R.string.i18n_core_automation_could_not_start_because_another_app_is_using_the_ser))
                         if (!silent) {
                             automationRegisteredExceptionFlow.value = e
                         }
                         LogUtils.d(e.message)
                     } else {
-                        toast("自动化启动失败：${e.message}")
+                        toast(localizedCoreText(R.string.i18n_core_automation_could_not_start, e.message))
                         LogUtils.d(e)
                     }
                 }

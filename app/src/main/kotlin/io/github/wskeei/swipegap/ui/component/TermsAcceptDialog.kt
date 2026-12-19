@@ -28,12 +28,13 @@ import io.github.wskeei.swipegap.util.throttle
 
 @Composable
 fun TermsAcceptDialog() {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val mainVm = LocalMainViewModel.current
     val context = LocalActivity.current as MainActivity
     val modifier = Modifier.fillMaxWidth()
     val stepDataList = remember {
         arrayOf(
-            "使用声明" to @Composable {
+            pageResources.getString(R.string.i18n_pages_terms_of_use_92ee99) to @Composable {
                 val linkStyles = TextLinkStyles(
                     style = SpanStyle(
                         fontWeight = FontWeight.Bold,
@@ -43,29 +44,29 @@ fun TermsAcceptDialog() {
                 Text(
                     modifier = modifier,
                     text = buildAnnotatedString {
-                        append("欢迎使用 ${context.getString(R.string.app_name)}！请阅读并同意「")
+                        append(pageResources.getString(R.string.i18n_pages_welcome_to_to_continue_read_and, context.getString(R.string.app_name)))
                         withLink(
                             LinkAnnotation.Url(
                                 ProjectLinks.TERMS,
                                 linkStyles
                             )
                         ) {
-                            append("用户协议")
+                            append(pageResources.getString(R.string.i18n_pages_terms_of_use_0399ad))
                         }
-                        append("」和「")
+                        append(pageResources.getString(R.string.i18n_pages_and))
                         withLink(
                             LinkAnnotation.Url(
                                 ProjectLinks.PRIVACY,
                                 linkStyles
                             )
                         ) {
-                            append("隐私政策")
+                            append(pageResources.getString(R.string.i18n_pages_privacy_policy))
                         }
-                        append("」后再继续。")
+                        append(pageResources.getString(R.string.i18n_pages_label_e29023))
                     },
                 )
             },
-            "关于无障碍" to @Composable {
+            pageResources.getString(R.string.i18n_pages_about_accessibility) to @Composable {
                 Text(
                     modifier = modifier,
                     text = context.getString(R.string.a11y_desc),
@@ -89,14 +90,14 @@ fun TermsAcceptDialog() {
                     mainVm.termsAcceptedFlow.value = true
                 }
             }) {
-                Text(text = "同意")
+                Text(text = pageResources.getString(R.string.i18n_pages_agree))
             }
         },
         dismissButton = {
             TextButton(onClick = throttle {
                 context.finish()
             }) {
-                Text(text = "不同意")
+                Text(text = pageResources.getString(R.string.i18n_pages_decline))
             }
         }
     )

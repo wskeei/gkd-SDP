@@ -1,5 +1,8 @@
 package io.github.wskeei.swipegap.data
 
+import io.github.wskeei.swipegap.R
+import io.github.wskeei.swipegap.util.localizedCoreText
+
 import android.view.accessibility.AccessibilityNodeInfo
 import kotlinx.serialization.Serializable
 import io.github.wskeei.swipegap.a11y.MAX_CHILD_SIZE
@@ -76,7 +79,7 @@ fun info2nodeList(root: AccessibilityNodeInfo?): List<NodeInfo> {
             }
             if (times > MAX_KEEP_SIZE) {
                 // https://github.com/gkd-kit/gkd/issues/28
-                toast("节点数量至多保留$MAX_KEEP_SIZE,丢弃后续节点")
+                toast(localizedCoreText(R.string.i18n_core_node_limit, MAX_KEEP_SIZE))
                 LogUtils.d(
                     "节点数量过多",
                     root.packageName,

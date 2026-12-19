@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui
 
+import io.github.wskeei.swipegap.R
+
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -75,7 +77,7 @@ class UrlBlockVm : BaseViewModel() {
     var urlName by mutableStateOf("")
     var urlRedirectUrl by mutableStateOf(UrlBlockRule.DEFAULT_REDIRECT_URL)
     var urlShowIntercept by mutableStateOf(true)
-    var urlInterceptMessage by mutableStateOf("这真的重要吗？")
+    var urlInterceptMessage by mutableStateOf(pagesText(R.string.i18n_pages_does_this_really_matter))
     var urlGroupId by mutableStateOf(0L)  // 0 表示未分组
 
     // --- 时间规则表单 ---
@@ -84,7 +86,7 @@ class UrlBlockVm : BaseViewModel() {
     var timeRuleStartTime by mutableStateOf("22:00")
     var timeRuleEndTime by mutableStateOf("08:00")
     var timeRuleDaysOfWeek by mutableStateOf(listOf(1, 2, 3, 4, 5, 6, 7))
-    var timeRuleInterceptMsg by mutableStateOf("这真的重要吗？")
+    var timeRuleInterceptMsg by mutableStateOf(pagesText(R.string.i18n_pages_does_this_really_matter))
     var timeRuleIsAllowMode by mutableStateOf(false)
 
     // --- 浏览器表单 ---
@@ -109,17 +111,17 @@ class UrlBlockVm : BaseViewModel() {
 
     fun saveGroup() = viewModelScope.launch(Dispatchers.IO) {
         if (groupName.isBlank()) {
-            toast("请输入规则组名称")
+            toast(pagesText(R.string.i18n_pages_enter_a_rule_group_name))
             return@launch
         }
 
         val globalLock = globalLockFlow.value
         if (globalLock?.isCurrentlyLocked == true) {
-            toast("全局锁定中，无法修改")
+            toast(pagesText(R.string.i18n_pages_cannot_edit_while_the_global_lock))
             return@launch
         }
         if (editingGroup?.isCurrentlyLocked == true) {
-            toast("该组已锁定，无法修改")
+            toast(pagesText(R.string.i18n_pages_this_group_is_locked_and_cannot))
             return@launch
         }
 
@@ -148,18 +150,18 @@ class UrlBlockVm : BaseViewModel() {
             DbSet.urlBlockRuleDao.insert(rule)
         }
 
-        toast(if (editingGroup != null) "规则组已更新" else "规则组已添加")
+        toast(if (editingGroup != null) pagesText(R.string.i18n_pages_rule_group_updated) else pagesText(R.string.i18n_pages_rule_group_added))
         resetGroupForm()
     }
 
     fun deleteGroup(group: UrlRuleGroup) = viewModelScope.launch(Dispatchers.IO) {
         val globalLock = globalLockFlow.value
         if (globalLock?.isCurrentlyLocked == true) {
-            toast("全局锁定中，无法删除")
+            toast(pagesText(R.string.i18n_pages_cannot_delete_while_the_global_lock))
             return@launch
         }
         if (group.isCurrentlyLocked) {
-            toast("规则组已锁定，无法删除")
+            toast(pagesText(R.string.i18n_pages_this_rule_group_is_locked_and))
             return@launch
         }
         
@@ -173,7 +175,7 @@ class UrlBlockVm : BaseViewModel() {
         }
 
         DbSet.urlRuleGroupDao.delete(group)
-        toast("规则组已删除")
+        toast(pagesText(R.string.i18n_pages_rule_group_deleted))
     }
 
     fun toggleGroupEnabled(group: UrlRuleGroup) = viewModelScope.launch(Dispatchers.IO) {
@@ -181,7 +183,7 @@ class UrlBlockVm : BaseViewModel() {
              // 锁定时允许开启，但不允许关闭 (AppBlocker 逻辑：锁定时无法修改)
              // 实际上 AppBlocker 逻辑是：isLocked 则无法 toggle。
              if (group.isCurrentlyLocked) {
-                 toast("规则组已锁定，无法关闭")
+                 toast(pagesText(R.string.i18n_pages_this_rule_group_is_locked_and_b82b36))
                  return@launch
              }
         }
@@ -206,7 +208,7 @@ class UrlBlockVm : BaseViewModel() {
         urlName = ""
         urlRedirectUrl = UrlBlockRule.DEFAULT_REDIRECT_URL
         urlShowIntercept = true
-        urlInterceptMessage = "这真的重要吗？"
+        urlInterceptMessage = pagesText(R.string.i18n_pages_does_this_really_matter)
         urlGroupId = 0L
         
         // 重置时间规则字段为默认值 (全天拦截)
@@ -252,23 +254,23 @@ class UrlBlockVm : BaseViewModel() {
 
     fun saveUrlRule() = viewModelScope.launch(Dispatchers.IO) {
         if (urlPattern.isBlank()) {
-            toast("请输入网址匹配模式")
+            toast(pagesText(R.string.i18n_pages_enter_a_url_match_pattern))
             return@launch
         }
 
         val globalLock = globalLockFlow.value
         if (globalLock?.isCurrentlyLocked == true) {
-            toast("全局锁定中，无法修改")
+            toast(pagesText(R.string.i18n_pages_cannot_edit_while_the_global_lock))
             return@launch
         }
         if (editingUrlRule?.isCurrentlyLocked == true) {
-            toast("该规则已锁定，无法修改")
+            toast(pagesText(R.string.i18n_pages_this_rule_is_locked_and_cannot))
             return@launch
         }
         if (urlGroupId > 0) {
             val group = DbSet.urlRuleGroupDao.getById(urlGroupId)
             if (group?.isCurrentlyLocked == true) {
-                toast("所属规则组已锁定，无法修改组内规则")
+                toast(pagesText(R.string.i18n_pages_this_rule_group_is_locked_its))
                 return@launch
             }
         }
@@ -281,7 +283,7 @@ class UrlBlockVm : BaseViewModel() {
             name = urlName.ifBlank { urlPattern.trim() },
             redirectUrl = urlRedirectUrl.ifBlank { UrlBlockRule.DEFAULT_REDIRECT_URL },
             showIntercept = urlShowIntercept,
-            interceptMessage = urlInterceptMessage.ifBlank { "这真的重要吗？" },
+            interceptMessage = urlInterceptMessage.ifBlank { pagesText(R.string.i18n_pages_does_this_really_matter) },
             orderIndex = editingUrlRule?.orderIndex ?: 0,
             groupId = urlGroupId,
             isLocked = editingUrlRule?.isLocked ?: false,
@@ -300,36 +302,36 @@ class UrlBlockVm : BaseViewModel() {
             daysOfWeek = timeRuleDaysOfWeek.joinToString(","),
             enabled = true,
             isAllowMode = timeRuleIsAllowMode,
-            interceptMessage = urlInterceptMessage.ifBlank { "这真的重要吗？" }
+            interceptMessage = urlInterceptMessage.ifBlank { pagesText(R.string.i18n_pages_does_this_really_matter) }
         )
         DbSet.urlTimeRuleDao.insert(tr)
 
-        toast(if (editingUrlRule != null) "规则已更新" else "规则已添加")
+        toast(if (editingUrlRule != null) pagesText(R.string.i18n_pages_rule_updated) else pagesText(R.string.i18n_pages_rule_added))
         resetUrlForm()
     }
 
     fun deleteUrlRule(rule: UrlBlockRule) = viewModelScope.launch(Dispatchers.IO) {
         val globalLock = globalLockFlow.value
         if (globalLock?.isCurrentlyLocked == true) {
-            toast("全局锁定中，无法删除")
+            toast(pagesText(R.string.i18n_pages_cannot_delete_while_the_global_lock))
             return@launch
         }
         if (rule.isCurrentlyLocked) {
-            toast("规则已锁定，无法删除")
+            toast(pagesText(R.string.i18n_pages_this_rule_is_locked_and_cannot_7e2a34))
             return@launch
         }
         // 删除关联的时间规则
         DbSet.urlTimeRuleDao.deleteByTarget(UrlTimeRule.TARGET_TYPE_RULE, rule.id)
         
         DbSet.urlBlockRuleDao.delete(rule)
-        toast("规则已删除")
+        toast(pagesText(R.string.i18n_pages_rule_deleted))
     }
 
     fun toggleUrlRuleEnabled(rule: UrlBlockRule) = viewModelScope.launch(Dispatchers.IO) {
         // 锁定受 Global Lock 和 自身 Lock 控制
         val globalLock = globalLockFlow.value
         if (rule.enabled && (globalLock?.isCurrentlyLocked == true || rule.isCurrentlyLocked)) {
-            toast("规则已锁定，无法关闭")
+            toast(pagesText(R.string.i18n_pages_this_rule_is_locked_and_cannot_e27c08))
             return@launch
         }
         val requestedEnabled = !rule.enabled
@@ -352,7 +354,7 @@ class UrlBlockVm : BaseViewModel() {
         timeRuleStartTime = "22:00"
         timeRuleEndTime = "08:00"
         timeRuleDaysOfWeek = listOf(1, 2, 3, 4, 5, 6, 7)
-        timeRuleInterceptMsg = "这真的重要吗？"
+        timeRuleInterceptMsg = pagesText(R.string.i18n_pages_does_this_really_matter)
         timeRuleIsAllowMode = false
         showTimeRuleEditor = false
     }
@@ -377,17 +379,17 @@ class UrlBlockVm : BaseViewModel() {
 
     fun saveTimeRule() = viewModelScope.launch(Dispatchers.IO) {
         if (timeRuleTargetId == 0L) {
-            toast("请选择拦截对象")
+            toast(pagesText(R.string.i18n_pages_choose_what_to_block))
             return@launch
         }
 
         val globalLock = globalLockFlow.value
         if (globalLock?.isCurrentlyLocked == true) {
-            toast("全局锁定中，无法修改")
+            toast(pagesText(R.string.i18n_pages_cannot_edit_while_the_global_lock))
             return@launch
         }
         if (editingTimeRule?.isCurrentlyLocked == true) {
-            toast("该时间规则已锁定，无法修改")
+            toast(pagesText(R.string.i18n_pages_this_time_rule_is_locked_and))
             return@launch
         }
         
@@ -395,13 +397,13 @@ class UrlBlockVm : BaseViewModel() {
         if (timeRuleTargetType == UrlTimeRule.TARGET_TYPE_RULE) {
             val rule = DbSet.urlBlockRuleDao.getById(timeRuleTargetId)
             if (rule?.isCurrentlyLocked == true) {
-                toast("目标规则已锁定，无法修改其时间规则")
+                toast(pagesText(R.string.i18n_pages_the_target_rule_is_locked_its))
                 return@launch
             }
         } else {
             val group = DbSet.urlRuleGroupDao.getById(timeRuleTargetId)
             if (group?.isCurrentlyLocked == true) {
-                toast("目标规则组已锁定，无法修改其时间规则")
+                toast(pagesText(R.string.i18n_pages_the_target_group_is_locked_its_407094))
                 return@launch
             }
         }
@@ -417,32 +419,32 @@ class UrlBlockVm : BaseViewModel() {
             isLocked = editingTimeRule?.isLocked ?: false,
             lockEndTime = editingTimeRule?.lockEndTime ?: 0,
             createdAt = editingTimeRule?.createdAt ?: System.currentTimeMillis(),
-            interceptMessage = timeRuleInterceptMsg.ifBlank { "这真的重要吗？" },
+            interceptMessage = timeRuleInterceptMsg.ifBlank { pagesText(R.string.i18n_pages_does_this_really_matter) },
             isAllowMode = timeRuleIsAllowMode
         )
 
         DbSet.urlTimeRuleDao.insert(rule)
-        toast(if (editingTimeRule != null) "时间规则已更新" else "时间规则已添加")
+        toast(if (editingTimeRule != null) pagesText(R.string.i18n_pages_time_rule_updated) else pagesText(R.string.i18n_pages_time_rule_added))
         resetTimeRuleForm()
     }
 
     fun deleteTimeRule(rule: UrlTimeRule) = viewModelScope.launch(Dispatchers.IO) {
         val globalLock = globalLockFlow.value
         if (globalLock?.isCurrentlyLocked == true) {
-            toast("全局锁定中，无法删除")
+            toast(pagesText(R.string.i18n_pages_cannot_delete_while_the_global_lock))
             return@launch
         }
         if (rule.isCurrentlyLocked) {
-            toast("该规则已锁定，无法删除")
+            toast(pagesText(R.string.i18n_pages_this_rule_is_locked_and_cannot_3a385f))
             return@launch
         }
         DbSet.urlTimeRuleDao.delete(rule)
-        toast("时间规则已删除")
+        toast(pagesText(R.string.i18n_pages_time_rule_deleted))
     }
 
     fun toggleTimeRuleEnabled(rule: UrlTimeRule) = viewModelScope.launch(Dispatchers.IO) {
         if (rule.enabled && (rule.isCurrentlyLocked || globalLockFlow.value?.isCurrentlyLocked == true)) {
-            toast("规则已锁定，无法关闭")
+            toast(pagesText(R.string.i18n_pages_this_rule_is_locked_and_cannot_e27c08))
             return@launch
         }
         val requestedEnabled = !rule.enabled
@@ -461,7 +463,7 @@ class UrlBlockVm : BaseViewModel() {
     fun lockGlobal() = viewModelScope.launch(Dispatchers.IO) {
         val durationMillis = lockState.durationMillis()
         if (durationMillis == 0L) {
-            toast("请输入有效的锁定时长")
+            toast(pagesText(R.string.i18n_pages_enter_a_valid_lock_duration))
             return@launch
         }
 
@@ -482,13 +484,13 @@ class UrlBlockVm : BaseViewModel() {
         )
 
         DbSet.urlBlockerLockDao.insert(lock)
-        toast("全局锁定已设置")
+        toast(pagesText(R.string.i18n_pages_global_lock_set))
     }
 
     fun lockGroup(group: UrlRuleGroup) = viewModelScope.launch(Dispatchers.IO) {
         val durationMillis = lockState.durationMillis()
         if (durationMillis == 0L) {
-            toast("请输入有效的锁定时长")
+            toast(pagesText(R.string.i18n_pages_enter_a_valid_lock_duration))
             return@launch
         }
 
@@ -508,13 +510,13 @@ class UrlBlockVm : BaseViewModel() {
         )
 
         DbSet.urlRuleGroupDao.update(updatedGroup)
-        toast("规则组已锁定")
+        toast(pagesText(R.string.i18n_pages_rule_group_locked))
     }
 
     fun lockUrlRule(rule: UrlBlockRule) = viewModelScope.launch(Dispatchers.IO) {
         val durationMillis = lockState.durationMillis()
         if (durationMillis == 0L) {
-            toast("请输入有效的锁定时长")
+            toast(pagesText(R.string.i18n_pages_enter_a_valid_lock_duration))
             return@launch
         }
 
@@ -534,13 +536,13 @@ class UrlBlockVm : BaseViewModel() {
         )
 
         DbSet.urlBlockRuleDao.update(updatedRule)
-        toast("规则已锁定")
+        toast(pagesText(R.string.i18n_pages_rule_locked))
     }
 
     fun lockTimeRule(rule: UrlTimeRule) = viewModelScope.launch(Dispatchers.IO) {
         val durationMillis = lockState.durationMillis()
         if (durationMillis == 0L) {
-             toast("请输入有效的锁定时长")
+             toast(pagesText(R.string.i18n_pages_enter_a_valid_lock_duration))
             return@launch
         }
 
@@ -560,7 +562,7 @@ class UrlBlockVm : BaseViewModel() {
         )
 
         DbSet.urlTimeRuleDao.update(updatedRule)
-        toast("时间规则已锁定")
+        toast(pagesText(R.string.i18n_pages_time_rule_locked))
     }
 
     // ======================== 浏览器 Logic (保留) ========================
@@ -583,7 +585,7 @@ class UrlBlockVm : BaseViewModel() {
 
     fun saveBrowser() = viewModelScope.launch(Dispatchers.IO) {
         if (browserPackageName.isBlank() || browserUrlBarId.isBlank()) {
-            toast("请填写完整的浏览器信息")
+            toast(pagesText(R.string.i18n_pages_complete_the_browser_details))
             return@launch
         }
 
@@ -596,28 +598,28 @@ class UrlBlockVm : BaseViewModel() {
         )
 
         DbSet.browserConfigDao.insert(browser)
-        toast(if (editingBrowser != null) "浏览器配置已更新" else "浏览器已添加")
+        toast(if (editingBrowser != null) pagesText(R.string.i18n_pages_browser_settings_updated) else pagesText(R.string.i18n_pages_browser_added))
         resetBrowserForm()
     }
 
     fun deleteBrowser(browser: BrowserConfig) = viewModelScope.launch(Dispatchers.IO) {
         val globalLock = globalLockFlow.value
         if (globalLock?.isCurrentlyLocked == true) {
-             toast("全局锁定中，无法删除浏览器")
+             toast(pagesText(R.string.i18n_pages_cannot_delete_browsers_while_the_global))
              return@launch
         }
         if (browser.isBuiltin) {
-            toast("内置浏览器不可删除")
+            toast(pagesText(R.string.i18n_pages_built_in_browsers_cannot_be_deleted))
             return@launch
         }
         DbSet.browserConfigDao.delete(browser)
-        toast("浏览器配置已删除")
+        toast(pagesText(R.string.i18n_pages_browser_settings_deleted))
     }
     
     fun toggleBrowserEnabled(browser: BrowserConfig) = viewModelScope.launch(Dispatchers.IO) {
         val globalLock = globalLockFlow.value
         if (browser.enabled && globalLock?.isCurrentlyLocked == true) {
-            toast("全局锁定中，无法关闭")
+            toast(pagesText(R.string.i18n_pages_cannot_turn_off_while_the_global))
             return@launch
         }
         DbSet.browserConfigDao.update(browser.copy(enabled = !browser.enabled))
@@ -629,7 +631,7 @@ class UrlBlockVm : BaseViewModel() {
         }
 
         private fun quotaBlockedToast(limit: Int): String {
-            return "今日关闭次数已用完（$limit 次），将于明日 00:00 重置"
+            return pagesText(R.string.i18n_pages_daily_turn_off_limit_reached_resets, limit)
         }
     }
 }

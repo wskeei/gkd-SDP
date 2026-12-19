@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.service
 
+import io.github.wskeei.swipegap.app
+import io.github.wskeei.swipegap.R
 import android.content.Intent
 import android.graphics.PixelFormat
 import android.view.WindowManager
@@ -108,7 +110,7 @@ class AppBlockerOverlayService : LifecycleService(), SavedStateRegistryOwner {
         super.onStartCommand(intent, flags, startId)
         if (view != null) return START_NOT_STICKY
 
-        val message = intent?.getStringExtra(EXTRA_MESSAGE) ?: "这真的重要吗？"
+        val message = intent?.getStringExtra(EXTRA_MESSAGE) ?: app.getString(R.string.i18n_overlay_does_this_really_matter_right_now)
         val blockedApp = intent?.getStringExtra(EXTRA_BLOCKED_APP).orEmpty()
         val eventKey = intent?.getStringExtra(EXTRA_EVENT_KEY).orEmpty()
         val eventKind = intent?.getIntExtra(
@@ -353,7 +355,7 @@ fun AppBlockerInterceptScreen(
         requestExit()
     }
 
-    val displayName = subjectLabel.ifBlank { blockedApp.ifBlank { "受限应用" } }
+    val displayName = subjectLabel.ifBlank { blockedApp.ifBlank { app.getString(R.string.i18n_overlay_restricted_app) } }
 
     LiquidGlassOverlayBackdrop(
         isWindowBlurActive = isWindowBlurActive,
@@ -377,10 +379,10 @@ fun AppBlockerInterceptScreen(
                 ) {
                     OverlayAppIdentityHeader(
                         title = displayName,
-                        badgeText = "应用拦截",
+                        badgeText = app.getString(R.string.i18n_overlay_app_blocked),
                         appId = blockedApp.takeIf { it.isNotBlank() },
                         fallbackIcon = PerfIcon.Block,
-                        subtitle = "当前处于限制时段",
+                        subtitle = app.getString(R.string.i18n_overlay_a_time_restriction_is_active),
                         badgeContainerColor = MaterialTheme.colorScheme.secondaryContainer,
                         badgeContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                         badgeIcon = PerfIcon.Block,

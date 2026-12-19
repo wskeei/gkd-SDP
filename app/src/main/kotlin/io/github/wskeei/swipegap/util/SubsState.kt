@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.util
 
+import io.github.wskeei.swipegap.R
+
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.Dispatchers
@@ -183,7 +185,7 @@ fun deleteSubscription(vararg subsIds: Long) {
                     }
                 }
                 subsMapFlow.value = newMap
-                toast("删除成功")
+                toast(localizedCoreText(R.string.i18n_core_deleted))
                 LogUtils.d("deleteSubscription", subsIds)
             }
         }
@@ -227,9 +229,9 @@ data class RuleSummary(
     val appSize = appIdToRules.keys.size
     val appGroupSize = appIdToGroups.values.sumOf { s -> s.size }
 
-    val numText = if (globalGroups.size + appGroupSize > 0) {
+    val numText: String get() = if (globalGroups.size + appGroupSize > 0) {
         if (globalGroups.isNotEmpty()) {
-            "${globalGroups.size}全局" + if (appGroupSize > 0) {
+            localizedCoreText(R.string.i18n_core_global_2, globalGroups.size) + if (appGroupSize > 0) {
                 "/"
             } else {
                 ""
@@ -237,7 +239,7 @@ data class RuleSummary(
         } else {
             ""
         } + if (appGroupSize > 0) {
-            "${appSize}应用/${appGroupSize}规则"
+            localizedCoreText(R.string.i18n_core_apps_rules_3, appSize, appGroupSize)
         } else {
             ""
         }
@@ -377,7 +379,7 @@ val ruleSummaryFlow by lazy {
 
 fun getSubsStatus(ruleSummary: RuleSummary, count: Long): String {
     return if (count > 0) {
-        "${ruleSummary.numText}/${count}触发"
+        localizedCoreText(R.string.i18n_core_triggers, ruleSummary.numText, count)
     } else {
         ruleSummary.numText
     }
@@ -401,15 +403,15 @@ private fun loadSubs(id: Long): RawSubscription {
                 version = 0
             )
         }
-        error("订阅文件不存在")
+        error(localizedCoreText(R.string.i18n_core_subscription_file_not_found))
     }
     val subscription = try {
         RawSubscription.parse(file.readText(), json5 = false)
     } catch (e: Exception) {
-        throw Exception("订阅文件解析失败", e)
+        throw Exception(localizedCoreText(R.string.i18n_core_could_not_read_subscription_file), e)
     }
     if (subscription.id != id) {
-        error("订阅文件id不一致")
+        error(localizedCoreText(R.string.i18n_core_subscription_file_id_does_not_match))
     }
     return subscription
 }
@@ -489,19 +491,19 @@ private suspend fun updateSubs(subsEntry: SubsEntry): RawSubscription? {
     val text = try {
         client.get(updateUrl).bodyAsText()
     } catch (e: Exception) {
-        throw Exception("请求更新链接失败", e)
+        throw Exception(localizedCoreText(R.string.i18n_core_could_not_request_update_url), e)
     }
     val newSubsRaw = try {
         RawSubscription.parse(text)
     } catch (e: Exception) {
-        throw Exception("解析文本失败", e)
+        throw Exception(localizedCoreText(R.string.i18n_core_could_not_parse_text), e)
     }
     if (newSubsRaw.id != subsItem.id) {
-        error("新id=${newSubsRaw.id}不匹配旧id=${subsItem.id}")
+        error(localizedCoreText(R.string.i18n_core_new_id_does_not_match_previous_id, newSubsRaw.id, subsItem.id))
     }
     if (subsRaw != null && newSubsRaw.version <= subsRaw.version) {
         LogUtils.d(
-            "版本号不满足条件:id=${subsItem.id}",
+            localizedCoreText(R.string.i18n_core_version_requirement_not_met_for_id, subsItem.id),
             "${subsRaw.version} -> ${newSubsRaw.version}"
         )
         return null
@@ -516,7 +518,7 @@ fun checkSubsUpdate(showToast: Boolean = false) = appScope.launchTry(Dispatchers
     updateSubsMutex.withStateLock {
         if (subsEntriesFlow.value.any { !it.subsItem.isLocal } && !NetworkUtils.isAvailable()) {
             if (showToast) {
-                toast("网络不可用")
+                toast(localizedCoreText(R.string.i18n_core_network_unavailable))
             }
             return@withStateLock
         }
@@ -553,9 +555,9 @@ fun checkSubsUpdate(showToast: Boolean = false) = appScope.launchTry(Dispatchers
         }
         if (showToast) {
             if (successNum > 0) {
-                toast("更新 $successNum 条订阅")
+                toast(localizedCoreText(R.string.i18n_core_subscriptions_updated, successNum))
             } else {
-                toast("暂无更新")
+                toast(localizedCoreText(R.string.i18n_core_no_updates))
             }
         }
         LogUtils.d("结束检测更新")

@@ -9,11 +9,35 @@ import io.github.wskeei.swipegap.util.DigitalSelfDisciplineReviewPolicy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
+import java.util.Locale
 import java.time.LocalDate
 import java.time.ZoneId
 
 class HomeDashboardPolicyTest {
+    private lateinit var previousLocale: Locale
+
+    @Before
+    fun selectChineseForExistingFixtures() {
+        previousLocale = Locale.getDefault()
+        Locale.setDefault(Locale.SIMPLIFIED_CHINESE)
+    }
+
+    @After
+    fun restoreLocale() { Locale.setDefault(previousLocale) }
+
+    @Test
+    fun tabNameReflectsTheNewLocaleWithoutRecreatingTheEnum() {
+        val tab = HomeDashboardPolicy.BreakdownTab.TopApps
+        assertEquals("高频应用", tab.label)
+        Locale.setDefault(Locale.US)
+        assertEquals("Frequent apps", tab.label)
+        assertEquals("Requests: 2; blocks: 3; abandoned: 4; automatic actions: 5.",
+            HomePhrase.REQUESTS_BLOCKS_ABANDONED_AUTOMATIC_ACTIONS.text(2, 3, 4, 5))
+    }
+
     private val zone = ZoneId.of("Asia/Shanghai")
     private val today = LocalDate.of(2026, 8, 12)
 

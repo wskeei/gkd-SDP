@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui.home
 
+import androidx.compose.ui.platform.LocalResources
+import io.github.wskeei.swipegap.R
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -116,6 +118,7 @@ internal fun RhythmGroupedBarChart(
     palette: AnalyticsPalette,
     modifier: Modifier = Modifier,
 ) {
+    val homeResources = LocalResources.current
     var selectedIndex by remember(columns) {
         mutableIntStateOf(columns.indexOfLast { it.totalCount > 0 }.takeIf { it >= 0 } ?: -1)
     }
@@ -149,8 +152,8 @@ internal fun RhythmGroupedBarChart(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                ChartLegendDot(color = palette.intercept, label = "拦截")
-                ChartLegendDot(color = palette.request, label = "申请")
+                ChartLegendDot(color = palette.intercept, label = homeResources.getString(R.string.i18n_home_blocks))
+                ChartLegendDot(color = palette.request, label = homeResources.getString(R.string.i18n_home_requests))
             }
             val selectedCol = columns.getOrNull(selectedIndex)
             if (selectedCol != null && hasAnyData) {
@@ -161,7 +164,7 @@ internal fun RhythmGroupedBarChart(
                     borderWidth = 0.75.dp,
                 ) {
                     Text(
-                        text = "${selectedCol.label}  拦 ${selectedCol.interceptCount} · 申 ${selectedCol.requestCount}",
+                        text = homeResources.getString(R.string.i18n_home_blocks_requests, selectedCol.label, selectedCol.interceptCount.toString(), selectedCol.requestCount.toString()),
                         style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary,
@@ -174,7 +177,7 @@ internal fun RhythmGroupedBarChart(
 
         if (!hasAnyData) {
             EmptyChartBox(
-                text = "所选范围暂无本地记录，产生拦截或使用申请后将自动展示",
+                text = homeResources.getString(R.string.i18n_home_no_local_records_for_this_range_yet),
                 semantic = semanticSummary,
             )
             return@Column
@@ -365,7 +368,7 @@ internal fun RhythmGroupedBarChart(
         val selectedCol = columns.getOrNull(selectedIndex)
         if (selectedCol != null) {
             Text(
-                text = "${selectedCol.fullLabel}：拦截 ${selectedCol.interceptCount} 次，使用申请 ${selectedCol.requestCount} 次",
+                text = homeResources.getString(R.string.i18n_home_blocks_usage_requests, selectedCol.fullLabel, selectedCol.interceptCount.toString(), selectedCol.requestCount.toString()),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -374,10 +377,10 @@ internal fun RhythmGroupedBarChart(
         TextButton(
             onClick = { detailsExpanded = !detailsExpanded },
             modifier = Modifier.semantics {
-                contentDescription = if (detailsExpanded) "收起柱状图文字明细" else "查看柱状图文字明细"
+                contentDescription = if (detailsExpanded) homeResources.getString(R.string.i18n_home_hide_bar_chart_details) else homeResources.getString(R.string.i18n_home_show_bar_chart_details)
             },
         ) {
-            Text(if (detailsExpanded) "收起文字明细" else "查看文字明细")
+            Text(if (detailsExpanded) homeResources.getString(R.string.i18n_home_hide_details) else homeResources.getString(R.string.i18n_home_show_details))
         }
         AnimatedVisibility(visible = detailsExpanded) {
             Column(
@@ -409,6 +412,7 @@ internal fun RhythmLineTrendChart(
     palette: AnalyticsPalette,
     modifier: Modifier = Modifier,
 ) {
+    val homeResources = LocalResources.current
     var selectedPointIndex by remember(presentation) {
         mutableIntStateOf(presentation.points.lastIndex)
     }
@@ -424,19 +428,19 @@ internal fun RhythmLineTrendChart(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             TrendSummaryCell(
-                label = "本期平均",
+                label = homeResources.getString(R.string.i18n_home_current_average),
                 value = presentation.currentAverageText,
                 accent = accentColor,
                 modifier = Modifier.weight(1f),
             )
             TrendSummaryCell(
-                label = "上一周期",
+                label = homeResources.getString(R.string.i18n_home_previous_period),
                 value = presentation.previousAverageText,
                 accent = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
             TrendSummaryCell(
-                label = "周期变化",
+                label = homeResources.getString(R.string.i18n_home_change),
                 value = presentation.deltaText,
                 accent = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.weight(1f),
@@ -466,13 +470,13 @@ internal fun RhythmLineTrendChart(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "最高 ${DigitalSelfDisciplineReviewPresentation.formatTrendValue(maxValue, presentation.metric)}",
+                text = homeResources.getString(R.string.i18n_home_high, DigitalSelfDisciplineReviewPresentation.formatTrendValue(maxValue, presentation.metric)),
                 style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
             )
             Text(
-                text = "最低 ${DigitalSelfDisciplineReviewPresentation.formatTrendValue(minValue, presentation.metric)}",
+                text = homeResources.getString(R.string.i18n_home_low, DigitalSelfDisciplineReviewPresentation.formatTrendValue(minValue, presentation.metric)),
                 style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -492,8 +496,8 @@ internal fun RhythmLineTrendChart(
                 borderWidth = 0.75.dp,
             ) {
                 Text(
-                    text = "选中节点 ${selectedPt.label} · $valText" +
-                        if (selectedPt.sampleCount > 1) "（${selectedPt.sampleCount} 条均值）" else "",
+                    text = homeResources.getString(R.string.i18n_home_selected, selectedPt.label, valText) +
+                        if (selectedPt.sampleCount > 1) homeResources.getString(R.string.i18n_home_mean_of_samples, selectedPt.sampleCount.toString()) else "",
                     style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                     fontWeight = FontWeight.SemiBold,
                     color = accentColor,
@@ -644,10 +648,10 @@ internal fun RhythmLineTrendChart(
         TextButton(
             onClick = { detailsExpanded = !detailsExpanded },
             modifier = Modifier.semantics {
-                contentDescription = if (detailsExpanded) "收起趋势文字明细" else "查看趋势文字明细"
+                contentDescription = if (detailsExpanded) homeResources.getString(R.string.i18n_home_hide_trend_details) else homeResources.getString(R.string.i18n_home_show_trend_details)
             },
         ) {
-            Text(if (detailsExpanded) "收起趋势文字明细" else "查看趋势文字明细")
+            Text(if (detailsExpanded) homeResources.getString(R.string.i18n_home_hide_trend_details) else homeResources.getString(R.string.i18n_home_show_trend_details))
         }
         AnimatedVisibility(visible = detailsExpanded) {
             Column(
@@ -679,6 +683,7 @@ internal fun BreakdownDonutSection(
     palette: AnalyticsPalette,
     modifier: Modifier = Modifier,
 ) {
+    val homeResources = LocalResources.current
     var selectedKey by remember(slices) { mutableStateOf(slices.firstOrNull()?.key) }
     val selectedSlice = slices.firstOrNull { it.key == selectedKey } ?: slices.firstOrNull()
     val totalCount = slices.sumOf { it.count }
@@ -741,7 +746,7 @@ internal fun BreakdownDonutSection(
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        text = "总次数",
+                        text = homeResources.getString(R.string.i18n_home_total),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -753,7 +758,7 @@ internal fun BreakdownDonutSection(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    text = "当前聚焦",
+                    text = homeResources.getString(R.string.i18n_home_selected_alt),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -777,7 +782,7 @@ internal fun BreakdownDonutSection(
                             color = sliceColor,
                         )
                         Text(
-                            text = "${selectedSlice.count} 次",
+                            text = homeResources.getString(R.string.i18n_home_count, selectedSlice.count.toString()),
                             style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(bottom = 3.dp),
@@ -834,7 +839,7 @@ internal fun BreakdownDonutSection(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "${slice.count} 次 · ${slice.shareText}",
+                                text = homeResources.getString(R.string.i18n_home_count_alt, slice.count.toString(), slice.shareText),
                                 style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                                 color = if (isSelected) sliceColor else MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,

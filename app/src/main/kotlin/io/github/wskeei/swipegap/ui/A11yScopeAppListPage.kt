@@ -70,6 +70,7 @@ data object A11YScopeAppListRoute : NavKey
 
 @Composable
 fun A11yScopeAppListPage() {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val store by storeFlow.collectAsState()
     val mainVm = LocalMainViewModel.current
     val context = LocalActivity.current as MainActivity
@@ -83,8 +84,8 @@ fun A11yScopeAppListPage() {
         context.justHideSoftInput()
         if (vm.textChanged) {
             mainVm.dialogFlow.waitResult(
-                title = "提示",
-                text = "当前内容未保存，是否放弃编辑？",
+                title = pageResources.getString(R.string.i18n_pages_notice),
+                text = pageResources.getString(R.string.i18n_pages_discard_your_unsaved_changes),
             )
         }
         editable = false
@@ -102,8 +103,8 @@ fun A11yScopeAppListPage() {
                                 if (vm.textChanged) {
                                     context.justHideSoftInput()
                                     mainVm.dialogFlow.waitResult(
-                                        title = "提示",
-                                        text = "当前内容未保存，是否放弃编辑？",
+                                        title = pageResources.getString(R.string.i18n_pages_notice),
+                                        text = pageResources.getString(R.string.i18n_pages_discard_your_unsaved_changes),
                                     )
                                 }
                                 editable = !editable
@@ -129,7 +130,7 @@ fun A11yScopeAppListPage() {
                             onValueChange = { newValue ->
                                 vm.searchStrFlow.value = newValue.trim()
                             },
-                            hint = "请输入应用名称/ID",
+                            hint = pageResources.getString(R.string.i18n_pages_search_by_app_name_or_id),
                             modifier = if (firstShowSearchBar) Modifier else Modifier.autoFocus(),
                         )
                     } else {
@@ -141,7 +142,7 @@ fun A11yScopeAppListPage() {
                             )
                         Text(
                             modifier = titleModifier,
-                            text = "局部无障碍",
+                            text = pageResources.getString(R.string.i18n_pages_scoped_accessibility),
                         )
                     }
                 },
@@ -156,9 +157,9 @@ fun A11yScopeAppListPage() {
                                     if (vm.textChanged) {
                                         a11yScopeAppListFlow.value =
                                             AppListString.decode(vm.textFlow.value)
-                                        toast("更新成功")
+                                        toast(pageResources.getString(R.string.i18n_pages_updated))
                                     } else {
-                                        toast("未修改")
+                                        toast(pageResources.getString(R.string.i18n_pages_no_changes))
                                     }
                                     context.justHideSoftInput()
                                     editable = false
@@ -194,7 +195,7 @@ fun A11yScopeAppListPage() {
                                         expanded = expanded,
                                         onDismissRequest = { expanded = false }
                                     ) {
-                                        MenuGroupCard(inTop = true, title = "排序") {
+                                        MenuGroupCard(inTop = true, title = pageResources.getString(R.string.i18n_pages_sort)) {
                                             var sortType by vm.sortTypeFlow.asMutableState()
                                             AppSortOption.objects.forEach { option ->
                                                 MenuItemRadioButton(
@@ -204,7 +205,7 @@ fun A11yScopeAppListPage() {
                                                 )
                                             }
                                         }
-                                        MenuGroupCard(inTop = true, title = "筛选") {
+                                        MenuGroupCard(inTop = true, title = pageResources.getString(R.string.i18n_pages_filter)) {
                                             var appGroupType by vm.appGroupTypeFlow.asMutableState()
                                             AppGroupOption.normalObjects.forEach { option ->
                                                 val newValue = option.invert(appGroupType)
@@ -226,12 +227,12 @@ fun A11yScopeAppListPage() {
         floatingActionButton = {
             AnimationFloatingActionButton(
                 visible = !editable && scrollBehavior.isFullVisible,
-                onClickLabel = "进入文本编辑模式",
+                onClickLabel = pageResources.getString(R.string.i18n_pages_edit_as_text),
                 onClick = {
                     editable = !editable
                 },
                 imageVector = PerfIcon.Edit,
-                contentDescription = "编辑文本"
+                contentDescription = pageResources.getString(R.string.i18n_pages_edit_text)
             )
         },
     ) { contentPadding ->
@@ -240,7 +241,7 @@ fun A11yScopeAppListPage() {
                 modifier = Modifier.scaffoldPadding(contentPadding),
                 textFlow = vm.textFlow,
                 immediateFocus = true,
-                placeholderText = "请输入应用ID列表\n示例:\ncom.android.systemui\ncom.android.settings",
+                placeholderText = pageResources.getString(R.string.i18n_pages_enter_one_app_id_per_line),
                 indicatorSize = vm.indicatorSizeFlow.collectAsState().value,
             )
         } else {
@@ -264,7 +265,7 @@ fun A11yScopeAppListPage() {
                 item(ListPlaceholder.KEY, ListPlaceholder.TYPE) {
                     Spacer(modifier = Modifier.height(EmptyHeight))
                     if (appInfos.isEmpty() && searchStr.isNotEmpty()) {
-                        EmptyText(text = "暂无搜索结果")
+                        EmptyText(text = pageResources.getString(R.string.i18n_pages_no_results))
                         Spacer(modifier = Modifier.height(EmptyHeight / 2))
                     }
                 }

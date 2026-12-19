@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui.component
 
+import io.github.wskeei.swipegap.R
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,6 +29,7 @@ fun SubsAppCard(
     onClick: (() -> Unit),
     onValueChange: ((Boolean) -> Unit),
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val rawApp = data.rawApp
     Row(
         modifier = Modifier
@@ -44,9 +47,9 @@ fun SubsAppCard(
             AppNameText(appInfo = data.appInfo, fallbackName = data.rawApp.name)
             if (rawApp.groups.isNotEmpty()) {
                 val enableDesc = when (data.enableSize) {
-                    0 -> "${rawApp.groups.size}组规则/${rawApp.groups.size}关闭"
-                    rawApp.groups.size -> "${rawApp.groups.size}组规则"
-                    else -> "${rawApp.groups.size}组规则/${data.enableSize}启用/${rawApp.groups.size - data.enableSize}关闭"
+                    0 -> pageResources.getString(R.string.i18n_pages_groups_off, rawApp.groups.size.toString(), rawApp.groups.size.toString())
+                    rawApp.groups.size -> pageResources.getString(R.string.i18n_pages_rule_groups_80a606, rawApp.groups.size.toString())
+                    else -> pageResources.getString(R.string.i18n_pages_groups_on_off, rawApp.groups.size.toString(), data.enableSize.toString(), (rawApp.groups.size - data.enableSize).toString())
                 }
                 Text(
                     text = enableDesc,

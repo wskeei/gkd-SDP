@@ -1,5 +1,8 @@
 package io.github.wskeei.swipegap.data
 
+import io.github.wskeei.swipegap.R
+import io.github.wskeei.swipegap.util.localizedCoreText
+
 import android.graphics.Rect
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
@@ -55,6 +58,13 @@ data class RawSubscription(
 
     val isEmpty: Boolean
         get() = globalGroups.isEmpty() && apps.all { it.groups.isEmpty() } && categories.isEmpty()
+
+    /** Built-in subscriptions have fixed IDs. Imported/custom names remain verbatim. */
+    val displayName: String get() = when {
+        id == io.github.wskeei.swipegap.util.LOCAL_SUBS_ID && name == "本地订阅" -> localizedCoreText(R.string.i18n_core_local_subs)
+        id == io.github.wskeei.swipegap.util.LOCAL_HTTP_SUBS_ID && name == "内存订阅" -> localizedCoreText(R.string.i18n_core_http_subs)
+        else -> name
+    }
 
     val isLocal: Boolean
         get() = LOCAL_SUBS_IDS.contains(id)
@@ -129,7 +139,7 @@ data class RawSubscription(
         if (!c.desc.isNullOrBlank()) return c.desc
         val groupSize = categoryGroupsMap[categoryKey]?.size ?: 0
         val appSize = categoryAppsMap[categoryKey]?.size ?: 0
-        if (groupSize > 0) return "${appSize}应用/${groupSize}规则"
+        if (groupSize > 0) return localizedCoreText(R.string.i18n_core_apps_rules, appSize, groupSize)
         return null
     }
 
@@ -169,13 +179,13 @@ data class RawSubscription(
         return false
     }
 
-    val numText by lazy {
+    val numText: String get() {
         val appsSize = apps.size
         val appGroupsSize = appGroups.size
         val globalGroupSize = globalGroups.size
-        if (appGroupsSize + globalGroupSize > 0) {
+        return if (appGroupsSize + globalGroupSize > 0) {
             if (globalGroupSize > 0) {
-                "${globalGroupSize}全局" + if (appGroupsSize > 0) {
+                localizedCoreText(R.string.i18n_core_global, globalGroupSize) + if (appGroupsSize > 0) {
                     "/"
                 } else {
                     ""
@@ -183,12 +193,12 @@ data class RawSubscription(
             } else {
                 ""
             } + if (appGroupsSize > 0) {
-                "${appsSize}应用/${appGroupsSize}规则"
+                localizedCoreText(R.string.i18n_core_apps_rules_2, appsSize, appGroupsSize)
             } else {
                 ""
             }
         } else {
-            "暂无规则"
+            localizedCoreText(R.string.i18n_core_no_rules)
         }
     }
 
@@ -610,12 +620,12 @@ data class RawSubscription(
                     cacheMap[source] = selector
                 } catch (e: Exception) {
                     LogUtils.d("非法选择器", source, e.toString())
-                    return "非法选择器\n$source\n${e.message}"
+                    return localizedCoreText(R.string.i18n_core_invalid_selector_n_n, source, e.message)
                 }
             }
             rules.forEach { r ->
                 if (r.position?.isValid == false) {
-                    return "非法位置:${r.position}"
+                    return localizedCoreText(R.string.i18n_core_invalid_position, r.position)
                 }
             }
             return null

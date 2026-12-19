@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui
 
+import io.github.wskeei.swipegap.R
+
 import android.webkit.URLUtil
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
@@ -347,6 +349,7 @@ private fun UriImage(
     uri: String,
     onToggleBars: () -> Unit = {},
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val context = LocalContext.current
     val imageLoader = context.imageLoader
     val isNetworkImage = remember(uri) { URLUtil.isNetworkUrl(uri) }
@@ -360,7 +363,7 @@ private fun UriImage(
             uri = uri,
             listener = object : EventListener() {
                 override fun onStart(request: ImageRequest) {
-                    phaseTextFlow.value = "请求中"
+                    phaseTextFlow.value = pageResources.getString(R.string.i18n_pages_requesting)
                 }
 
                 override fun fetchStart(
@@ -368,7 +371,7 @@ private fun UriImage(
                     fetcher: Fetcher,
                     options: Options,
                 ) {
-                    phaseTextFlow.value = if (isNetworkImage) "下载中" else "读取中"
+                    phaseTextFlow.value = if (isNetworkImage) pageResources.getString(R.string.i18n_pages_downloading) else pageResources.getString(R.string.i18n_pages_reading)
                 }
 
                 override fun decodeStart(
@@ -376,7 +379,7 @@ private fun UriImage(
                     decoder: Decoder,
                     options: Options,
                 ) {
-                    phaseTextFlow.value = "解码中"
+                    phaseTextFlow.value = pageResources.getString(R.string.i18n_pages_decoding)
                 }
 
                 override fun onSuccess(request: ImageRequest, result: SuccessResult) {
@@ -451,7 +454,7 @@ private fun UriImage(
                         modifier = Modifier.pointerInput(uri) {
                             detectTapGestures(onTap = { reload() })
                         },
-                        text = "加载失败, 点击重试",
+                        text = pageResources.getString(R.string.i18n_pages_could_not_load_tap_to_retry),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodyMedium
                     )

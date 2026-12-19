@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui
 
+import io.github.wskeei.swipegap.R
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
@@ -67,6 +69,7 @@ data class SubsGlobalGroupListRoute(val subsItemId: Long, val focusGroupKey: Int
 
 @Composable
 fun SubsGlobalGroupListPage(route: SubsGlobalGroupListRoute) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val subsItemId = route.subsItemId
     val focusGroupKey = route.focusGroupKey
 
@@ -129,8 +132,8 @@ fun SubsGlobalGroupListPage(route: SubsGlobalGroupListRoute) {
                 } else {
                     TowLineText(
                         modifier = titleModifier,
-                        title = subs.name,
-                        subtitle = "全局规则"
+                        title = subs.displayName,
+                        subtitle = pageResources.getString(R.string.i18n_pages_global_rules)
                     )
                 }
             }, actions = {
@@ -151,8 +154,8 @@ fun SubsGlobalGroupListPage(route: SubsGlobalGroupListRoute) {
                                             Dispatchers.Default
                                         ) {
                                             mainVm.dialogFlow.waitResult(
-                                                title = "删除规则",
-                                                text = "删除当前所选规则?",
+                                                title = pageResources.getString(R.string.i18n_pages_delete_rule),
+                                                text = pageResources.getString(R.string.i18n_pages_delete_the_selected_rules),
                                                 error = true,
                                             )
                                             val keys = selectedDataSet.mapNotNull { g ->
@@ -170,7 +173,7 @@ fun SubsGlobalGroupListPage(route: SubsGlobalGroupListRoute) {
                                                 subsItemId,
                                                 keys
                                             )
-                                            toast("删除成功")
+                                            toast(pageResources.getString(R.string.i18n_pages_deleted))
                                         })
                                 )
                             }
@@ -193,7 +196,7 @@ fun SubsGlobalGroupListPage(route: SubsGlobalGroupListRoute) {
                         ) {
                             DropdownMenuItem(
                                 text = {
-                                    Text(text = "全选")
+                                    Text(text = pageResources.getString(R.string.i18n_pages_select_all))
                                 },
                                 onClick = {
                                     expanded = false
@@ -206,7 +209,7 @@ fun SubsGlobalGroupListPage(route: SubsGlobalGroupListRoute) {
                             )
                             DropdownMenuItem(
                                 text = {
-                                    Text(text = "反选")
+                                    Text(text = pageResources.getString(R.string.i18n_pages_invert_selection))
                                 },
                                 onClick = {
                                     expanded = false
@@ -237,7 +240,7 @@ fun SubsGlobalGroupListPage(route: SubsGlobalGroupListRoute) {
                         )
                     },
                     imageVector = PerfIcon.Add,
-                    contentDescription = "添加规则"
+                    contentDescription = pageResources.getString(R.string.i18n_pages_add_rule)
                 )
             }
         },
@@ -277,7 +280,7 @@ fun SubsGlobalGroupListPage(route: SubsGlobalGroupListRoute) {
             item(ListPlaceholder.KEY, ListPlaceholder.TYPE) {
                 Spacer(modifier = Modifier.height(EmptyHeight))
                 if (globalGroups.isEmpty()) {
-                    EmptyText(text = "暂无规则")
+                    EmptyText(text = pageResources.getString(R.string.i18n_pages_no_rules))
                 }
             }
         }
