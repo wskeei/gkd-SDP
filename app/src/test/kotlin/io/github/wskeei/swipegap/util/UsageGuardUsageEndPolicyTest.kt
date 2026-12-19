@@ -87,4 +87,19 @@ class UsageGuardUsageEndPolicyTest {
             ),
         )
     }
+
+    @Test
+    fun fiveMinuteGrantLeftAfterThreeMinutesRequiresANewRequestAfterExpiry() {
+        val minute = 60_000L
+        val grant = io.github.wskeei.swipegap.data.UsageGuardRecord(
+            appId = "test.app", appName = "Test", tagNames = emptyList(), reasonText = "test",
+            requestedDurationMinutes = 5, requestedAt = minute, grantedAt = minute,
+            expiresAt = 6 * minute, lastUsageEndedAt = 4 * minute,
+        )
+        assertFalse(UsageGuardUsageEndPolicy.expiredWhileAway(grant, 6 * minute - 1))
+        assertTrue(UsageGuardUsageEndPolicy.expiredWhileAway(grant, 6 * minute))
+        assertTrue(UsageGuardUsageEndPolicy.expiredWhileAway(grant, 1441 * minute))
+        assertFalse(UsageGuardUsageEndPolicy.expiredWhileAway(grant.copy(lastUsageEndedAt = null), 6 * minute))
+        assertFalse(UsageGuardUsageEndPolicy.expiredWhileAway(grant, 0))
+    }
 }

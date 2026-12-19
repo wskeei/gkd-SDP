@@ -133,6 +133,20 @@ object AccessibilityGuardPolicy {
         ) == SessionMode.TRACK
     }
 
+    // Keep the six audible checkpoints fixed. After the final one, retry a
+    // missing overlay/status on minute boundaries, never while asleep or locked.
+    fun nextEnforcementCheck(
+        disabledAt: Long,
+        now: Long,
+        enforcementStarted: Boolean,
+        interactive: Boolean,
+        locked: Boolean,
+    ): Long? {
+        if (!enforcementStarted || !interactive || locked || disabledAt <= 0L || now < disabledAt) return null
+        val remaining = MINUTE_MS - (now - disabledAt) % MINUTE_MS
+        return if (now <= Long.MAX_VALUE - remaining) now + remaining else null
+    }
+
     data class OverlayInput(
         val enforcementStarted: Boolean,
         val a11yEnabled: Boolean,

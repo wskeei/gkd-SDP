@@ -391,6 +391,7 @@ fun OverlayCountdownExitButton(
     totalSeconds: Int,
     autoExitPaused: Boolean,
     homeRejected: Boolean,
+    homeAccepted: Boolean = false,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -480,6 +481,7 @@ fun OverlayCountdownExitButton(
                 Text(
                     text = when {
                         homeRejected -> "返回桌面失败，点此重试或手动回桌面"
+                        homeAccepted -> "知道了"
                         autoExitPaused -> "先不看了（返回桌面）"
                         else -> "先不看了（退出）"
                     },

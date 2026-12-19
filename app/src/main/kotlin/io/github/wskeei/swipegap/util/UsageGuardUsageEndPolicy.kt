@@ -26,6 +26,9 @@ object UsageGuardUsageEndPolicy {
 
     fun onExplicitTerminate(): LeaveDecision = LeaveDecision.MARK_AND_CLOSE
 
+    fun expiredWhileAway(record: UsageGuardRecord, now: Long): Boolean =
+        record.lastUsageEndedAt != null && record.expiresAt <= now
+
     fun onBackgroundExpiry(): LeaveDecision = LeaveDecision.CLOSE_ONLY
 
     fun monotonicEnd(existing: Long?, candidate: Long): Long {

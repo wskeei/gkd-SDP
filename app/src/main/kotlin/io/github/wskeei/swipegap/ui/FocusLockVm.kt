@@ -353,7 +353,7 @@ class FocusLockVm : BaseViewModel() {
                 autoReenableIntervalChangedAt = result.changedAt
             )
         }
-        toast("已更新自动重开间隔：${result.intervalMinutes} 分钟")
+        toast("已更新自动重开间隔：${AutoReenablePolicy.intervalLabel(result.intervalMinutes)}")
     }
 
     companion object {

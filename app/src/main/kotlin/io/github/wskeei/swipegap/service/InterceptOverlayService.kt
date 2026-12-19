@@ -263,6 +263,7 @@ class InterceptOverlayService : LifecycleService(), SavedStateRegistryOwner {
             scope = lifecycleScope,
             blockedApp = blockedAppId,
             foregroundApps = topActivityFlow.map { it.appId },
+            currentApp = { topActivityFlow.value.appId },
             launcherApp = { launcherAppId },
             performHome = { A11yRuleEngine.performActionHome() },
             dismiss = { stopSelf() },

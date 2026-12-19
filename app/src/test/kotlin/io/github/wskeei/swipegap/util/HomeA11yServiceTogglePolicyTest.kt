@@ -43,4 +43,13 @@ class HomeA11yServiceTogglePolicyTest {
             ),
         )
     }
+
+    @Test
+    fun offDialogOnlyAcknowledgesTheExplanation() {
+        val page = java.io.File("src/main/kotlin/io/github/wskeei/swipegap/ui/home/ControlPage.kt").readText()
+        val dialog = page.substringAfter("if (showA11yDisableInfoDialog)").substringBefore("@Composable")
+        assertEquals(false, dialog.contains("openA11ySettings"))
+        assertEquals(false, dialog.contains("前往设置"))
+        assertEquals(true, dialog.contains("知道了"))
+    }
 }

@@ -161,6 +161,7 @@ class FocusOverlayService : LifecycleService(), SavedStateRegistryOwner {
             scope = lifecycleScope,
             blockedApp = blockedApp,
             foregroundApps = topActivityFlow.map { it.appId },
+            currentApp = { topActivityFlow.value.appId },
             launcherApp = { launcherAppId },
             performHome = { A11yRuleEngine.performActionHome() },
             dismiss = { stopSelf() },

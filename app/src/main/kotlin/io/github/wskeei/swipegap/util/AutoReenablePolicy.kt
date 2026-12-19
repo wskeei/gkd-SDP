@@ -23,6 +23,11 @@ object AutoReenablePolicy {
         return if (normalized == 0) AGGRESSIVE_POLL_DELAY_MS else normalized * 60_000L
     }
 
+    fun intervalLabel(intervalMinutes: Int): String {
+        val minutes = normalizeIntervalMinutes(intervalMinutes)
+        return if (minutes == 0) "${AGGRESSIVE_POLL_DELAY_MS / 1000} 秒" else "$minutes 分钟"
+    }
+
     fun localDayStartEpochMs(now: Long): Long {
         val zoneId = ZoneId.systemDefault()
         val localDate = Instant.ofEpochMilli(now).atZone(zoneId).toLocalDate()
