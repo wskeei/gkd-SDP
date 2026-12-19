@@ -15,7 +15,17 @@ version_name() {
 }
 version="$(version_name "$current")"
 previous="$(version_name "$parent")"
-[[ "$version" != "$previous" ]] || exit 0
+if [[ "$version" == "$previous" ]]; then
+    # A release cut can lose the race with a regular merge before it is tagged.
+    # Re-cut explicitly; a routine commit retaining this marker never triggers a release.
+    retry="$(sed -n 's/^releaseRetry=//p' <<< "$current")"
+    previous_retry="$(sed -n 's/^releaseRetry=//p' <<< "$parent")"
+    [[ "$retry" == "$version" && "$retry" != "$previous_retry" ]] || exit 0
+    current_code="$(sed -n 's/^versionCode=//p' <<< "$current")"
+    parent_code="$(sed -n 's/^versionCode=//p' <<< "$parent")"
+    [[ "$current_code" =~ ^[1-9][0-9]*$ && "$parent_code" =~ ^[1-9][0-9]*$ ]] || exit 2
+    ((10#$current_code > 10#$parent_code)) || exit 2
+fi
 [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || exit 2
 tag="v$version"
 if git show-ref --verify --quiet "refs/tags/$tag"; then
