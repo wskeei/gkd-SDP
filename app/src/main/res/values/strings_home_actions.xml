@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_actions_badge_restricted">"Restricted"</string>
+    <string name="home_actions_badge_paused">"Paused"</string>
+    <string name="home_actions_badge_error">"Service error"</string>
+    <string name="home_actions_badge_stopped">"Off"</string>
+    <string name="home_actions_badge_disconnected">"Not connected"</string>
+    <string name="home_actions_badge_focusing">"Focusing"</string>
+    <string name="home_actions_badge_other_issues">"Other issues"</string>
+
+    <string name="home_actions_checking_title">"Checking runtime status"</string>
+    <string name="home_actions_checking_description">"Reading current service and permission status. Available actions will update once ready."</string>
+    <string name="home_actions_open_details">"View runtime details"</string>
+
+    <string name="home_actions_restricted_title">"Restricted settings block accessibility"</string>
+    <string name="home_actions_restricted_description">"Android is blocking accessibility access for this app. Allow restricted settings before continuing."</string>
+    <string name="home_actions_allow_restricted">"View restricted settings steps"</string>
+    <string name="home_actions_allow_restricted_label">"Open restricted settings guide"</string>
+
+    <string name="home_actions_paused_title">"Service paused for current app"</string>
+    <string name="home_actions_paused_description_a11y">"Accessibility service is paused for selected apps. Open runtime details to inspect current mode and status."</string>
+    <string name="home_actions_paused_description_automation">"Automation service is paused for selected apps. Open runtime details to inspect current mode and status."</string>
+
+    <string name="home_actions_repair_a11y_title">"Accessibility service needs repair"</string>
+    <string name="home_actions_repair_a11y_description">"Accessibility is enabled in system settings, but the service is not connected. Try repairing or reconnecting."</string>
+    <string name="home_actions_repair_a11y_action">"Repair accessibility connection"</string>
+    <string name="home_actions_repair_a11y_action_label">"Attempt to restart and repair accessibility service"</string>
+
+    <string name="home_actions_start_a11y_description">"Secure settings permission is granted. Start the accessibility service to reconnect."</string>
+    <string name="home_actions_start_a11y_action">"Start accessibility service"</string>
+    <string name="home_actions_start_a11y_action_label">"Start accessibility service"</string>
+
+    <string name="home_actions_auth_automation_title">"Automation requires Shizuku authorization"</string>
+    <string name="home_actions_auth_automation_description">"Automation mode is selected. Grant Shizuku access before starting the service."</string>
+    <string name="home_actions_auth_automation_action">"Check Shizuku and start"</string>
+    <string name="home_actions_auth_automation_action_label">"Check Shizuku permission and start automation service"</string>
+
+    <string name="home_actions_start_automation_title">"Automation service not connected"</string>
+    <string name="home_actions_start_automation_description">"Shizuku access is ready. Start the automation service to connect."</string>
+    <string name="home_actions_start_automation_action">"Start automation service"</string>
+    <string name="home_actions_start_automation_action_label">"Start automation service"</string>
+
+    <string name="home_actions_disconnected_title">"Service running, runtime not connected"</string>
+    <string name="home_actions_disconnected_description">"Open runtime details to inspect the active mode, connection state, and recent activity."</string>
+
+    <string name="home_actions_missing_overlay_description">"The service is connected, but overlay permission is missing. Usage requests and blocking prompts may not appear."</string>
+
+    <string name="home_actions_focusing_title">"Focus session active"</string>
+    <string name="home_actions_focusing_description_a11y">"Accessibility and overlay permissions are ready. Your focus session is active."</string>
+    <string name="home_actions_focusing_description_automation">"Automation and overlay permissions are ready. Your focus session is active."</string>
+    <string name="home_actions_view_focus_primary">"View current focus"</string>
+
+    <string name="home_actions_first_rule_title">"Runtime ready — set up your first rule"</string>
+    <string name="home_actions_first_rule_description_a11y">"Accessibility and overlay are allowed. Open Pause to configure usage requests, focus, or blocking rules."</string>
+    <string name="home_actions_first_rule_description_automation">"Automation and overlay are allowed. Open Pause to configure usage requests, focus, or blocking rules."</string>
+    <string name="home_actions_go_pause_primary">"Set up rules in Pause"</string>
+
+    <string name="home_actions_ready_description_automation">"Automation is connected and overlay permission is allowed."</string>
+    <string name="home_actions_ready_with_issues_title">"Core runtime connected, other issues found"</string>
+    <string name="home_actions_ready_with_issues_description">"The core service and overlay are connected, but other permission or status issues need attention below."</string>
+    <string name="home_actions_other_issues_notice">"Additional issues detected. Open runtime details to review them."</string>
+
+    <string name="home_actions_problem_app_ops">"Restricted settings"</string>
+    <string name="home_actions_problem_overlay">"Overlay permission"</string>
+    <string name="home_actions_problem_notification">"Persistent notification"</string>
+    <string name="home_actions_problem_subscription">"Subscription error"</string>
+    <string name="home_actions_problem_separator">", "</string>
+    <string name="home_actions_other_issues_supporting_format">"Needs attention: %1$s"</string>
+</resources>
