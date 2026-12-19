@@ -1,0 +1,37 @@
+{
+  "key": 88089,
+  "name": "淘宝视频-打开即退出",
+  "matchRoot": true,
+  "fastQuery": false,
+  "actionCd": 500,
+  "rules": [
+    {
+      "key": 1,
+      "name": "点击淘宝底栏首页",
+      "activityIds": [
+        "com.taobao.tao.welcome.Welcome"
+      ],
+      "matches": [
+        "HorizontalScrollView[id=\"com.taobao.taobao.turboflow_biz_remote:id/tab_layout\"][visibleToUser=true] <<n FrameLayout[id=\"com.taobao.taobao.turboflow_biz_remote:id/turbo_root_view\"][visibleToUser=true]",
+        "FrameLayout[desc=\"视频\"][visibleToUser=true] <<n TabWidget[id=\"android:id/tabs\"][visibleToUser=true]",
+        "@FrameLayout[desc=\"首页\"][clickable=true][visibleToUser=true] <<n TabWidget[id=\"android:id/tabs\"][visibleToUser=true]"
+      ],
+      "action": "clickNode"
+    },
+    {
+      "key": 2,
+      "name": "恢复淘宝视频底栏",
+      "activityIds": [
+        "com.taobao.tao.welcome.Welcome"
+      ],
+      "matches": [
+        "HorizontalScrollView[id=\"com.taobao.taobao.turboflow_biz_remote:id/tab_layout\"][visibleToUser=true] <<n FrameLayout[id=\"com.taobao.taobao.turboflow_biz_remote:id/turbo_root_view\"][visibleToUser=true]"
+      ],
+      "excludeMatches": [
+        "TabWidget[id=\"android:id/tabs\"][visibleToUser=true]"
+      ],
+      "action": "back",
+      "actionCd": 1500
+    }
+  ]
+}

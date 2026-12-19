@@ -11,6 +11,7 @@ const val WECHAT_APP_ID = "com.tencent.mm"
 
 private const val ALIPAY_APP_ID = "com.eg.android.AlipayGphone"
 private const val PDD_APP_ID = "com.xunmeng.pinduoduo"
+private const val TAOBAO_APP_ID = "com.taobao.taobao"
 
 enum class AppRulePreset(
     val appId: String,
@@ -55,6 +56,10 @@ enum class AppRulePreset(
     PddVideo(
         PDD_APP_ID, "拼多多", 88088, "多多视频-打开即退出", "pdd-video.json",
         { localizedCoreText(R.string.preset_pdd_video_subtitle) },
+    ),
+    TaobaoVideo(
+        TAOBAO_APP_ID, "淘宝", 88089, "淘宝视频-打开即退出", "taobao-video.json",
+        { localizedCoreText(R.string.preset_taobao_video_subtitle) },
     );
 
     val subtitle: String get() = subtitleText()
@@ -63,6 +68,7 @@ enum class AppRulePreset(
         WECHAT_APP_ID -> localizedCoreText(R.string.i18n_core_wechat)
         ALIPAY_APP_ID -> localizedCoreText(R.string.preset_alipay)
         PDD_APP_ID -> localizedCoreText(R.string.preset_pdd)
+        TAOBAO_APP_ID -> localizedCoreText(R.string.preset_taobao)
         else -> appName
     }
 
@@ -76,6 +82,7 @@ enum class AppRulePreset(
         AlipayFund -> localizedCoreText(R.string.preset_alipay_fund)
         AlipayQuoteDetail -> localizedCoreText(R.string.preset_alipay_quote_detail)
         PddVideo -> localizedCoreText(R.string.preset_pdd_video)
+        TaobaoVideo -> localizedCoreText(R.string.preset_taobao_video)
     }
 
     /** Preserve custom rules, even when their numeric key happens to match a bundled rule. */
@@ -97,6 +104,10 @@ enum class AppRulePreset(
             localizedCoreText(R.string.preset_alipay_quote_detail_rule)
         this == PddVideo && rule.key == 1 && rule.name == "点击多多视频页内返回按钮" ->
             localizedCoreText(R.string.preset_pdd_video_rule)
+        this == TaobaoVideo && rule.key == 1 && rule.name == "点击淘宝底栏首页" ->
+            localizedCoreText(R.string.preset_taobao_video_home)
+        this == TaobaoVideo && rule.key == 2 && rule.name == "恢复淘宝视频底栏" ->
+            localizedCoreText(R.string.preset_taobao_video_back)
         else -> rule.name
     }
 
