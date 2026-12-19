@@ -7,6 +7,8 @@ import android.content.IntentFilter
 import android.view.accessibility.AccessibilityEvent
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
+import java.time.LocalDateTime
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -186,6 +188,27 @@ private fun initCaptureVolume() {
     }
 }
 
+internal val scheduleClock = MutableStateFlow(LocalDateTime.now())
+
+private fun initScheduleClock() {
+    ContextCompat.registerReceiver(
+        app,
+        object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (app.powerManager.isInteractive) scheduleClock.value = LocalDateTime.now()
+            }
+        },
+        IntentFilter().apply {
+            addAction(Intent.ACTION_TIME_TICK)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_USER_PRESENT)
+        },
+        ContextCompat.RECEIVER_NOT_EXPORTED,
+    )
+}
+
 var isInteractive = true
     private set
 private val sleepEstimates by lazy { SleepEstimateRepository(app) }
@@ -231,4 +254,5 @@ fun initA11yFeat() {
     initRuleChangedLog()
     initCaptureVolume()
     initScreenStateReceiver()
+    initScheduleClock()
 }

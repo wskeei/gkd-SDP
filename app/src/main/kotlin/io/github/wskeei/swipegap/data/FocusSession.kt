@@ -115,6 +115,12 @@ data class FocusSession(
         @Query("UPDATE focus_session SET is_active = 0 WHERE id = 1")
         suspend fun deactivate()
 
+        @Query(
+            "UPDATE focus_session SET is_active = 0 WHERE id = 1 AND is_active = 1 " +
+                "AND start_time = :start AND end_time = :end AND end_time <= :now"
+        )
+        suspend fun deactivateExpired(start: Long, end: Long, now: Long): Int
+
         @Query("UPDATE focus_session SET whitelist_apps = :whitelistApps WHERE id = 1")
         suspend fun updateWhitelist(whitelistApps: String)
 
