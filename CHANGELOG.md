@@ -9,10 +9,36 @@ All notable SwipeGap changes are documented here. The format follows
 ### 中文
 
 - 应用内更新说明随语言显示中文或英文；GitHub 发布页保留两种语言。
+- 应用拦截、规则拦截、使用申请、超时、专注模式和无障碍提醒采用统一的液态玻璃面板，支持查看图表、切换时间范围和展开详情。
+- 全屏浮层为刘海、系统栏及大字体留出空间；查看图表或规则详情时暂停自动退出，规则拦截返回桌面失败时可重试。
+- 使用控制显示完整申请理由，关闭后保留倒计时浮窗的位置；超时提醒保护画面隐私，申请表单防重复取消并校验标签、时长；专注拦截可直接返回桌面。
 
 ### English
 
 - Show update notes in Chinese or English according to the app locale. GitHub releases include both languages.
+- Overhaul all digital self-discipline overlays (App Blocker, Rule/URL Intercept,
+  Usage Request, Usage Timeout, Floating Countdown Pill & Control Dialog, Focus
+  Mode & Whitelist Picker, and Accessibility Guard) under the Liquid Glass
+  design system with concentric inset panels, app identity headers, scannable
+  tabular KPI metrics, segmented 24h/7d/30d controls, interactive rounded-bar
+  charts with average baselines and current-event highlights, collapsible rule
+  details, and progressive request form sections.
+
+- Respect system safe-drawing, display-cutout, and navigation bar insets across
+  all full-screen overlays and add vertical scroll support to prevent clipping
+  on small/landscape screens or large font scales.
+- Pause automatic exit countdowns on App Blocker and Rule/URL Intercept
+  overlays while the user interacts with charts, time windows, or rule details,
+  and keep Rule/URL Intercept mounted with a retry state if Home injection
+  fails.
+- Preserve dragged floating countdown pill coordinates when opening and
+  dismissing the Usage Control dialog, display the full untruncated request
+  reason inside Usage Control, and allow tapping the backdrop scrim to dismiss.
+- Add `FLAG_SECURE` to the Usage Timeout overlay, persist its Home-exit record
+  update on `appScope` with double-tap protection, guard against duplicate
+  Usage Request cancellations, canonicalize case-insensitive custom tags, cap
+  custom duration digits to prevent integer overflow, and add a Home exit
+  action to the Focus Mode overlay.
 
 ## [3.3.0] - 2026-12-19
 

@@ -6,15 +6,16 @@ import android.view.WindowManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.LifecycleService
@@ -51,7 +53,9 @@ import io.github.wskeei.swipegap.data.BlockTimeRule
 import io.github.wskeei.swipegap.data.SelfControlIntervalRepository
 import io.github.wskeei.swipegap.ui.component.InterceptionSourceCard
 import io.github.wskeei.swipegap.ui.component.InterceptionSourcePresentation
-import io.github.wskeei.swipegap.ui.component.LiquidGlassButton
+import io.github.wskeei.swipegap.ui.component.OverlayAppIdentityHeader
+import io.github.wskeei.swipegap.ui.component.OverlayCountdownExitButton
+import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.component.SelfControlElapsedCard
 import io.github.wskeei.swipegap.ui.component.SelfControlInsightCurrentReference
 import io.github.wskeei.swipegap.ui.style.AppTheme
@@ -129,7 +133,7 @@ class AppBlockerOverlayService : LifecycleService(), SavedStateRegistryOwner {
         currentEventId = null
         currentGapMs = null
         selectedWindow = SelfControlInsightWindowPolicy.Window.LAST_24_HOURS
-        if (showOverlay(message, blockedApp, source)) {
+        if (showOverlay(message, blockedApp, subjectLabel, source)) {
             recordElapsedAttempt(
                 eventKey = eventKey,
                 eventKind = eventKind,
@@ -192,6 +196,7 @@ class AppBlockerOverlayService : LifecycleService(), SavedStateRegistryOwner {
     private fun showOverlay(
         message: String,
         blockedApp: String,
+        subjectLabel: String,
         source: InterceptionSourcePresentation,
     ): Boolean {
         if (view != null) return false
@@ -213,6 +218,8 @@ class AppBlockerOverlayService : LifecycleService(), SavedStateRegistryOwner {
                     AppBlockerInterceptScreen(
                         message = message,
                         elapsedState = elapsedState,
+                        blockedApp = blockedApp,
+                        subjectLabel = subjectLabel,
                         samples = insightSamples,
                         insightAnchorAt = insightAnchorAt,
                         currentReference = currentEventId?.let {
@@ -300,6 +307,8 @@ class AppBlockerOverlayService : LifecycleService(), SavedStateRegistryOwner {
 fun AppBlockerInterceptScreen(
     message: String,
     elapsedState: SelfControlElapsedPolicy.ElapsedState,
+    blockedApp: String = "",
+    subjectLabel: String = "",
     samples: List<SelfControlInsightWindowPolicy.IntervalSample> = emptyList(),
     insightAnchorAt: Long? = null,
     currentReference: SelfControlInsightCurrentReference? = null,
@@ -311,24 +320,33 @@ fun AppBlockerInterceptScreen(
     isWindowBlurActive: Boolean = false,
     onExit: () -> Boolean,
 ) {
-    var timeLeft by remember { mutableIntStateOf(10) }
+    val totalCountdownSeconds = 10
+    var timeLeft by remember { mutableIntStateOf(totalCountdownSeconds) }
+    var autoExitPaused by remember { mutableStateOf(false) }
     var homeRejected by remember { mutableStateOf(false) }
     val requestExit = { homeRejected = !onExit() }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(autoExitPaused) {
+        if (autoExitPaused) return@LaunchedEffect
         while (timeLeft > 0) {
-            delay(1000)
+            delay(1_000L)
             timeLeft--
         }
         requestExit()
     }
 
-    LiquidGlassOverlayBackdrop(isWindowBlurActive = isWindowBlurActive) {
+    val displayName = subjectLabel.ifBlank { blockedApp.ifBlank { "受限应用" } }
+
+    LiquidGlassOverlayBackdrop(
+        isWindowBlurActive = isWindowBlurActive,
+        accentColor = MaterialTheme.colorScheme.secondary,
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 32.dp),
+                .padding(horizontal = 20.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
@@ -336,19 +354,28 @@ fun AppBlockerInterceptScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    Text(
-                        text = message,
-                        style = MaterialTheme.typography.headlineMedium,
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onSurface,
+                    OverlayAppIdentityHeader(
+                        title = displayName,
+                        badgeText = "应用拦截",
+                        appId = blockedApp.takeIf { it.isNotBlank() },
+                        fallbackIcon = PerfIcon.Block,
+                        subtitle = "当前处于限制时段",
+                        badgeContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        badgeContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        badgeIcon = PerfIcon.Block,
                     )
 
-                    InterceptionSourceCard(
-                        presentation = source,
-                        modifier = Modifier.padding(top = 20.dp),
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontWeight = FontWeight.SemiBold,
+                        ),
+                        textAlign = TextAlign.Start,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.fillMaxWidth(),
                     )
 
                     SelfControlElapsedCard(
@@ -360,20 +387,24 @@ fun AppBlockerInterceptScreen(
                         nowEpochMs = nowEpochMs,
                         selectedWindow = selectedWindow,
                         onWindowSelected = onWindowSelected,
-                        modifier = Modifier.padding(top = 14.dp),
+                        defaultInsightExpanded = samples.isNotEmpty(),
+                        onUserInteract = { autoExitPaused = true },
                     )
 
-                    Spacer(modifier = Modifier.height(28.dp))
+                    InterceptionSourceCard(
+                        presentation = source,
+                        onUserInteract = { autoExitPaused = true },
+                    )
 
-                    LiquidGlassButton(
+                    Spacer(modifier = Modifier.height(2.dp))
+
+                    OverlayCountdownExitButton(
+                        timeLeftSeconds = timeLeft,
+                        totalSeconds = totalCountdownSeconds,
+                        autoExitPaused = autoExitPaused,
+                        homeRejected = homeRejected,
                         onClick = requestExit,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            text = if (homeRejected) "返回桌面失败，点此重试或手动回桌面" else "算了（退出）${timeLeft}s",
-                            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
-                        )
-                    }
+                    )
                 }
             }
         }

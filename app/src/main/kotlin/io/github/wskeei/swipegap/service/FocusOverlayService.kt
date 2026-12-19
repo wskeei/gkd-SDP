@@ -2,66 +2,80 @@ package io.github.wskeei.swipegap.service
 
 import android.content.Intent
 import android.graphics.PixelFormat
-import android.os.Handler
-import android.os.Looper
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.LifecycleService
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import io.github.wskeei.swipegap.a11y.A11yRuleEngine
+import io.github.wskeei.swipegap.a11y.FocusModeEngine
+import io.github.wskeei.swipegap.a11y.launcherAppId
+import io.github.wskeei.swipegap.a11y.topActivityFlow
 import io.github.wskeei.swipegap.app
 import io.github.wskeei.swipegap.appScope
-import io.github.wskeei.swipegap.a11y.FocusModeEngine
 import io.github.wskeei.swipegap.data.SelfControlAttempt
 import io.github.wskeei.swipegap.data.SelfControlIntervalRepository
 import io.github.wskeei.swipegap.ui.component.AppIcon
 import io.github.wskeei.swipegap.ui.component.LiquidGlassButton
+import io.github.wskeei.swipegap.ui.component.LiquidGlassTonalButton
+import io.github.wskeei.swipegap.ui.component.OverlayAppIdentityHeader
+import io.github.wskeei.swipegap.ui.component.OverlayInsetPanel
+import io.github.wskeei.swipegap.ui.component.OverlayStatusPill
+import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.style.AppTheme
+import io.github.wskeei.swipegap.ui.style.LiquidGlassPillButton
 import io.github.wskeei.swipegap.ui.style.LiquidGlassShapes
-import io.github.wskeei.swipegap.ui.style.liquidGlassContentBorder
-import io.github.wskeei.swipegap.ui.style.surfaceCardColors
-import io.github.wskeei.swipegap.util.LogUtils
 import io.github.wskeei.swipegap.util.FocusTimeFormatter
+import io.github.wskeei.swipegap.util.LogUtils
 import io.github.wskeei.swipegap.util.json
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 
 class FocusOverlayService : LifecycleService(), SavedStateRegistryOwner {
 
@@ -76,6 +90,7 @@ class FocusOverlayService : LifecycleService(), SavedStateRegistryOwner {
     private var view: ComposeView? = null
     private var layoutParams: WindowManager.LayoutParams? = null
     private val blurController = LiquidGlassOverlayBlurController()
+    private val launchInProgress = AtomicBoolean(false)
 
     private val savedStateRegistryController = SavedStateRegistryController.create(this)
     override val savedStateRegistry = savedStateRegistryController.savedStateRegistry
@@ -104,7 +119,8 @@ class FocusOverlayService : LifecycleService(), SavedStateRegistryOwner {
             emptyList()
         }
 
-        val mounted = showOverlay(message, whitelist, blockedApp, isLocked, endTime)
+        launchInProgress.set(false)
+        val mounted = showOverlay(message, whitelist, blockedApp, subjectLabel, isLocked, endTime)
         if (mounted &&
             eventKey.isNotBlank() &&
             eventKind == SelfControlAttempt.KIND_FOCUS_INTERCEPT &&
@@ -135,10 +151,20 @@ class FocusOverlayService : LifecycleService(), SavedStateRegistryOwner {
         message: String,
         whitelist: List<String>,
         blockedApp: String,
+        subjectLabel: String,
         isLocked: Boolean,
-        endTime: Long
+        endTime: Long,
     ): Boolean {
         if (view != null) return false
+
+        val exit = AppBlockerExit(
+            scope = lifecycleScope,
+            blockedApp = blockedApp,
+            foregroundApps = topActivityFlow.map { it.appId },
+            launcherApp = { launcherAppId },
+            performHome = { A11yRuleEngine.performActionHome() },
+            dismiss = { stopSelf() },
+        )
 
         view = ComposeView(this).apply {
             setViewTreeLifecycleOwner(this@FocusOverlayService)
@@ -150,35 +176,36 @@ class FocusOverlayService : LifecycleService(), SavedStateRegistryOwner {
                         message = message,
                         whitelist = whitelist,
                         blockedApp = blockedApp,
+                        subjectLabel = subjectLabel,
                         isLocked = isLocked,
                         endTime = endTime,
                         isWindowBlurActive = isWindowBlurActive,
                         onSessionExpired = { stopSelf() },
+                        onGoHome = exit::request,
                         onOpenApp = { packageName ->
+                            if (!launchInProgress.compareAndSet(false, true)) return@FocusInterceptScreen
                             try {
                                 val launchIntent = app.packageManager.getLaunchIntentForPackage(packageName)
                                 if (launchIntent != null) {
-                                    // 使用正确的启动标志
                                     launchIntent.addFlags(
                                         Intent.FLAG_ACTIVITY_NEW_TASK or
-                                        Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED or
-                                        Intent.FLAG_ACTIVITY_CLEAR_TOP
+                                            Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED or
+                                            Intent.FLAG_ACTIVITY_CLEAR_TOP,
                                     )
-
-                                    // 启动应用
                                     startActivity(launchIntent)
-
-                                    // 延迟关闭服务，确保应用已启动
-                                    Handler(Looper.getMainLooper()).postDelayed({
+                                    lifecycleScope.launch {
+                                        delay(300L)
                                         stopSelf()
-                                    }, 300)
+                                    }
                                 } else {
+                                    launchInProgress.set(false)
                                     Toast.makeText(this@FocusOverlayService, "无法启动该应用", Toast.LENGTH_SHORT).show()
                                 }
                             } catch (e: Exception) {
+                                launchInProgress.set(false)
                                 Toast.makeText(this@FocusOverlayService, "启动失败：${e.message}", Toast.LENGTH_SHORT).show()
                             }
-                        }
+                        },
                     )
                 }
             }
@@ -189,8 +216,8 @@ class FocusOverlayService : LifecycleService(), SavedStateRegistryOwner {
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-            PixelFormat.TRANSLUCENT
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.TRANSLUCENT,
         )
         blurController.applyToParams(this, windowManager, params)
         layoutParams = params
@@ -227,29 +254,37 @@ fun FocusInterceptScreen(
     message: String,
     whitelist: List<String>,
     blockedApp: String,
+    subjectLabel: String = "",
     isLocked: Boolean,
     endTime: Long,
     isWindowBlurActive: Boolean = false,
     onSessionExpired: () -> Unit,
-    onOpenApp: (String) -> Unit
+    onGoHome: () -> Boolean = { true },
+    onOpenApp: (String) -> Unit,
 ) {
     var showWhitelistPicker by remember { mutableStateOf(false) }
 
-    LiquidGlassOverlayBackdrop(isWindowBlurActive = isWindowBlurActive) {
+    LiquidGlassOverlayBackdrop(
+        isWindowBlurActive = isWindowBlurActive,
+        accentColor = MaterialTheme.colorScheme.primary,
+    ) {
         if (showWhitelistPicker) {
             WhitelistPickerContent(
                 whitelist = whitelist,
                 onBack = { showWhitelistPicker = false },
-                onSelectApp = onOpenApp
+                onSelectApp = onOpenApp,
             )
         } else {
             MainInterceptContent(
                 message = message,
                 whitelist = whitelist,
+                blockedApp = blockedApp,
+                subjectLabel = subjectLabel,
                 isLocked = isLocked,
                 endTime = endTime,
                 onSessionExpired = onSessionExpired,
-                onShowWhitelist = { showWhitelistPicker = true }
+                onGoHome = onGoHome,
+                onShowWhitelist = { showWhitelistPicker = true },
             )
         }
     }
@@ -259,12 +294,16 @@ fun FocusInterceptScreen(
 private fun MainInterceptContent(
     message: String,
     whitelist: List<String>,
+    blockedApp: String,
+    subjectLabel: String,
     isLocked: Boolean,
     endTime: Long,
     onSessionExpired: () -> Unit,
-    onShowWhitelist: () -> Unit
+    onGoHome: () -> Boolean,
+    onShowWhitelist: () -> Unit,
 ) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var homeRejected by remember { mutableStateOf(false) }
 
     LaunchedEffect(endTime) {
         if (endTime <= 0L) return@LaunchedEffect
@@ -275,66 +314,129 @@ private fun MainInterceptContent(
                 onSessionExpired()
                 break
             }
-            kotlinx.coroutines.delay(1_000L)
+            delay(1_000L)
         }
     }
+
+    val remainingText = FocusTimeFormatter.formatRemainingText(endTime = endTime, now = now)
+    val displayApp = subjectLabel.ifBlank { blockedApp.ifBlank { "专注拦截" } }
+    val cs = MaterialTheme.colorScheme
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.Center,
     ) {
         LiquidGlassOverlayCard {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(28.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.headlineMedium,
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurface,
+                OverlayAppIdentityHeader(
+                    title = displayApp,
+                    badgeText = "专注模式",
+                    appId = blockedApp.takeIf { it.isNotBlank() },
+                    fallbackIcon = PerfIcon.CenterFocusWeak,
+                    subtitle = "当前应用不在专注白名单中",
+                    badgeContainerColor = cs.primaryContainer,
+                    badgeContentColor = cs.onPrimaryContainer,
+                    badgeIcon = PerfIcon.CenterFocusWeak,
                 )
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontWeight = FontWeight.SemiBold,
+                    ),
+                    color = cs.onSurface,
+                )
 
-                FocusTimeFormatter.formatRemainingText(endTime = endTime, now = now)?.let { remaining ->
-                    Text(
-                        text = remaining,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
-
-                if (isLocked) {
-                    Text(
-                        text = "（已锁定，无法提前结束）",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(28.dp))
-
-                if (whitelist.isNotEmpty()) {
-                    LiquidGlassButton(
-                        onClick = onShowWhitelist,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text("打开白名单应用")
+                if (remainingText != null || isLocked) {
+                    OverlayInsetPanel(padding = 14.dp) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = "专注进度",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = cs.onSurfaceVariant,
+                                )
+                                Text(
+                                    text = remainingText ?: "专注进行中",
+                                    style = MaterialTheme.typography.titleLarge.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontFeatureSettings = "tnum",
+                                    ),
+                                    color = cs.onSurface,
+                                )
+                            }
+                            if (isLocked) {
+                                OverlayStatusPill(
+                                    text = "已锁定",
+                                    containerColor = cs.errorContainer,
+                                    contentColor = cs.onErrorContainer,
+                                    leadingIcon = PerfIcon.Lock,
+                                )
+                            }
+                        }
+                        if (isLocked) {
+                            Text(
+                                text = "专注锁定已生效，结束前无法提前退出",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = cs.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 6.dp),
+                            )
+                        }
                     }
-                } else {
-                    Text(
-                        text = "暂无白名单应用",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
+                }
+
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    if (whitelist.isNotEmpty()) {
+                        LiquidGlassButton(
+                            onClick = onShowWhitelist,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(50.dp),
+                        ) {
+                            Text("打开白名单应用 (${whitelist.size})")
+                        }
+                        LiquidGlassTonalButton(
+                            onClick = { homeRejected = !onGoHome() },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(46.dp),
+                        ) {
+                            Text(if (homeRejected) "返回桌面失败，点此重试" else "返回桌面")
+                        }
+                    } else {
+                        LiquidGlassButton(
+                            onClick = { homeRejected = !onGoHome() },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(50.dp),
+                        ) {
+                            Text(if (homeRejected) "返回桌面失败，点此重试" else "返回桌面")
+                        }
+                        Text(
+                            text = "当前专注未设置白名单应用",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = cs.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             }
         }
@@ -345,55 +447,80 @@ private fun MainInterceptContent(
 private fun WhitelistPickerContent(
     whitelist: List<String>,
     onBack: () -> Unit,
-    onSelectApp: (String) -> Unit
+    onSelectApp: (String) -> Unit,
 ) {
+    val cs = MaterialTheme.colorScheme
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp)
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth()
+        LiquidGlassOverlayCard(
+            maxWidth = 540.dp,
+            modifier = Modifier.weight(1f, fill = false),
         ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = "选择白名单应用",
-                style = MaterialTheme.typography.titleLarge
-            )
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        if (whitelist.isEmpty()) {
-            Text(
-                text = "暂无白名单应用",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
-                modifier = Modifier.padding(16.dp)
-            )
-        } else {
-            LazyColumn {
-                // 应用白名单
-                if (whitelist.isNotEmpty()) {
-                    item {
-                        Text(
-                            text = "白名单应用",
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(vertical = 8.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    LiquidGlassPillButton(
+                        onClick = onBack,
+                        size = 40.dp,
+                        onClickLabel = "返回",
+                    ) {
+                        PerfIcon(
+                            imageVector = PerfIcon.ArrowBack,
+                            contentDescription = "返回",
                         )
                     }
-                    items(whitelist) { packageName ->
-                        WhitelistAppItem(
-                            packageName = packageName,
-                            onClick = { onSelectApp(packageName) }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "选择白名单应用",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = cs.onSurface,
+                        )
+                        Text(
+                            text = "共 ${whitelist.size} 个可用应用",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = cs.onSurfaceVariant,
                         )
                     }
                 }
 
+                if (whitelist.isEmpty()) {
+                    OverlayInsetPanel(padding = 20.dp) {
+                        Text(
+                            text = "暂无白名单应用",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = cs.onSurfaceVariant,
+                        )
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .widthIn(max = 520.dp)
+                            .fillMaxWidth(),
+                        contentPadding = PaddingValues(vertical = 2.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        items(whitelist, key = { it }) { packageName ->
+                            WhitelistAppItem(
+                                packageName = packageName,
+                                onClick = { onSelectApp(packageName) },
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -402,60 +529,59 @@ private fun WhitelistPickerContent(
 @Composable
 private fun WhitelistAppItem(
     packageName: String,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
-    val appInfo = remember(packageName) {
-        try {
-            app.packageManager.getApplicationInfo(packageName, 0)
-        } catch (e: Exception) {
-            null
+    val appName by produceState(packageName, packageName) {
+        value = io.github.wskeei.swipegap.util.appInfoMapFlow.value[packageName]?.name ?: kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val pm = app.packageManager
+                pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString()
+            }.getOrDefault(packageName)
         }
     }
 
-    val appName = remember(appInfo) {
-        appInfo?.let {
-            try {
-                app.packageManager.getApplicationLabel(it).toString()
-            } catch (e: Exception) {
-                packageName
-            }
-        } ?: packageName
-    }
-
-    Card(
+    OverlayInsetPanel(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp)
-            .clickable(onClick = onClick),
-        shape = LiquidGlassShapes.Tile,
-        colors = surfaceCardColors,
-        border = liquidGlassContentBorder(),
+            .clip(LiquidGlassShapes.Tile)
+            .clickable(role = Role.Button, onClick = onClick),
+        padding = 12.dp,
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            AppIcon(appId = packageName)
+            AppIcon(
+                appId = packageName,
+                modifier = Modifier.size(36.dp),
+            )
 
             Spacer(modifier = Modifier.width(12.dp))
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = appName,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    text = packageName,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                if (appName != packageName) {
+                    Text(
+                        text = "点击立即打开",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
+
+            PerfIcon(
+                imageVector = PerfIcon.KeyboardArrowRight,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
         }
     }
 }
