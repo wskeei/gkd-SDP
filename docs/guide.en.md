@@ -4,6 +4,18 @@
 
 Start with one change you actually want: for example, keep messaging but stop yourself from entering an endless feed. Enable only the relevant rule, and test a page where it should **not** trigger as well.
 
+<a name="analytics"></a>
+
+## Analytics and review
+
+Choose today, seven days or thirty days. The current period includes today so far. The previous period covers the same number of complete calendar days. Compare sample counts before interpreting averages. Dates without valid averages leave gaps. For small samples today, horizontal spacing represents event order.
+
+- The cancellation share is cancellations divided by successful and cancelled requests combined. Three successes and one cancellation yield 25%. Blocks count displays. Automatic actions are separate.
+- Authorized time belongs to the request date and includes time away. Overlapping grants count separately. A grant from 10:00 to 10:10 counts ten minutes even if you leave and return.
+- Each valid gap runs from the previous confirmed end for the same app to the next request. Divide each gap by its requested duration before averaging. Missing gaps remain unknown.
+- Select a time bucket or ranking to see up to ten matching records. Rankings group entries beyond the top five under Other. Tag shares use all tag occurrences, so one request can contribute several tags. End reasons cover completed grants only.
+- Retry a failed query in place. History remains available after rule deletion within the retention window. Opening settings does not change rules.
+
 <a name="accessibility"></a>
 
 ## Enable accessibility

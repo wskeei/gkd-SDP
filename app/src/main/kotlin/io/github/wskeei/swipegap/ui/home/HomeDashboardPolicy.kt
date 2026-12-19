@@ -6,11 +6,11 @@ import io.github.wskeei.swipegap.data.SelfControlAttemptEvent
 import io.github.wskeei.swipegap.data.UsageGuardRecord
 import io.github.wskeei.swipegap.data.UsageReviewRow
 import io.github.wskeei.swipegap.ui.component.DigitalSelfDisciplineReviewPresentation
+import io.github.wskeei.swipegap.ui.reviewId
 import io.github.wskeei.swipegap.util.DigitalSelfDisciplineReviewPolicy
 import io.github.wskeei.swipegap.util.SelfControlIntervalPolicy
 import io.github.wskeei.swipegap.util.UsageGuardReviewPolicy
 import io.github.wskeei.swipegap.util.UsageRequestRhythmPolicy
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -29,6 +29,7 @@ object HomeDashboardPolicy {
     enum class BreakdownTab(private val phrase: HomePhrase) {
         InterceptSources(HomePhrase.BLOCK_SOURCES),
         TopApps(HomePhrase.FREQUENT_APPS),
+        InterceptTargets(HomePhrase.TARGETS),
         RequestTags(HomePhrase.REQUEST_TAGS);
 
         val label: String get() = phrase.text()
@@ -71,6 +72,8 @@ object HomeDashboardPolicy {
         val fullLabel: String,
         val requestCount: Int,
         val interceptCount: Int,
+        val startAt: Long,
+        val endAt: Long,
     ) {
         val totalCount: Int get() = requestCount + interceptCount
     }
@@ -82,6 +85,7 @@ object HomeDashboardPolicy {
         val share: Float,
         val shareText: String,
         val accent: SliceAccent,
+        val isRemainder: Boolean = false,
     )
 
     data class HeroMetrics(
@@ -89,10 +93,12 @@ object HomeDashboardPolicy {
         val requestCount: Int,
         val resistedCount: Int,
         val resistRateText: String,
-        val autoActionCount: Int,
-        val earlyExitRateText: String,
-        val longestCalmGapText: String,
-        val installEventCount: Int,
+        val autoActionCount: Int?,
+        val endedCount: Int,
+        val activeCount: Int,
+        val longestBlockText: String,
+        val longestGapText: String,
+        val installEventCount: Int?,
         val totalRequestedMinutes: Long,
         val totalUsedDurationText: String,
         val averageRatioText: String,
@@ -105,9 +111,9 @@ object HomeDashboardPolicy {
         val interceptDeltaText: String,
         val interceptDeltaPositive: Boolean?,
         val validInterceptIntervals: Int,
-        val peakPeriodLabel: String,
-        val peakPeriodCount: Int,
-        val peakHintText: String,
+        val requestPeak: String,
+        val interceptPeak: String,
+        val peakTitle: String,
     )
 
     data class HomeDashboardSnapshot(
@@ -120,6 +126,7 @@ object HomeDashboardPolicy {
         val usageGapTrend: DigitalSelfDisciplineReviewPresentation.TrendPresentation,
         val interceptIntervalTrend: DigitalSelfDisciplineReviewPresentation.TrendPresentation,
         val interceptSourceSlices: List<RingSlice>,
+        val interceptTargetSlices: List<RingSlice>,
         val topAppSlices: List<RingSlice>,
         val requestTagSlices: List<RingSlice>,
         val isEmpty: Boolean,
@@ -134,6 +141,7 @@ object HomeDashboardPolicy {
 
         fun slicesFor(tab: BreakdownTab): List<RingSlice> = when (tab) {
             BreakdownTab.InterceptSources -> interceptSourceSlices
+            BreakdownTab.InterceptTargets -> interceptTargetSlices
             BreakdownTab.TopApps -> topAppSlices
             BreakdownTab.RequestTags -> requestTagSlices
         }
@@ -200,10 +208,10 @@ object HomeDashboardPolicy {
         currentInterceptEvents: List<SelfControlAttemptEvent>,
         previousUsageRows: List<UsageReviewRow>,
         previousInterceptEvents: List<SelfControlAttemptEvent>,
-        currentUsageRecords: List<UsageGuardRecord>,
+        currentUsageRecords: List<UsageGuardRecord>?,
         nowEpochMs: Long,
-        currentActionLogs: List<ActionLog> = emptyList(),
-        installEventCount: Int = 0,
+        currentActionLogs: List<ActionLog>? = emptyList(),
+        installEventCount: Int? = 0,
         appNameResolver: (String) -> String? = { null },
     ): HomeDashboardSnapshot {
         val bounds = DigitalSelfDisciplineReviewPolicy.rangeBounds(range, today, zoneId)
@@ -273,24 +281,14 @@ object HomeDashboardPolicy {
         val resistedCount = inRangeAttemptEvents.count {
             it.eventKind == SelfControlAttempt.KIND_USAGE_GUARD_CANCELLED
         }
-        val autoActionCount = currentActionLogs.count {
+        val autoActionCount = currentActionLogs?.count {
             bounds.contains(it.ctime) && it.outcome == ActionLog.OUTCOME_ACTION_EXECUTED
         }
-        val inRangeRecords = currentUsageRecords.filter { bounds.contains(it.requestedAt) }
-        val usageGuardPolicySummary = UsageGuardReviewPolicy.summarize(
-            records = inRangeRecords,
-            now = nowEpochMs,
-            zoneId = zoneId,
-        )
-        val widgetSummary = UsageGuardReviewPolicy.widgetSummary(
-            summary = usageGuardPolicySummary,
-            periodLabel = range.label,
-        )
-
+        val grantSeconds = currentUsageRecords?.asSequence()
+            ?.filter { bounds.contains(it.requestedAt) && it.requestedAt <= nowEpochMs }
+            ?.sumOf { UsageGuardReviewPolicy.effectiveUsedSeconds(it, nowEpochMs) }
         val barColumns = buildBarColumns(
-            range = range,
             bounds = bounds,
-            zoneId = zoneId,
             usageRows = inRangeUsageRows,
             interceptEvents = inRangeInterceptEvents,
         )
@@ -298,11 +296,12 @@ object HomeDashboardPolicy {
             HomePhrase.REQUESTS_BLOCKS.text(col.fullLabel, col.requestCount, col.interceptCount)
         }
         val barSemanticSummary = HomePhrase.ACTIVITY_ACROSS_PERIODS.text(range.label, barColumns.size) +
-            HomePhrase.REQUESTS_BLOCKS_ABANDONED_AUTOMATIC_ACTIONS.text(inRangeUsageRows.size, inRangeInterceptEvents.size, resistedCount, autoActionCount)
+            HomePhrase.REQUESTS_BLOCKS_ABANDONED_AUTOMATIC_ACTIONS.text(inRangeUsageRows.size, inRangeInterceptEvents.size, resistedCount, autoActionCount ?: "—")
 
         val interceptSourceSlices = buildInterceptSourceSlices(inRangeInterceptEvents)
-        val topAppSlices = buildTopAppSlices(inRangeUsageRows, inRangeInterceptEvents, appNameResolver)
-        val requestTagSlices = buildRequestTagSlices(inRangeUsageRows)
+        val topAppSlices = rankedTargets(usageSummary.rankedTargets, "app", appNameResolver)
+        val interceptTargets = rankedTargets(interceptSummary.rankedTargets, "target") { null }
+        val requestTagSlices = rankedTargets(usageSummary.usageDetails?.tagBreakdown.orEmpty(), "tag") { null }
 
         val totalUsagePausePrompts = resistedCount + inRangeUsageRows.size
         val resistRateText = if (totalUsagePausePrompts > 0) {
@@ -311,41 +310,12 @@ object HomeDashboardPolicy {
             "—"
         }
 
-        val completedRecords = inRangeRecords.filter {
-            it.endReason != UsageGuardRecord.END_REASON_ACTIVE
-        }
-        val earlyExitCount = completedRecords.count {
-            it.endReason == UsageGuardRecord.END_REASON_USER_TERMINATED ||
-                it.endReason == UsageGuardRecord.END_REASON_LEFT_APP ||
-                it.endReason == UsageGuardRecord.END_REASON_HOME_BUTTON
-        }
-        val earlyExitRateText = if (completedRecords.isNotEmpty()) {
-            formatPercent(earlyExitCount.toFloat() / completedRecords.size.toFloat())
-        } else {
-            "—"
-        }
-
-        val longestCalmGapMs = listOfNotNull(
-            usageSummary.intervalStats.maxMs,
-            interceptSummary.intervalStats.maxMs,
-        ).maxOrNull()
-
-        val peakBucket = barColumns.maxByOrNull { it.totalCount }?.takeIf { it.totalCount > 0 }
-        val peakLabel = when {
-            usageGuardPolicySummary.riskPeriod.count > 0 -> usageGuardPolicySummary.riskPeriod.label
-            peakBucket != null -> peakBucket.label
-            else -> HomePhrase.STEADY.text()
-        }
-        val peakCount = when {
-            usageGuardPolicySummary.riskPeriod.count > 0 -> usageGuardPolicySummary.riskPeriod.count
-            peakBucket != null -> peakBucket.totalCount
-            else -> 0
-        }
-        val peakHint = when {
-            inRangeUsageRows.isNotEmpty() -> widgetSummary.hint
-            inRangeInterceptEvents.isNotEmpty() && peakBucket != null ->
-                HomePhrase.MOST_BLOCKS_OCCURRED_IN_THE_PERIOD_CONSIDER.text(peakBucket.label)
-            else -> HomePhrase.NO_FREQUENT_INTERRUPTIONS_IN_THE_SELECTED_RANGE.text()
+        fun peak(count: (BarColumn) -> Int): String {
+            val maximum = barColumns.maxOf(count)
+            if (maximum == 0) return "—"
+            val leaders = barColumns.filter { count(it) == maximum }
+            val tie = if (leaders.size > 1) "${HomePhrase.TIE.text()} · " else ""
+            return tie + leaders.joinToString(", ") { it.fullLabel } + " × $maximum"
         }
 
         val ratioDelta = usageSummary.comparison.ratioDelta
@@ -358,11 +328,13 @@ object HomeDashboardPolicy {
             resistedCount = resistedCount,
             resistRateText = resistRateText,
             autoActionCount = autoActionCount,
-            earlyExitRateText = earlyExitRateText,
-            longestCalmGapText = formatDuration(longestCalmGapMs),
-            installEventCount = installEventCount.coerceAtLeast(0),
+            endedCount = inRangeUsageRows.size - (usageSummary.usageDetails?.activeCount ?: 0),
+            activeCount = usageSummary.usageDetails?.activeCount ?: 0,
+            longestGapText = formatDuration(usageSummary.intervalStats.maxMs),
+            longestBlockText = formatDuration(interceptSummary.intervalStats.maxMs),
+            installEventCount = installEventCount?.coerceAtLeast(0),
             totalRequestedMinutes = usageSummary.usageDetails?.totalRequestedMinutes ?: 0L,
-            totalUsedDurationText = UsageGuardReviewPolicy.formatUsedDuration(usageGuardPolicySummary.totalUsedSeconds),
+            totalUsedDurationText = grantSeconds?.let { UsageGuardReviewPolicy.formatUsedDuration(it) } ?: "—",
             averageRatioText = formatRatio(usageSummary.ratioStats?.average),
             ratioDeltaText = formatRatioDelta(ratioDelta),
             ratioDeltaPositive = ratioDelta?.let { if (it == 0.0) null else it > 0.0 },
@@ -373,9 +345,13 @@ object HomeDashboardPolicy {
             interceptDeltaText = formatDurationDelta(interceptDelta),
             interceptDeltaPositive = interceptDelta?.let { if (it == 0L) null else it > 0L },
             validInterceptIntervals = interceptSummary.coverage.validIntervalCount,
-            peakPeriodLabel = peakLabel,
-            peakPeriodCount = peakCount,
-            peakHintText = peakHint,
+            requestPeak = peak { it.requestCount },
+            interceptPeak = peak { it.interceptCount },
+            peakTitle = when (range) {
+                DigitalSelfDisciplineReviewPolicy.Range.Today -> HomePhrase.PEAK
+                DigitalSelfDisciplineReviewPolicy.Range.SevenDays -> HomePhrase.DAY
+                DigitalSelfDisciplineReviewPolicy.Range.ThirtyDays -> HomePhrase.FIVE
+            }.text(),
         )
 
         return HomeDashboardSnapshot(
@@ -388,93 +364,49 @@ object HomeDashboardPolicy {
             usageGapTrend = usageGapTrend,
             interceptIntervalTrend = interceptIntervalTrend,
             interceptSourceSlices = interceptSourceSlices,
+            interceptTargetSlices = interceptTargets,
             topAppSlices = topAppSlices,
             requestTagSlices = requestTagSlices,
             isEmpty = inRangeUsageRows.isEmpty() &&
                 inRangeInterceptEvents.isEmpty() &&
-                resistedCount == 0 &&
-                autoActionCount == 0,
+                resistedCount == 0,
         )
     }
 
-    private fun buildBarColumns(
-        range: DigitalSelfDisciplineReviewPolicy.Range,
-        bounds: DigitalSelfDisciplineReviewPolicy.RangeBounds,
-        zoneId: ZoneId,
-        usageRows: List<UsageReviewRow>,
-        interceptEvents: List<SelfControlAttemptEvent>,
-    ): List<BarColumn> {
-        return when (range) {
-            DigitalSelfDisciplineReviewPolicy.Range.Today -> {
-                val reqByHour = usageRows.groupingBy {
-                    Instant.ofEpochMilli(it.requestedAt).atZone(zoneId).hour
-                }.eachCount()
-                val intByHour = interceptEvents.groupingBy {
-                    Instant.ofEpochMilli(it.occurredAt).atZone(zoneId).hour
-                }.eachCount()
-                todayPeriods.map { period ->
-                    BarColumn(
-                        key = period.key,
-                        label = period.shortLabel,
-                        fullLabel = period.fullLabel,
-                        requestCount = period.hours.sumOf { reqByHour[it] ?: 0 },
-                        interceptCount = period.hours.sumOf { intByHour[it] ?: 0 },
-                    )
-                }
-            }
-
-            DigitalSelfDisciplineReviewPolicy.Range.SevenDays -> {
-                val reqByDate = usageRows.groupingBy {
-                    Instant.ofEpochMilli(it.requestedAt).atZone(zoneId).toLocalDate()
-                }.eachCount()
-                val intByDate = interceptEvents.groupingBy {
-                    Instant.ofEpochMilli(it.occurredAt).atZone(zoneId).toLocalDate()
-                }.eachCount()
-                (0L until range.days).map { offset ->
-                    val date = bounds.startDate.plusDays(offset)
-                    val label = date.format(shortDateFormatter)
-                    BarColumn(
-                        key = date.toString(),
-                        label = label,
-                        fullLabel = HomePhrase.DATE_WITH_WEEKDAY.text(label, weekdayLabel(date)),
-                        requestCount = reqByDate[date] ?: 0,
-                        interceptCount = intByDate[date] ?: 0,
-                    )
-                }
-            }
-
-            DigitalSelfDisciplineReviewPolicy.Range.ThirtyDays -> {
-                val reqByDate = usageRows.groupingBy {
-                    Instant.ofEpochMilli(it.requestedAt).atZone(zoneId).toLocalDate()
-                }.eachCount()
-                val intByDate = interceptEvents.groupingBy {
-                    Instant.ofEpochMilli(it.occurredAt).atZone(zoneId).toLocalDate()
-                }.eachCount()
-                val bucketDays = 5L
-                val bucketCount = (range.days / bucketDays).toInt()
-                (0 until bucketCount).map { bucketIndex ->
-                    val startDate = bounds.startDate.plusDays(bucketIndex * bucketDays)
-                    val endDate = startDate.plusDays(bucketDays - 1L)
-                    var req = 0
-                    var inter = 0
-                    var cursor = startDate
-                    while (!cursor.isAfter(endDate)) {
-                        req += reqByDate[cursor] ?: 0
-                        inter += intByDate[cursor] ?: 0
-                        cursor = cursor.plusDays(1L)
-                    }
-                    val startLabel = startDate.format(shortDateFormatter)
-                    val endLabel = endDate.format(shortDateFormatter)
-                    BarColumn(
-                        key = "${startDate}_${endDate}",
-                        label = startLabel,
-                        fullLabel = "$startLabel ~ $endLabel",
-                        requestCount = req,
-                        interceptCount = inter,
-                    )
-                }
+    fun periods(bounds: DigitalSelfDisciplineReviewPolicy.RangeBounds): List<BarColumn> {
+        val zone = bounds.zoneId
+        val start = bounds.startDate
+        if (bounds.range == DigitalSelfDisciplineReviewPolicy.Range.Today) {
+            fun at(hour: Int) = start.atStartOfDay().plusHours(hour.toLong()).atZone(zone).toInstant().toEpochMilli()
+            return todayPeriods.map {
+                BarColumn(it.key, it.shortLabel, it.fullLabel, 0, 0, at(it.hours.first), at(it.hours.last + 1))
             }
         }
+        val days = if (bounds.range == DigitalSelfDisciplineReviewPolicy.Range.SevenDays) 1L else 5L
+        return (0L until bounds.range.days step days).map { offset ->
+            val date = start.plusDays(offset)
+            val next = date.plusDays(days)
+            val end = next.minusDays(1)
+            val label = date.format(shortDateFormatter)
+            val full = if (days == 1L) HomePhrase.DATE_WITH_WEEKDAY.text(label, weekdayLabel(date))
+                else "$label ~ ${end.format(shortDateFormatter)}"
+            BarColumn(
+                if (days == 1L) date.toString() else "${date}_$end", label, full, 0, 0,
+                date.atStartOfDay(zone).toInstant().toEpochMilli(),
+                next.atStartOfDay(zone).toInstant().toEpochMilli(),
+            )
+        }
+    }
+
+    private fun buildBarColumns(
+        bounds: DigitalSelfDisciplineReviewPolicy.RangeBounds,
+        usageRows: List<UsageReviewRow>,
+        interceptEvents: List<SelfControlAttemptEvent>,
+    ): List<BarColumn> = periods(bounds).map { period ->
+        period.copy(
+            requestCount = usageRows.count { it.requestedAt in period.startAt until period.endAt },
+            interceptCount = interceptEvents.count { it.occurredAt in period.startAt until period.endAt },
+        )
     }
 
     private fun buildInterceptSourceSlices(
@@ -507,64 +439,12 @@ object HomeDashboardPolicy {
         }.sortedByDescending { it.count }
     }
 
-    private fun buildTopAppSlices(
-        usageRows: List<UsageReviewRow>,
-        events: List<SelfControlAttemptEvent>,
-        appNameResolver: (String) -> String?,
+    private fun rankedTargets(
+        targets: List<DigitalSelfDisciplineReviewPolicy.RankedShare>,
+        prefix: String,
+        resolve: (String) -> String?,
     ): List<RingSlice> {
-        val labelCounts = linkedMapOf<String, Int>()
-        usageRows.forEach { row ->
-            val resolved = appNameResolver(row.appId)?.trim()?.takeIf { it.isNotEmpty() }
-            val raw = row.appName.trim()
-            val label = when {
-                raw.isNotEmpty() && raw != row.appId -> raw
-                resolved != null -> resolved
-                raw.isNotEmpty() -> raw
-                row.appId.isNotBlank() -> row.appId.trim()
-                else -> HomePhrase.UNKNOWN_APP.text()
-            }
-            labelCounts[label] = (labelCounts[label] ?: 0) + 1
-        }
-        events.forEach { event ->
-            val resolved = if (event.eventKind != SelfControlAttempt.KIND_URL_INTERCEPT) {
-                appNameResolver(event.subjectId)?.trim()?.takeIf { it.isNotEmpty() }
-            } else {
-                null
-            }
-            val raw = event.subjectLabel.trim()
-            val label = when {
-                raw.isNotEmpty() && raw != event.subjectId -> raw
-                resolved != null -> resolved
-                raw.isNotEmpty() -> raw
-                event.subjectId.isNotBlank() -> event.subjectId.trim()
-                else -> HomePhrase.UNKNOWN_TARGET.text()
-            }
-            labelCounts[label] = (labelCounts[label] ?: 0) + 1
-        }
-        return toRankedSlices(labelCounts, keyPrefix = "app")
-    }
-
-    private fun buildRequestTagSlices(
-        usageRows: List<UsageReviewRow>,
-    ): List<RingSlice> {
-        val labelCounts = linkedMapOf<String, Int>()
-        usageRows.forEach { row ->
-            row.tagNames.map { it.trim() }.filter { it.isNotEmpty() }.forEach { tag ->
-                labelCounts[tag] = (labelCounts[tag] ?: 0) + 1
-            }
-        }
-        return toRankedSlices(labelCounts, keyPrefix = "tag")
-    }
-
-    private fun toRankedSlices(
-        counts: Map<String, Int>,
-        keyPrefix: String,
-    ): List<RingSlice> {
-        if (counts.isEmpty()) return emptyList()
-        val sorted = counts.entries.sortedWith(
-            compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key }
-        )
-        val total = sorted.sumOf { it.value }.toDouble().coerceAtLeast(1.0)
+        if (targets.isEmpty()) return emptyList()
         val accents = listOf(
             SliceAccent.Primary,
             SliceAccent.Violet,
@@ -572,23 +452,28 @@ object HomeDashboardPolicy {
             SliceAccent.Tertiary,
             SliceAccent.Amber,
         )
-        val top = sorted.take(5).mapIndexed { index, entry ->
-            val share = (entry.value / total).toFloat().coerceIn(0f, 1f)
+        val top = targets.take(5).mapIndexed { index, entry ->
+            val share = entry.share.toFloat()
+            val privateKey = prefix == "tag" || (prefix == "target" &&
+                entry.key.startsWith("${SelfControlAttempt.KIND_SELECTOR_INTERCEPT}:"))
+            val id = if (privateKey) reviewId(entry.key) else entry.key
             RingSlice(
-                key = "${keyPrefix}_${entry.key}",
-                label = entry.key,
-                count = entry.value,
+                key = "${prefix}_$id",
+                label = entry.label.takeUnless { it == entry.key || it.isBlank() }
+                    ?: resolve(entry.key)?.takeIf { it.isNotBlank() } ?: entry.key,
+                count = entry.count,
                 share = share,
                 shareText = formatPercent(share),
-                accent = accents[index % accents.size],
+                accent = accents[index],
             )
         }
-        val remaining = sorted.drop(5)
+        val remaining = targets.drop(5)
         if (remaining.isEmpty()) return top
-        val otherCount = remaining.sumOf { it.value }
-        val otherShare = (otherCount / total).toFloat().coerceIn(0f, 1f)
+        val otherCount = remaining.sumOf { it.count }
+        val otherShare = remaining.sumOf { it.share }.toFloat()
         return top + RingSlice(
-            key = "${keyPrefix}__other",
+            key = "other_$prefix",
+            isRemainder = true,
             label = HomePhrase.OTHER.text(),
             count = otherCount,
             share = otherShare,

@@ -1,7 +1,5 @@
 package io.github.wskeei.swipegap.ui.home
 
-import androidx.compose.ui.platform.LocalResources
-import io.github.wskeei.swipegap.R
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -14,7 +12,11 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,27 +44,34 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.wskeei.swipegap.R
 import io.github.wskeei.swipegap.ui.component.DigitalSelfDisciplineReviewPresentation
+import io.github.wskeei.swipegap.ui.component.LiquidGlassTonalButton
+import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.share.LocalDarkTheme
 import io.github.wskeei.swipegap.ui.style.LiquidGlassContainer
 import io.github.wskeei.swipegap.ui.style.LiquidGlassHaptics
 import io.github.wskeei.swipegap.ui.style.LiquidGlassPolicy
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * Clean, restrained flat 2D palette for SwipeGap analytics charts, tuned for both Light and Dark themes.
@@ -110,20 +120,33 @@ internal fun rememberAnalyticsPalette(): AnalyticsPalette {
 /**
  * Clean 2D grouped rounded-bar chart comparing Intercepts vs Usage Requests across periods or dates.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RhythmGroupedBarChart(
     columns: List<HomeDashboardPolicy.BarColumn>,
+    openPeriod: (Int, Boolean) -> Unit,
     semanticSummary: String,
     textRows: List<String>,
     palette: AnalyticsPalette,
     modifier: Modifier = Modifier,
+    scopeKey: String = "",
 ) {
     val homeResources = LocalResources.current
-    var selectedIndex by remember(columns) {
-        mutableIntStateOf(columns.indexOfLast { it.totalCount > 0 }.takeIf { it >= 0 } ?: -1)
+    val saveKey = remember(scopeKey, columns) {
+        scopeKey.ifBlank { columns.joinToString(",") { it.key } }
     }
-    var detailsExpanded by remember(columns) { mutableStateOf(false) }
+    var selectedColumnKey by rememberSaveable(saveKey) { mutableStateOf<String?>(null) }
+    var detailsExpanded by rememberSaveable(saveKey) { mutableStateOf(false) }
     val view = LocalView.current
+
+    val selectedIndex = remember(columns, selectedColumnKey) {
+        val savedIdx = selectedColumnKey?.let { key -> columns.indexOfFirst { it.key == key } } ?: -1
+        if (savedIdx in columns.indices) {
+            savedIdx
+        } else {
+            columns.indexOfLast { it.totalCount > 0 }.takeIf { it >= 0 } ?: -1
+        }
+    }
 
     val progress = remember(columns) { Animatable(0f) }
     LaunchedEffect(columns) {
@@ -143,32 +166,32 @@ internal fun RhythmGroupedBarChart(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                ChartLegendDot(color = palette.intercept, label = homeResources.getString(R.string.i18n_home_blocks))
-                ChartLegendDot(color = palette.request, label = homeResources.getString(R.string.i18n_home_requests))
-            }
+            ChartLegendDot(color = palette.intercept, label = homeResources.getString(R.string.i18n_home_blocks))
+            ChartLegendDot(color = palette.request, label = homeResources.getString(R.string.i18n_home_requests))
             val selectedCol = columns.getOrNull(selectedIndex)
             if (selectedCol != null && hasAnyData) {
                 LiquidGlassContainer(
-                    shape = CircleShape,
+                    shape = RoundedCornerShape(14.dp),
                     variant = LiquidGlassPolicy.GlassVariant.Regular,
                     elevation = 4.dp,
                     borderWidth = 0.75.dp,
                 ) {
                     Text(
-                        text = homeResources.getString(R.string.i18n_home_blocks_requests, selectedCol.label, selectedCol.interceptCount.toString(), selectedCol.requestCount.toString()),
+                        text = homeResources.getString(
+                            R.string.i18n_home_blocks_requests,
+                            selectedCol.label,
+                            selectedCol.interceptCount.toString(),
+                            selectedCol.requestCount.toString(),
+                        ),
                         style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                     )
                 }
@@ -232,9 +255,10 @@ internal fun RhythmGroupedBarChart(
                                     val idx = ((offset.x / size.width.coerceAtLeast(1)) * columns.size)
                                         .toInt()
                                         .coerceIn(0, columns.lastIndex)
-                                    if (idx != selectedIndex) {
+                                    val key = columns[idx].key
+                                    if (key != selectedColumnKey) {
                                         LiquidGlassHaptics.segmentTick(view)
-                                        selectedIndex = idx
+                                        selectedColumnKey = key
                                     }
                                 }
                             }
@@ -246,9 +270,10 @@ internal fun RhythmGroupedBarChart(
                                     val idx = ((change.position.x / size.width.coerceAtLeast(1)) * columns.size)
                                         .toInt()
                                         .coerceIn(0, columns.lastIndex)
-                                    if (idx != selectedIndex) {
+                                    val key = columns[idx].key
+                                    if (key != selectedColumnKey) {
                                         LiquidGlassHaptics.segmentTick(view)
-                                        selectedIndex = idx
+                                        selectedColumnKey = key
                                     }
                                 }
                             }
@@ -342,8 +367,16 @@ internal fun RhythmGroupedBarChart(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(6.dp))
-                                .clickable { selectedIndex = idx }
-                                .padding(vertical = 3.dp),
+                                .semantics {
+                                    selected = isSelected
+                                }
+                                .clickable(role = Role.RadioButton) {
+                                    if (col.key != selectedColumnKey) {
+                                        LiquidGlassHaptics.segmentTick(view)
+                                        selectedColumnKey = col.key
+                                    }
+                                }
+                                .padding(horizontal = 1.dp, vertical = 3.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
@@ -355,8 +388,8 @@ internal fun RhythmGroupedBarChart(
                                 } else {
                                     MaterialTheme.colorScheme.onSurfaceVariant
                                 },
-                                maxLines = 1,
-                                softWrap = false,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
                                 textAlign = TextAlign.Center,
                             )
                         }
@@ -368,19 +401,77 @@ internal fun RhythmGroupedBarChart(
         val selectedCol = columns.getOrNull(selectedIndex)
         if (selectedCol != null) {
             Text(
-                text = homeResources.getString(R.string.i18n_home_blocks_usage_requests, selectedCol.fullLabel, selectedCol.interceptCount.toString(), selectedCol.requestCount.toString()),
+                text = homeResources.getString(
+                    R.string.i18n_home_blocks_usage_requests,
+                    selectedCol.fullLabel,
+                    selectedCol.interceptCount.toString(),
+                    selectedCol.requestCount.toString(),
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (selectedCol.requestCount > 0 || selectedCol.interceptCount > 0) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (selectedCol.requestCount > 0) {
+                        LiquidGlassTonalButton(
+                            onClick = { openPeriod(selectedIndex, false) },
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                        ) {
+                            Text(
+                                text = homeResources.getString(
+                                    R.string.i18n_home_view_period_requests,
+                                    selectedCol.requestCount.toString(),
+                                ),
+                            )
+                            PerfIcon(
+                                imageVector = PerfIcon.KeyboardArrowRight,
+                                modifier = Modifier.size(16.dp),
+                                contentDescription = null,
+                            )
+                        }
+                    }
+                    if (selectedCol.interceptCount > 0) {
+                        LiquidGlassTonalButton(
+                            onClick = { openPeriod(selectedIndex, true) },
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                        ) {
+                            Text(
+                                text = homeResources.getString(
+                                    R.string.i18n_home_view_period_blocks,
+                                    selectedCol.interceptCount.toString(),
+                                ),
+                            )
+                            PerfIcon(
+                                imageVector = PerfIcon.KeyboardArrowRight,
+                                modifier = Modifier.size(16.dp),
+                                contentDescription = null,
+                            )
+                        }
+                    }
+                }
+            }
         }
 
         TextButton(
             onClick = { detailsExpanded = !detailsExpanded },
             modifier = Modifier.semantics {
-                contentDescription = if (detailsExpanded) homeResources.getString(R.string.i18n_home_hide_bar_chart_details) else homeResources.getString(R.string.i18n_home_show_bar_chart_details)
+                contentDescription = if (detailsExpanded) {
+                    homeResources.getString(R.string.i18n_home_hide_bar_chart_details)
+                } else {
+                    homeResources.getString(R.string.i18n_home_show_bar_chart_details)
+                }
             },
         ) {
-            Text(if (detailsExpanded) homeResources.getString(R.string.i18n_home_hide_details) else homeResources.getString(R.string.i18n_home_show_details))
+            Text(
+                if (detailsExpanded) {
+                    homeResources.getString(R.string.i18n_home_hide_details)
+                } else {
+                    homeResources.getString(R.string.i18n_home_show_details)
+                },
+            )
         }
         AnimatedVisibility(visible = detailsExpanded) {
             Column(
@@ -402,8 +493,9 @@ internal fun RhythmGroupedBarChart(
 }
 
 /**
- * Clean 2D flat line & subtle area trend chart with period comparison header,
- * crisp min/max indicators, interactive node selection, and accessible text breakdown.
+ * Clean 2D flat line trend chart with period comparison header,
+ * crisp min/max indicators, interactive node selection (including missing-sample slots),
+ * and accessible text breakdown.
  */
 @Composable
 internal fun RhythmLineTrendChart(
@@ -411,40 +503,84 @@ internal fun RhythmLineTrendChart(
     accentColor: Color,
     palette: AnalyticsPalette,
     modifier: Modifier = Modifier,
+    scopeKey: String = "",
 ) {
     val homeResources = LocalResources.current
-    var selectedPointIndex by remember(presentation) {
-        mutableIntStateOf(presentation.points.lastIndex)
+    val fontScale = LocalDensity.current.fontScale
+    val saveKey = remember(scopeKey, presentation.metric, presentation.points.size) {
+        scopeKey.ifBlank { "${presentation.metric.name}_${presentation.points.size}" }
     }
-    var detailsExpanded by remember(presentation) { mutableStateOf(false) }
+    var selectedPointIndex by rememberSaveable(saveKey) { mutableIntStateOf(-1) }
+    var detailsExpanded by rememberSaveable(saveKey) { mutableStateOf(false) }
     val view = LocalView.current
+
+    val defaultSelectedIndex = remember(presentation.points) {
+        presentation.points.indexOfLast { it.value != null }
+            .takeIf { it >= 0 } ?: presentation.points.lastIndex
+    }
+    val effectiveSelectedIndex = if (selectedPointIndex in presentation.points.indices) {
+        selectedPointIndex
+    } else {
+        defaultSelectedIndex
+    }
 
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            TrendSummaryCell(
-                label = homeResources.getString(R.string.i18n_home_current_average),
-                value = presentation.currentAverageText,
-                accent = accentColor,
-                modifier = Modifier.weight(1f),
-            )
-            TrendSummaryCell(
-                label = homeResources.getString(R.string.i18n_home_previous_period),
-                value = presentation.previousAverageText,
-                accent = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f),
-            )
-            TrendSummaryCell(
-                label = homeResources.getString(R.string.i18n_home_change),
-                value = presentation.deltaText,
-                accent = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.weight(1f),
-            )
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val useThreeColumns = maxWidth >= 330.dp && fontScale <= 1.3f
+            if (useThreeColumns) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    TrendSummaryCell(
+                        label = homeResources.getString(R.string.i18n_home_current_average),
+                        value = presentation.currentAverageText,
+                        accent = accentColor,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TrendSummaryCell(
+                        label = homeResources.getString(R.string.i18n_home_previous_period),
+                        value = presentation.previousAverageText,
+                        accent = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TrendSummaryCell(
+                        label = homeResources.getString(R.string.i18n_home_change),
+                        value = presentation.deltaText,
+                        accent = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        TrendSummaryCell(
+                            label = homeResources.getString(R.string.i18n_home_current_average),
+                            value = presentation.currentAverageText,
+                            accent = accentColor,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TrendSummaryCell(
+                            label = homeResources.getString(R.string.i18n_home_previous_period),
+                            value = presentation.previousAverageText,
+                            accent = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    TrendSummaryCell(
+                        label = homeResources.getString(R.string.i18n_home_change),
+                        value = presentation.deltaText,
+                        accent = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
         }
 
         Text(
@@ -461,8 +597,22 @@ internal fun RhythmLineTrendChart(
             return@Column
         }
 
-        val minValue = presentation.points.minOf { it.value }
-        val maxValue = presentation.points.maxOf { it.value }
+        val validValues = presentation.points.mapNotNull { it.value }
+        val minValue = validValues.min()
+        val maxValue = validValues.max()
+        val missingSlots = presentation.points.count { it.value == null }
+
+        if (missingSlots > 0) {
+            Text(
+                text = homeResources.getString(
+                    R.string.i18n_pages_missing_slots_note,
+                    missingSlots.toString(),
+                    presentation.points.size.toString(),
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -470,40 +620,49 @@ internal fun RhythmLineTrendChart(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = homeResources.getString(R.string.i18n_home_high, DigitalSelfDisciplineReviewPresentation.formatTrendValue(maxValue, presentation.metric)),
+                text = homeResources.getString(
+                    R.string.i18n_home_high,
+                    DigitalSelfDisciplineReviewPresentation.formatTrendValue(maxValue, presentation.metric),
+                ),
                 style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
             )
             Text(
-                text = homeResources.getString(R.string.i18n_home_low, DigitalSelfDisciplineReviewPresentation.formatTrendValue(minValue, presentation.metric)),
+                text = homeResources.getString(
+                    R.string.i18n_home_low,
+                    DigitalSelfDisciplineReviewPresentation.formatTrendValue(minValue, presentation.metric),
+                ),
                 style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
             )
         }
 
-        val selectedPt = presentation.points.getOrNull(selectedPointIndex)
+        val selectedPt = presentation.points.getOrNull(effectiveSelectedIndex)
         if (selectedPt != null) {
             val valText = DigitalSelfDisciplineReviewPresentation.formatTrendValue(
                 selectedPt.value,
                 presentation.metric,
             )
             LiquidGlassContainer(
-                shape = CircleShape,
+                shape = RoundedCornerShape(14.dp),
                 variant = LiquidGlassPolicy.GlassVariant.Regular,
                 elevation = 4.dp,
                 borderWidth = 0.75.dp,
             ) {
                 Text(
                     text = homeResources.getString(R.string.i18n_home_selected, selectedPt.label, valText) +
-                        if (selectedPt.sampleCount > 1) homeResources.getString(R.string.i18n_home_mean_of_samples, selectedPt.sampleCount.toString()) else "",
+                        if (selectedPt.sampleCount > 1) {
+                            homeResources.getString(
+                                R.string.i18n_home_mean_of_samples,
+                                selectedPt.sampleCount.toString(),
+                            )
+                        } else {
+                            ""
+                        },
                     style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                     fontWeight = FontWeight.SemiBold,
-                    color = accentColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                    color = if (selectedPt.value != null) accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                 )
             }
         }
@@ -521,9 +680,9 @@ internal fun RhythmLineTrendChart(
                             val pad = 12.dp.toPx()
                             val span = (size.width - pad * 2).coerceAtLeast(1f)
                             val nextIdx = (((offset.x - pad) / span) * presentation.points.lastIndex)
-                                .toInt()
+                                .roundToInt()
                                 .coerceIn(0, presentation.points.lastIndex)
-                            if (nextIdx != selectedPointIndex) {
+                            if (nextIdx != effectiveSelectedIndex) {
                                 LiquidGlassHaptics.segmentTick(view)
                                 selectedPointIndex = nextIdx
                             }
@@ -537,9 +696,9 @@ internal fun RhythmLineTrendChart(
                             val pad = 12.dp.toPx()
                             val span = (size.width - pad * 2).coerceAtLeast(1f)
                             val nextIdx = (((change.position.x - pad) / span) * presentation.points.lastIndex)
-                                .toInt()
+                                .roundToInt()
                                 .coerceIn(0, presentation.points.lastIndex)
-                            if (nextIdx != selectedPointIndex) {
+                            if (nextIdx != effectiveSelectedIndex) {
                                 LiquidGlassHaptics.segmentTick(view)
                                 selectedPointIndex = nextIdx
                             }
@@ -553,7 +712,8 @@ internal fun RhythmLineTrendChart(
             val bottomY = size.height - 10.dp.toPx()
             val usableW = (size.width - padX * 2).coerceAtLeast(1f)
             val usableH = (bottomY - topY).coerceAtLeast(1f)
-            val spanVal = max(maxValue - minValue, 1e-3)
+            val hasRange = maxValue > minValue
+            val spanVal = max(maxValue - minValue, 1e-6)
             val dash = PathEffect.dashPathEffect(floatArrayOf(6f, 6f))
 
             for (i in 0..2) {
@@ -562,77 +722,66 @@ internal fun RhythmLineTrendChart(
                     color = palette.gridLine,
                     start = Offset(padX, y),
                     end = Offset(size.width - padX, y),
-                    strokeWidth = 1f,
+                    strokeWidth = if (i == 2) 1.2f else 1f,
                     pathEffect = if (i == 2) null else dash,
                 )
             }
 
+            fun xFor(index: Int): Float = if (points.size <= 1) {
+                size.width / 2f
+            } else {
+                padX + usableW * (index.toFloat() / points.lastIndex)
+            }
+
             val coords = points.mapIndexed { idx, pt ->
-                val x = if (points.size == 1) size.width / 2f else padX + usableW * (idx.toFloat() / points.lastIndex)
-                val normY = if (maxValue == minValue) 0.5f else ((pt.value - minValue) / spanVal).toFloat()
-                Offset(x, bottomY - normY * usableH)
+                val value = pt.value ?: return@mapIndexed null
+                val normY = if (!hasRange) 0.5f else ((value - minValue) / spanVal).toFloat()
+                Offset(xFor(idx), bottomY - normY * usableH)
             }
 
-            if (coords.size > 1) {
-                val linePath = Path().apply {
-                    moveTo(coords.first().x, coords.first().y)
-                    for (i in 0 until coords.lastIndex) {
-                        val p0 = coords[i]
-                        val p1 = coords[i + 1]
-                        val midX = (p0.x + p1.x) * 0.5f
-                        cubicTo(midX, p0.y, midX, p1.y, p1.x, p1.y)
-                    }
-                }
-                val areaPath = Path().apply {
-                    addPath(linePath)
-                    lineTo(coords.last().x, bottomY)
-                    lineTo(coords.first().x, bottomY)
-                    close()
-                }
-                drawPath(
-                    path = areaPath,
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            accentColor.copy(alpha = 0.22f),
-                            Color.Transparent,
-                        ),
-                        startY = topY,
-                        endY = bottomY,
-                    ),
-                )
-                drawPath(
-                    path = linePath,
-                    color = accentColor,
-                    style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round),
+            if (effectiveSelectedIndex in points.indices) {
+                val selX = xFor(effectiveSelectedIndex)
+                val selHasValue = coords[effectiveSelectedIndex] != null
+                drawLine(
+                    color = if (selHasValue) accentColor.copy(alpha = 0.35f) else palette.gridLine,
+                    start = Offset(selX, topY),
+                    end = Offset(selX, bottomY),
+                    strokeWidth = 1.2.dp.toPx(),
+                    pathEffect = dash,
                 )
             }
 
-            coords.forEachIndexed { idx, pt ->
-                val isSelected = idx == selectedPointIndex
-                if (isSelected) {
-                    drawLine(
-                        color = accentColor.copy(alpha = 0.35f),
-                        start = Offset(pt.x, topY),
-                        end = Offset(pt.x, bottomY),
-                        strokeWidth = 1.2.dp.toPx(),
-                        pathEffect = dash,
+            coords.zipWithNext { a, b ->
+                if (a != null && b != null) drawLine(accentColor, a, b, 2.6.dp.toPx())
+            }
+
+            points.forEachIndexed { idx, _ ->
+                val pt = coords[idx]
+                val isSelected = idx == effectiveSelectedIndex
+                if (pt == null) {
+                    drawCircle(
+                        color = if (isSelected) palette.gridLine.copy(alpha = 1f) else palette.gridLine,
+                        radius = if (isSelected) 3.5.dp.toPx() else 2.dp.toPx(),
+                        center = Offset(xFor(idx), bottomY),
                     )
+                } else if (isSelected) {
                     drawCircle(color = accentColor, radius = 5.5.dp.toPx(), center = pt)
                     drawCircle(color = dotCenterColor, radius = 2.4.dp.toPx(), center = pt)
                 } else {
-                    drawCircle(color = accentColor, radius = 3.dp.toPx(), center = pt)
+                    drawCircle(color = accentColor, radius = 3.2.dp.toPx(), center = pt)
                 }
             }
         }
 
+        val maxAxisLabels = if (fontScale >= 1.5f) 3 else 4
         val labels = DigitalSelfDisciplineReviewPresentation
-            .xAxisLabels(presentation.points, maxLabels = 4)
+            .xAxisLabels(presentation.points, maxLabels = maxAxisLabels)
             .map(::compactTrendAxisLabel)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = if (labels.size == 1) Arrangement.Center else Arrangement.SpaceBetween,
         ) {
             labels.forEach { label ->
                 Text(
@@ -641,6 +790,7 @@ internal fun RhythmLineTrendChart(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -648,10 +798,20 @@ internal fun RhythmLineTrendChart(
         TextButton(
             onClick = { detailsExpanded = !detailsExpanded },
             modifier = Modifier.semantics {
-                contentDescription = if (detailsExpanded) homeResources.getString(R.string.i18n_home_hide_trend_details) else homeResources.getString(R.string.i18n_home_show_trend_details)
+                contentDescription = if (detailsExpanded) {
+                    homeResources.getString(R.string.i18n_home_hide_trend_details)
+                } else {
+                    homeResources.getString(R.string.i18n_home_show_trend_details)
+                }
             },
         ) {
-            Text(if (detailsExpanded) homeResources.getString(R.string.i18n_home_hide_trend_details) else homeResources.getString(R.string.i18n_home_show_trend_details))
+            Text(
+                if (detailsExpanded) {
+                    homeResources.getString(R.string.i18n_home_hide_trend_details)
+                } else {
+                    homeResources.getString(R.string.i18n_home_show_trend_details)
+                },
+            )
         }
         AnimatedVisibility(visible = detailsExpanded) {
             Column(
@@ -678,13 +838,18 @@ internal fun RhythmLineTrendChart(
 @Composable
 internal fun BreakdownDonutSection(
     slices: List<HomeDashboardPolicy.RingSlice>,
+    openSlice: (HomeDashboardPolicy.RingSlice) -> Unit,
     semanticSummary: String,
     emptyText: String,
     palette: AnalyticsPalette,
     modifier: Modifier = Modifier,
+    scopeKey: String = "",
 ) {
     val homeResources = LocalResources.current
-    var selectedKey by remember(slices) { mutableStateOf(slices.firstOrNull()?.key) }
+    val fontScale = LocalDensity.current.fontScale
+    val view = LocalView.current
+    val saveKey = remember(scopeKey) { scopeKey.ifBlank { "breakdown" } }
+    var selectedKey by rememberSaveable(saveKey) { mutableStateOf<String?>(null) }
     val selectedSlice = slices.firstOrNull { it.key == selectedKey } ?: slices.firstOrNull()
     val totalCount = slices.sumOf { it.count }
 
@@ -697,14 +862,7 @@ internal fun BreakdownDonutSection(
             return@Column
         }
 
-        // Top summary: Clean 2D flat donut on left + Selected highlight stats on right
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
+        val donut: @Composable () -> Unit = {
             Box(
                 modifier = Modifier
                     .size(124.dp)
@@ -752,9 +910,11 @@ internal fun BreakdownDonutSection(
                     )
                 }
             }
+        }
 
+        val selectedDetails: @Composable (Modifier) -> Unit = { detailsModifier ->
             Column(
-                modifier = Modifier.weight(1f),
+                modifier = detailsModifier,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
@@ -792,6 +952,56 @@ internal fun BreakdownDonutSection(
             }
         }
 
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val stackSummary = maxWidth < 290.dp || fontScale >= 1.65f
+            if (stackSummary) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    donut()
+                    selectedDetails(Modifier.fillMaxWidth())
+                }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(18.dp),
+                ) {
+                    donut()
+                    selectedDetails(Modifier.weight(1f))
+                }
+            }
+        }
+
+        if (selectedSlice != null) {
+            LiquidGlassTonalButton(
+                onClick = { openSlice(selectedSlice) },
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+            ) {
+                Text(
+                    text = homeResources.getString(
+                        R.string.i18n_home_open_matching_records_for,
+                        selectedSlice.label,
+                    ),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                PerfIcon(
+                    imageVector = PerfIcon.KeyboardArrowRight,
+                    modifier = Modifier.size(18.dp),
+                    contentDescription = null,
+                )
+            }
+        }
+
         // Ranked horizontal bars
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             slices.forEach { slice ->
@@ -812,7 +1022,20 @@ internal fun BreakdownDonutSection(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .clickable { selectedKey = slice.key },
+                        .semantics {
+                            selected = isSelected
+                            stateDescription = if (isSelected) {
+                                homeResources.getString(R.string.i18n_pages_selected, slice.label)
+                            } else {
+                                homeResources.getString(R.string.i18n_pages_not_selected, slice.label)
+                            }
+                        }
+                        .clickable(role = Role.RadioButton) {
+                            if (slice.key != selectedKey) {
+                                LiquidGlassHaptics.segmentTick(view)
+                                selectedKey = slice.key
+                            }
+                        },
                 ) {
                     Column(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -833,13 +1056,17 @@ internal fun BreakdownDonutSection(
                                 text = slice.label,
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = homeResources.getString(R.string.i18n_home_count_alt, slice.count.toString(), slice.shareText),
+                                text = homeResources.getString(
+                                    R.string.i18n_home_count_alt,
+                                    slice.count.toString(),
+                                    slice.shareText,
+                                ),
                                 style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                                 color = if (isSelected) sliceColor else MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -932,14 +1159,15 @@ private fun TrendSummaryCell(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
                 fontWeight = FontWeight.SemiBold,
                 color = accent,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }

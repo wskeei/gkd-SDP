@@ -4,6 +4,7 @@ import io.github.wskeei.swipegap.R
 
 import io.github.wskeei.swipegap.data.SelfControlAttempt
 import io.github.wskeei.swipegap.data.SelfControlAttemptEvent
+import io.github.wskeei.swipegap.data.UsageGuardRecord
 import io.github.wskeei.swipegap.data.UsageReviewRow
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -88,7 +89,7 @@ object DigitalSelfDisciplineReviewPolicy {
         val appBreakdown: List<RankedShare>,
         val tagBreakdown: List<RankedShare>,
         val endReasonBreakdown: List<RankedShare>,
-        val busiestPeriod: RankedShare?,
+        val activeCount: Int,
     )
 
     data class DailyIntervalBucket(
@@ -144,6 +145,7 @@ object DigitalSelfDisciplineReviewPolicy {
         val intervalStats: SelfControlIntervalPolicy.Stats,
         val ratioStats: RatioStats?,
         val usageDetails: UsageDetails?,
+        val bounds: RangeBounds,
         val dailyBuckets: List<DailyIntervalBucket>,
         val trendIntervals: List<RecentIntervalItem>,
         val recentIntervals: List<RecentIntervalItem>,
@@ -203,6 +205,15 @@ object DigitalSelfDisciplineReviewPolicy {
     ): Boolean = Instant.ofEpochMilli(previousNow).atZone(zoneId).toLocalDate() !=
         Instant.ofEpochMilli(currentNow).atZone(zoneId).toLocalDate()
 
+    fun targetKey(event: SelfControlAttemptEvent): String {
+        val id = if (event.eventKind == SelfControlAttempt.KIND_SELECTOR_INTERCEPT) {
+            event.eventKey
+        } else {
+            event.subjectId
+        }
+        return "${event.eventKind}:$id"
+    }
+
     fun summarize(
         usageRows: List<UsageReviewRow>,
         events: List<SelfControlAttemptEvent>,
@@ -237,7 +248,7 @@ object DigitalSelfDisciplineReviewPolicy {
                     occurredAt = event.occurredAt,
                     intervalMs = event.intervalMs?.takeIf { it >= 0L },
                     ratio = null,
-                    key = event.eventKey,
+                    key = targetKey(event),
                     label = event.subjectLabel.ifBlank { event.subjectId },
                     eventKind = event.eventKind,
                 )
@@ -259,7 +270,7 @@ object DigitalSelfDisciplineReviewPolicy {
             excludedIntervalCount = eventCount - intervals.size,
             excludedRatioCount = eventCount - ratioValues.size,
         )
-        val dailyBuckets = dailyBuckets(samples, eventCountRows = when (reviewType) {
+        val dailyBuckets = dailyBuckets(samples, bounds, eventCountRows = when (reviewType) {
             ReviewType.UsageRequest -> currentRows.map { it.requestedAt }
             ReviewType.InterceptAttempt -> currentEvents.map { it.occurredAt }
         }, zoneId = zoneId)
@@ -272,7 +283,7 @@ object DigitalSelfDisciplineReviewPolicy {
             denominator = eventCount,
         )
         val usageDetails = if (reviewType == ReviewType.UsageRequest) {
-            buildUsageDetails(currentRows, samples, zoneId)
+            buildUsageDetails(currentRows, rankedTargets)
         } else {
             null
         }
@@ -295,6 +306,7 @@ object DigitalSelfDisciplineReviewPolicy {
             intervalStats = intervalStats,
             ratioStats = ratioStats,
             usageDetails = usageDetails,
+            bounds = bounds,
             dailyBuckets = dailyBuckets,
             trendIntervals = trendIntervals,
             recentIntervals = recentIntervals,
@@ -438,13 +450,15 @@ object DigitalSelfDisciplineReviewPolicy {
 
     private fun dailyBuckets(
         samples: List<MetricSample>,
+        bounds: RangeBounds,
         eventCountRows: List<Long>,
         zoneId: ZoneId,
     ): List<DailyIntervalBucket> {
         val dates = eventCountRows.groupingBy { Instant.ofEpochMilli(it).atZone(zoneId).toLocalDate() }
             .eachCount()
         val samplesByDate = samples.groupBy { Instant.ofEpochMilli(it.occurredAt).atZone(zoneId).toLocalDate() }
-        return dates.keys.sorted().map { date ->
+        return (0L until bounds.range.days).map { offset ->
+            val date = bounds.startDate.plusDays(offset)
             val daySamples = samplesByDate[date].orEmpty()
             val intervals = daySamples.mapNotNull { it.intervalMs }
             val intervalStats = SelfControlIntervalPolicy.statsFor(intervals)
@@ -465,8 +479,7 @@ object DigitalSelfDisciplineReviewPolicy {
 
     private fun buildUsageDetails(
         rows: List<UsageReviewRow>,
-        samples: List<MetricSample>,
-        zoneId: ZoneId,
+        appBreakdown: List<RankedShare>,
     ): UsageDetails {
         val totalMinutes = rows.fold(0L) { total, row ->
             total + row.requestedDurationMinutes.coerceAtLeast(0).toLong()
@@ -474,28 +487,22 @@ object DigitalSelfDisciplineReviewPolicy {
         val averageMinutes = rows.map { it.requestedDurationMinutes.coerceAtLeast(0) }
             .takeIf { it.isNotEmpty() }
             ?.average()
-        val appBreakdown = rankShares(rows.map { it.appId to it.appName.ifBlank { it.appId } }, rows.size)
         val tagValues = rows.flatMap { row ->
             row.tagNames.mapNotNull { tag -> tag.trim().takeIf { it.isNotEmpty() } }
                 .map { tag -> tag to tag }
         }
         val tagBreakdown = rankShares(tagValues, tagValues.size)
-        val reasonValues = rows.map { row ->
+        val reasonValues = rows.filter { it.endReason != UsageGuardRecord.END_REASON_ACTIVE }.map { row ->
             row.endReason.toString() to endReasonLabel(row.endReason)
         }
-        val endReasonBreakdown = rankShares(reasonValues, rows.size)
-        val periods = samples.map { sample ->
-            val hour = Instant.ofEpochMilli(sample.occurredAt).atZone(zoneId).hour
-            periodLabel(hour)
-        }
-        val busiestPeriod = rankShares(periods.map { it to it }, periods.size).firstOrNull()
+        val endReasonBreakdown = rankShares(reasonValues, reasonValues.size)
         return UsageDetails(
             totalRequestedMinutes = totalMinutes,
             averageRequestedMinutes = averageMinutes,
             appBreakdown = appBreakdown,
             tagBreakdown = tagBreakdown,
             endReasonBreakdown = endReasonBreakdown,
-            busiestPeriod = busiestPeriod,
+            activeCount = rows.size - reasonValues.size,
         )
     }
 
@@ -515,7 +522,7 @@ object DigitalSelfDisciplineReviewPolicy {
                     share = if (denominator <= 0) 0.0 else count.toDouble() / denominator,
                 )
             }
-            .sortedWith(compareByDescending<RankedShare> { it.count }.thenBy { it.label })
+            .sortedWith(compareByDescending<RankedShare> { it.count }.thenBy { it.key })
     }
 
     private fun ratioStats(values: List<Double>): RatioStats? {
@@ -539,14 +546,6 @@ object DigitalSelfDisciplineReviewPolicy {
         4 -> localizedCoreText(R.string.i18n_core_returned_home)
         5 -> localizedCoreText(R.string.i18n_core_ended_manually)
         else -> localizedCoreText(R.string.i18n_core_other)
-    }
-
-    private fun periodLabel(hour: Int): String = when (hour) {
-        in 6..10 -> localizedCoreText(R.string.i18n_core_morning)
-        in 11..13 -> localizedCoreText(R.string.i18n_core_midday)
-        in 14..17 -> localizedCoreText(R.string.i18n_core_afternoon)
-        in 18..21 -> localizedCoreText(R.string.i18n_core_evening)
-        else -> localizedCoreText(R.string.i18n_core_night)
     }
 
     private fun MetricSample.toRecentItem(): RecentIntervalItem = RecentIntervalItem(

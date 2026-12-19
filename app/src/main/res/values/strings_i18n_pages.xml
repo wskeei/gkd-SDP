@@ -675,7 +675,7 @@
     <string name="i18n_pages_remove_from_allowlist">Remove from allowlist</string>
     <string name="i18n_pages_remove_mode_override">Remove mode override</string>
     <string name="i18n_pages_no_apps_in_this_column">No apps in this column</string>
-    <string name="i18n_pages_requested_min_used">Requested %1$s min · Used %2$s</string>
+    <string name="i18n_pages_requested_min_used">Requested %1$s min · Authorized %2$s</string>
     <string name="i18n_pages_expired">Expired</string>
     <string name="i18n_pages_ended_on_leaving_app">Ended on leaving app</string>
     <string name="i18n_pages_replaced_by_a_new_request">Replaced by a new request</string>
@@ -872,4 +872,13 @@
     <string name="i18n_pages_shizuku_brand" translatable="false">Shizuku</string>
     <string name="i18n_pages_http_protocol" translatable="false">HTTP</string>
     <string name="i18n_pages_package_example" translatable="false">com.example.app</string>
+    <string name="i18n_pages_cancelled_requests_note">Cancelled requests do not create usage grants or reset the gap timer. Request reasons are not shown.</string>
+    <string name="i18n_pages_active_filter_label">Active filter: %1$s</string>
+    <string name="i18n_pages_rules_destination">View rule settings (%1$s)</string>
+    <string name="i18n_pages_mixed_rules_note">Includes multiple block types; opens Pause to inspect each rule type.</string>
+    <string name="i18n_pages_definitions_title">Metric definitions</string>
+    <string name="i18n_pages_definitions_subtitle">How intervals, ratios, tags, and end reasons are calculated</string>
+    <string name="i18n_pages_selected_trend_point">Selected: %1$s · %2$s</string>
+    <string name="i18n_pages_missing_slots_note">%1$s of %2$s slots have no valid samples; the line breaks across gaps.</string>
+    <string name="i18n_pages_ended_active_count">Ended %1$s · In progress %2$s</string>
 </resources>

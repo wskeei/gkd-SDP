@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -183,7 +184,7 @@ fun useControlPage(): ScaffoldExt {
         val usageGuardProfiles by UsageGuardEngine.appProfilesFlow.collectAsState()
         val activityServiceRunning by ActivityService.isRunning.collectAsState()
 
-        val todaySnapshot by vm.todayDashboardSnapshotFlow.collectAsState()
+        val todayState by vm.todayDashboardSnapshotFlow.collectAsState()
         val palette = rememberAnalyticsPalette()
 
         val useA11yBranch = store.useA11y || actualA11yScopeAppList.contains(topAppId)
@@ -311,10 +312,14 @@ fun useControlPage(): ScaffoldExt {
             )
 
             // 2. Today's Core Data Snapshot (Taps straight into Analytics tab)
+            val todaySnapshot = (todayState as? DashboardState.Ready)?.snapshot
             TodaySnapshotSection(
-                snapshot = todaySnapshot,
+                state = todayState,
                 palette = palette,
                 onOpenAnalytics = { mainVm.handleClickTab(BottomNavItem.Analytics) },
+                onRetry = {
+                    vm.retryDashboard(io.github.wskeei.swipegap.util.DigitalSelfDisciplineReviewPolicy.Range.Today)
+                },
             )
 
             // 3. Core Protection Capabilities (2x2 clean grid)
@@ -358,11 +363,16 @@ fun useControlPage(): ScaffoldExt {
                         onClick = { mainVm.navigatePage(ActionLogRoute()) },
                     )
                     RowDivider()
-                    val installCount = todaySnapshot.heroMetrics.installEventCount
+                    val installCount = todaySnapshot?.heroMetrics?.installEventCount
                     GroupedNavRow(
                         icon = PerfIcon.Android,
                         title = homeResources.getString(R.string.i18n_home_app_install_history),
-                        subtitle = if (installCount > 0) homeResources.getString(R.string.i18n_home_installs_and_removals_today, installCount.toString()) else homeResources.getString(R.string.i18n_home_view_installs_and_removals_from_the_last),
+                        subtitle = when {
+                            todaySnapshot == null -> "—"
+                            installCount == null -> homeResources.getString(R.string.i18n_home_optional_data_unavailable)
+                            installCount > 0 -> homeResources.getString(R.string.i18n_home_installs_and_removals_today, installCount.toString())
+                            else -> homeResources.getString(R.string.i18n_home_view_installs_and_removals_from_the_last)
+                        },
                         onClickLabel = homeResources.getString(R.string.i18n_home_open_app_install_history),
                         onClick = { mainVm.navigatePage(AppInstallMonitorRoute) },
                     )
@@ -534,12 +544,13 @@ private fun HomeSwitchCard(
 
 @Composable
 private fun TodaySnapshotSection(
-    snapshot: HomeDashboardPolicy.HomeDashboardSnapshot,
+    state: DashboardState,
     palette: AnalyticsPalette,
     onOpenAnalytics: () -> Unit,
+    onRetry: () -> Unit,
 ) {
     val homeResources = LocalResources.current
-    val m = snapshot.heroMetrics
+    val fontScale = LocalDensity.current.fontScale
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             modifier = Modifier
@@ -574,59 +585,89 @@ private fun TodaySnapshotSection(
             }
         }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
+        if (state !is DashboardState.Ready) {
+            DashboardStatus(state = state, retry = onRetry)
+            return@Column
+        }
+
+        val m = state.snapshot.heroMetrics
+        val blocksCard: @Composable (Modifier) -> Unit = { cardModifier ->
             AnalyticsKpiCard(
                 title = homeResources.getString(R.string.i18n_home_blocks_alt),
                 value = "${m.interceptCount}",
                 unit = homeResources.getString(R.string.i18n_home_occurrences),
-                supporting = if (m.autoActionCount > 0) homeResources.getString(R.string.i18n_home_automatic_actions_alt, m.autoActionCount.toString()) else homeResources.getString(R.string.i18n_home_blocks_today),
+                supporting = when {
+                    m.autoActionCount == null -> homeResources.getString(R.string.i18n_home_optional_data_unavailable)
+                    m.autoActionCount > 0 -> homeResources.getString(R.string.i18n_home_automatic_actions_alt, m.autoActionCount.toString())
+                    else -> homeResources.getString(R.string.i18n_home_blocks_today)
+                },
                 accent = palette.intercept,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
+                modifier = cardModifier,
             )
+        }
+        val cancelledCard: @Composable (Modifier) -> Unit = { cardModifier ->
             AnalyticsKpiCard(
                 title = homeResources.getString(R.string.i18n_home_times_you_stepped_away),
                 value = "${m.resistedCount}",
                 unit = homeResources.getString(R.string.i18n_home_occurrences),
-                supporting = if (m.resistRateText != "—") homeResources.getString(R.string.i18n_home_abandonment_rate, m.resistRateText) else homeResources.getString(R.string.i18n_home_chose_not_to_open_the_app),
+                supporting = if (m.resistRateText != "—") {
+                    homeResources.getString(R.string.i18n_home_abandonment_rate, m.resistRateText)
+                } else {
+                    homeResources.getString(R.string.i18n_home_chose_not_to_open_the_app)
+                },
                 accent = palette.resist,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
+                modifier = cardModifier,
             )
         }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
+        val requestCard: @Composable (Modifier) -> Unit = { cardModifier ->
             AnalyticsKpiCard(
-                title = homeResources.getString(R.string.i18n_home_usage_requests),
+                title = HomePhrase.REQUESTS.text(),
                 value = "${m.requestCount}",
                 unit = homeResources.getString(R.string.i18n_home_occurrences),
                 supporting = homeResources.getString(R.string.i18n_home_total_requested_min, m.totalRequestedMinutes.toString()),
                 accent = palette.request,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
+                modifier = cardModifier,
             )
+        }
+        val ratioCard: @Composable (Modifier) -> Unit = { cardModifier ->
             AnalyticsKpiCard(
                 title = homeResources.getString(R.string.i18n_home_average_interval_to_use_ratio),
                 value = m.averageRatioText,
                 unit = null,
-                supporting = if (m.averageGapText != "—") homeResources.getString(R.string.i18n_home_average_interval, m.averageGapText) else homeResources.getString(R.string.i18n_home_time_without_use_duration),
+                supporting = if (m.averageGapText != "—") {
+                    homeResources.getString(R.string.i18n_home_average_interval, m.averageGapText)
+                } else {
+                    homeResources.getString(R.string.i18n_home_time_without_use_duration)
+                },
                 accent = palette.ratio,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
+                modifier = cardModifier,
             )
+        }
+
+        if (fontScale >= 1.65f) {
+            blocksCard(Modifier.fillMaxWidth())
+            cancelledCard(Modifier.fillMaxWidth())
+            requestCard(Modifier.fillMaxWidth())
+            ratioCard(Modifier.fillMaxWidth())
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                blocksCard(Modifier.weight(1f).fillMaxHeight())
+                cancelledCard(Modifier.weight(1f).fillMaxHeight())
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                requestCard(Modifier.weight(1f).fillMaxHeight())
+                ratioCard(Modifier.weight(1f).fillMaxHeight())
+            }
         }
     }
 }

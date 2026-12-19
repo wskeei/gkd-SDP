@@ -8,10 +8,12 @@ All notable SwipeGap changes are documented here. The format follows
 
 ### 中文
 
+- 分析页区分加载失败和空记录，支持重试。分列成功申请、取消和拦截展示，修正授权时长名称、排名、高峰和缺样本趋势。可从时段或排名查看筛选后的复盘记录。
 - 底栏顺序调整为「首页、知止、分析、设置」，原有快捷方式保持可用。
 
 ### English
 
+- Analytics separates failed queries from empty results and supports retry. Requests, cancellations and displayed blocks have separate counts. Updated grant duration labels, rankings, peaks and trend gaps. Open matching records from a period or ranking.
 - Reordered the bottom tabs to Home, Pause, Analytics, and Settings. Existing shortcuts still work.
 
 ## [3.5.0] - 2026-12-19

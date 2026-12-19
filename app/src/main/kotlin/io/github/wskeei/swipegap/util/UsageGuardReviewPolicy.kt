@@ -51,7 +51,9 @@ object UsageGuardReviewPolicy {
             requestCount = effectiveRecords.size,
             totalRequestedMinutes = effectiveRecords.sumOf { it.requestedDurationMinutes },
             totalUsedSeconds = effectiveRecords.sumOf { effectiveUsedSeconds(it, now) },
-            topApps = rankByCount(effectiveRecords.map { it.appName.ifBlank { it.appId } }),
+            topApps = effectiveRecords.groupBy { it.appId }.map { (id, grants) ->
+                RankedItem(grants.minOf { it.appName.ifBlank { id } }, grants.size)
+            }.sortedWith(compareByDescending<RankedItem> { it.count }.thenBy { it.label }),
             topTags = rankByCount(effectiveRecords.flatMap { it.tagNames }),
             endReasonCounts = effectiveRecords.groupingBy { it.endReason }.eachCount(),
             riskPeriod = riskPeriod,

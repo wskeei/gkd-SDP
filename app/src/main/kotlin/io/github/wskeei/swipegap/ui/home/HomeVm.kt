@@ -4,6 +4,9 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
@@ -37,6 +40,28 @@ internal fun todayDashboardRefreshes(
     range.drop(1).filter { it == DigitalSelfDisciplineReviewPolicy.Range.Today }.map { days.value },
 )
 
+private typealias Range = DigitalSelfDisciplineReviewPolicy.Range
+private typealias Snapshot = HomeDashboardPolicy.HomeDashboardSnapshot
+
+sealed interface DashboardState {
+    data object Loading : DashboardState
+    data class Ready(val snapshot: Snapshot) : DashboardState
+    data class Error(val range: Range) : DashboardState
+
+    fun forRange(range: Range): DashboardState = when (this) {
+        Loading -> Loading
+        is Ready -> if (snapshot.range == range) this else Loading
+        is Error -> if (this.range == range) this else Loading
+    }
+}
+
+internal fun dashboardStates(range: Range, source: () -> Flow<Snapshot>) = flow<DashboardState> {
+    emit(DashboardState.Loading)
+    emitAll(source().map { DashboardState.Ready(it) })
+}.catch { emit(DashboardState.Error(range)) }
+
+private fun <T> Flow<T>.optional(): Flow<T?> = map<T, T?> { it }.catch { emit(null) }
+
 class HomeVm : BaseViewModel() {
 
     // Configuration changes can retain this ViewModel and its cached, formatted snapshot.
@@ -56,7 +81,7 @@ class HomeVm : BaseViewModel() {
 
     val dashboardRangeFlow = MutableStateFlow(DigitalSelfDisciplineReviewPolicy.Range.Today)
     val dashboardTrendMetricFlow = MutableStateFlow(DigitalSelfDisciplineReviewPolicy.ReviewMetric.USAGE_RATIO)
-    val dashboardBreakdownTabFlow = MutableStateFlow(HomeDashboardPolicy.BreakdownTab.InterceptSources)
+    val dashboardBreakdownTabFlow = MutableStateFlow(HomeDashboardPolicy.BreakdownTab.TopApps)
 
     fun updateDashboardRange(range: DigitalSelfDisciplineReviewPolicy.Range) {
         dashboardRangeFlow.value = range
@@ -70,36 +95,29 @@ class HomeVm : BaseViewModel() {
         dashboardBreakdownTabFlow.value = tab
     }
 
-    private fun emptyDashboardSnapshot(
-        range: DigitalSelfDisciplineReviewPolicy.Range = DigitalSelfDisciplineReviewPolicy.Range.Today,
-        today: LocalDate = LocalDate.now(),
-        zoneId: ZoneId = ZoneId.systemDefault(),
-    ): HomeDashboardPolicy.HomeDashboardSnapshot = HomeDashboardPolicy.summarize(
-        range = range,
-        today = today,
-        zoneId = zoneId,
-        currentUsageRows = emptyList(),
-        currentInterceptEvents = emptyList(),
-        previousUsageRows = emptyList(),
-        previousInterceptEvents = emptyList(),
-        currentUsageRecords = emptyList(),
-        nowEpochMs = System.currentTimeMillis(),
-    )
+    private val todayRetry = MutableStateFlow(0)
+    private val historyRetry = MutableStateFlow(0)
+
+    fun retryDashboard(range: Range) {
+        val retry = if (range == Range.Today) todayRetry else historyRetry
+        retry.value++
+    }
 
     val todayDashboardSnapshotFlow = todayDashboardRefreshes(todayFlow, dashboardRangeFlow)
+        .combine(todayRetry) { clock, _ -> clock }
         .flatMapLatest { clock ->
             observeDashboardSnapshot(
                 range = DigitalSelfDisciplineReviewPolicy.Range.Today,
                 today = clock.date,
                 zoneId = clock.zoneId,
             )
-        }.stateInit(emptyDashboardSnapshot())
+        }.stateInit(DashboardState.Loading)
 
     val dashboardSnapshotFlow = dashboardRangeFlow.flatMapLatest { range ->
         if (range == DigitalSelfDisciplineReviewPolicy.Range.Today) {
             todayDashboardSnapshotFlow
         } else {
-            todayFlow.flatMapLatest { clock ->
+            todayFlow.combine(historyRetry) { clock, _ -> clock }.flatMapLatest { clock ->
                 observeDashboardSnapshot(range, clock.date, clock.zoneId)
             }
         }
@@ -109,7 +127,7 @@ class HomeVm : BaseViewModel() {
         range: DigitalSelfDisciplineReviewPolicy.Range,
         today: LocalDate,
         zoneId: ZoneId,
-    ) = run {
+    ) = dashboardStates(range) {
         val bounds = DigitalSelfDisciplineReviewPolicy.rangeBounds(range, today, zoneId)
         val previousBounds = DigitalSelfDisciplineReviewPolicy.rangeBounds(
             range = range,
@@ -117,16 +135,16 @@ class HomeVm : BaseViewModel() {
             zoneId = zoneId,
         )
         val activityBundleFlow = combine(
-            DbSet.actionLogDao.queryByCtimeRange(bounds.startAt, bounds.endAt),
-            DbSet.appInstallLogDao.countByTimestampRange(bounds.startAt, bounds.endAt),
-            appInfoMapFlow,
+            DbSet.actionLogDao.queryByCtimeRange(bounds.startAt, bounds.endAt).optional(),
+            DbSet.appInstallLogDao.countByTimestampRange(bounds.startAt, bounds.endAt).optional(),
+            appInfoMapFlow.optional(),
         ) { actionLogs, installCount, appInfoMap ->
             Triple(actionLogs, installCount, appInfoMap)
         }
         combine(
             reviewRepository.observeReviewSource(bounds.startAt, bounds.endAt),
             reviewRepository.observeReviewSource(previousBounds.startAt, previousBounds.endAt),
-            DbSet.usageGuardRecordDao.queryByRequestedAtRange(bounds.startAt, bounds.endAt),
+            DbSet.usageGuardRecordDao.queryByRequestedAtRange(bounds.startAt, bounds.endAt).optional(),
             activityBundleFlow,
             languageTags,
         ) { current, previous, records, (actionLogs, installCount, appInfoMap), _ ->
@@ -142,10 +160,8 @@ class HomeVm : BaseViewModel() {
                 nowEpochMs = System.currentTimeMillis(),
                 currentActionLogs = actionLogs,
                 installEventCount = installCount,
-                appNameResolver = { id -> appInfoMap[id]?.name },
+                appNameResolver = { id -> appInfoMap?.get(id)?.name },
             )
-        }.catch {
-            emit(emptyDashboardSnapshot(range, today, zoneId))
         }.flowOn(Dispatchers.Default)
     }
 
