@@ -42,8 +42,21 @@ data class NewVersion(
     val fileSize: Long,
     val sha256: String,
     val versionLogs: List<VersionLog> = emptyList(),
+    val localizedChangelog: Map<String, String> = emptyMap(),
     @Transient val releaseTag: String = "",
 )
+
+internal fun NewVersion.notesFor(language: String, installedCode: Int): String {
+    val key = if (language.equals("zh", ignoreCase = true)) "zh" else "en"
+    localizedChangelog[key]?.takeIf { it.isNotBlank() }?.let { return it }
+    localizedChangelog["en"]?.takeIf { it.isNotBlank() }?.let { return it }
+    val logs = versionLogs.takeWhile { it.code > installedCode }
+    return when (logs.size) {
+        0 -> changelog
+        1 -> logs.first().desc
+        else -> logs.joinToString("\n\n") { "v${it.name}\n${it.desc}" }
+    }
+}
 
 @Serializable
 data class VersionLog(

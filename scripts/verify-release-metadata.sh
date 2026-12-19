@@ -96,6 +96,8 @@ if ! grep -Eq "^## \\[${version_name//./\\.}\\] - [0-9]{4}-[0-9]{2}-[0-9]{2}$" "
     error "CHANGELOG.md is missing the dated heading for ${version_name}"
 fi
 
+python3 "$(dirname -- "${BASH_SOURCE[0]}")/release-notes.py" "$version_name" "$CHANGELOG_FILE" >/dev/null
+
 current_tag=""
 case "$TAG_MODE" in
     explicit)

@@ -30,13 +30,9 @@ import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicBoolean
 import io.github.wskeei.swipegap.a11y.A11yRuleEngine
 import io.github.wskeei.swipegap.a11y.UsageGuardEngine
-import io.github.wskeei.swipegap.appScope
 import io.github.wskeei.swipegap.ui.component.LiquidGlassButton
 import io.github.wskeei.swipegap.ui.component.OverlayAppIdentityHeader
 import io.github.wskeei.swipegap.ui.component.OverlayInsetPanel
@@ -95,15 +91,11 @@ class UsageGuardTimeoutOverlayService : LifecycleService(), SavedStateRegistryOw
                         isWindowBlurActive = isWindowBlurActive,
                         onGoHome = {
                             if (!goHomeHandled.compareAndSet(false, true)) return@UsageGuardTimeoutScreen
-                            val targetRecordId = recordId
-                            // Persist on appScope so stopSelf() cannot cancel the DB write.
-                            appScope.launch(Dispatchers.IO) {
-                                runCatching { UsageGuardEngine.markRecordHomeButton(targetRecordId) }
-                                withContext(Dispatchers.Main) {
-                                    A11yRuleEngine.performActionHome()
-                                    stopSelf()
-                                }
-                            }
+                            // The engine owns the durable write; never dispatch a delayed Home
+                            // action from appScope after this overlay has gone away.
+                            UsageGuardEngine.markRecordHomeButton(recordId)
+                            A11yRuleEngine.performActionHome()
+                            stopSelf()
                         },
                     )
                 }

@@ -76,6 +76,21 @@ class GitHubReleaseUpdateSourceTest {
 
         val parsed = GitHubReleaseUpdateSource.parseManifest(manifest, release)
 
+        assertEquals("Initial SDP beta", parsed.notesFor("zh", 92))
+        val localized = GitHubReleaseUpdateSource.parseManifest(
+            manifest.replace("\"versionLogs\": []", """"localizedChangelog": {"zh": "更新", "en": "Updates"}"""),
+            release,
+        )
+        assertEquals("更新", localized.notesFor("zh", 92))
+        assertEquals("Updates", localized.notesFor("en", 92))
+        assertEquals("Updates", localized.notesFor("ja", 92))
+        assertEquals("Updates", localized.copy(localizedChangelog = mapOf("en" to "Updates")).notesFor("zh", 92))
+        val historical = parsed.copy(versionLogs = listOf(
+            VersionLog("2", 93, "two"), VersionLog("1", 92, "one"),
+        ))
+        assertEquals("two", historical.notesFor("zh", 92))
+        assertEquals("v2\ntwo\n\nv1\none", historical.notesFor("en", 91))
+
         assertEquals(93, parsed.versionCode)
         assertEquals("2.0.0-beta.1", parsed.versionName)
         assertEquals(apkUrl, parsed.downloadUrl)

@@ -39,7 +39,8 @@ class OverlayRedesignContractTest {
         val src = serviceSource("UsageGuardTimeoutOverlayService.kt")
 
         assertTrue(src.contains("WindowManager.LayoutParams.FLAG_SECURE"))
-        assertTrue(src.contains("appScope.launch(Dispatchers.IO)"))
+        assertTrue(src.contains("UsageGuardEngine.markRecordHomeButton(recordId)"))
+        assertFalse(src.contains("withContext(Dispatchers.Main)"))
         assertTrue(src.contains("goHomeHandled.compareAndSet(false, true)"))
     }
 
