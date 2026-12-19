@@ -347,4 +347,9 @@
     <string name="preset_pdd_video">Exit Duoduo Video</string>
     <string name="preset_pdd_video_subtitle">Tap the in-page back button automatically when you open the Duoduo Video tab.</string>
     <string name="preset_pdd_video_rule">Tap the Duoduo Video back button</string>
+    <string name="preset_taobao">Taobao</string>
+    <string name="preset_taobao_video">Exit Taobao Video</string>
+    <string name="preset_taobao_video_subtitle">Switch back to Taobao Home automatically when you open the Video tab.</string>
+    <string name="preset_taobao_video_home">Tap Home in the Taobao bottom bar</string>
+    <string name="preset_taobao_video_back">Restore the bottom bar in Taobao Video</string>
 </resources>

@@ -347,4 +347,9 @@
     <string name="preset_pdd_video">多多视频-打开即退出</string>
     <string name="preset_pdd_video_subtitle">加入本地订阅，打开底部「多多视频」后自动点击视频页的返回按钮</string>
     <string name="preset_pdd_video_rule">点击多多视频页内返回按钮</string>
+    <string name="preset_taobao">淘宝</string>
+    <string name="preset_taobao_video">淘宝视频-打开即退出</string>
+    <string name="preset_taobao_video_subtitle">加入本地订阅，从底栏进入「视频」后自动切回淘宝首页</string>
+    <string name="preset_taobao_video_home">点击淘宝底栏首页</string>
+    <string name="preset_taobao_video_back">恢复淘宝视频底栏</string>
 </resources>

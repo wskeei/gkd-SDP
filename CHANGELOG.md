@@ -6,6 +6,14 @@ All notable SwipeGap changes are documented here. The format follows
 
 ## [Unreleased]
 
+### 中文
+
+- 新增可选的「淘宝视频-打开即退出」预设，从底栏进入视频页后自动切回淘宝首页。
+
+### English
+
+- Added an optional Exit Taobao Video preset that switches from the Video tab back to Taobao Home.
+
 ## [3.5.0] - 2026-12-19
 
 ### 中文
