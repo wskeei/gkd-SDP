@@ -3,8 +3,13 @@ package io.github.wskeei.swipegap.a11y
 import io.github.wskeei.swipegap.R
 import android.content.Intent
 import android.util.Log
+import android.os.SystemClock
+import java.time.LocalDateTime
+import io.github.wskeei.swipegap.util.mapState
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -26,20 +31,7 @@ import io.github.wskeei.swipegap.util.json
 import java.util.concurrent.ConcurrentHashMap
 
 object FocusModeEngine {
-    private fun isInFocusMode(): Boolean {
-        val session = cachedSession
-        if (session?.isValidNow() == true) return true
-        return cachedRules.any { it.isActiveNow() }
-    }
-
-    private fun isWhitelisted(packageName: String): Boolean {
-        return currentWhitelistFlow.value.contains(packageName)
-    }
-
     private const val TAG = "FocusModeEngine"
-
-    private var cachedRules: List<FocusRule> = emptyList()
-    private var cachedSession: FocusSession? = null
 
     private val cooldownMap = ConcurrentHashMap<String, Long>()
     private const val COOLDOWN_MS = 2000L
@@ -55,47 +47,49 @@ object FocusModeEngine {
     val enabledRulesFlow = DbSet.focusRuleDao.queryEnabled()
         .stateIn(appScope, SharingStarted.Eagerly, emptyList())
 
-    val isActiveFlow = combine(activeSessionFlow, enabledRulesFlow) { session, rules ->
-        if (session?.isValidNow() == true) return@combine true
-        rules.any { it.isActiveNow() }
-    }.stateIn(appScope, SharingStarted.Eagerly, false)
+    private fun currentFocus() = effectiveFocus(
+        activeSessionFlow.value, enabledRulesFlow.value, LocalDateTime.now(), System.currentTimeMillis(),
+    )
 
-    val currentWhitelistFlow = combine(activeSessionFlow, enabledRulesFlow) { session, rules ->
-        getEffectiveWhitelist(session, rules)
-    }.stateIn(appScope, SharingStarted.Eagerly, emptyList())
+    fun blocks(packageName: String): Boolean {
+        if (!enabledFlow.value) return false
+        val focus = currentFocus()
+        return focus.active && packageName !in focus.whitelist
+    }
 
-    val currentMessageFlow = combine(activeSessionFlow, enabledRulesFlow) { session, rules ->
-        getEffectiveMessage(session, rules)
-    }.stateIn(appScope, SharingStarted.Eagerly, app.getString(R.string.i18n_overlay_stay_focused))
+    private val focusFlow = combine(activeSessionFlow, enabledRulesFlow, scheduleClock) { session, rules, _ ->
+        effectiveFocus(session, rules, LocalDateTime.now(), System.currentTimeMillis())
+    }.stateIn(appScope, SharingStarted.Eagerly, EffectiveFocus())
+
+    val isActiveFlow = focusFlow.mapState(appScope) { it.active }
+    val currentWhitelistFlow = focusFlow.mapState(appScope) { it.whitelist }
 
     init {
-        appScope.launch(Dispatchers.IO) {
-            combine(
-                DbSet.focusRuleDao.queryEnabled(),
-                DbSet.focusSessionDao.getSession()
-            ) { rules, session ->
-                rules to session
-            }.collect { (rules, session) ->
-                cachedRules = rules
-                cachedSession = session
-                if (META.debuggable) {
-                    Log.d(TAG, "Rules updated: ${rules.size}, activeSession: ${session?.isActive == true}")
+        appScope.launch(Dispatchers.Default) {
+            var previous = EffectiveFocus()
+            focusFlow.collect { focus ->
+                if (previous == focus) return@collect
+                val wasActive = previous.active
+                previous = focus
+                if (wasActive) {
+                    closeFocusOverlay()
+                    cooldownMap.clear()
                 }
+                sdpRuntimeFeatureCoordinator.reconcileSchedule { true }
             }
         }
 
         appScope.launch(Dispatchers.IO) {
-            while (true) {
-                delay(30_000L)
-
-                val session = cachedSession
-                if (session != null && session.isActive && !session.isValidNow()) {
-                    DbSet.focusSessionDao.deactivate()
-                    LogUtils.d("Focus session expired, deactivated")
-
-                    closeFocusOverlay()
-
-                    focusEndNotif.notifySelf()
+            activeSessionFlow.collectLatest { session ->
+                if (session?.isActive != true) return@collectLatest
+                scheduleClock.awaitDeadline(session.endTime)
+                // A newer session may have replaced this row while the timer was asleep.
+                // The update itself emits a new session and cancels collectLatest.
+                withContext(NonCancellable) {
+                    val expired = DbSet.focusSessionDao.deactivateExpired(
+                        session.startTime, session.endTime, System.currentTimeMillis(),
+                    )
+                    if (expired > 0) focusEndNotif.notifySelf()
                 }
             }
         }
@@ -111,29 +105,14 @@ object FocusModeEngine {
         }
     }
 
-    private fun getEffectiveWhitelist(session: FocusSession?, rules: List<FocusRule>): List<String> {
-        if (session?.isValidNow() == true) {
-            return session.getWhitelistPackages()
-        }
-        val activeRule = rules.firstOrNull { it.isActiveNow() }
-        return activeRule?.getWhitelistPackages() ?: emptyList()
-    }
-
-    private fun getEffectiveMessage(session: FocusSession?, rules: List<FocusRule>): String {
-        if (session?.isValidNow() == true) {
-            return session.interceptMessage
-        }
-        val activeRule = rules.firstOrNull { it.isActiveNow() }
-        return activeRule?.interceptMessage ?: app.getString(R.string.i18n_overlay_stay_focused)
-    }
-
     fun onAppChanged(
         packageName: String,
         owner: SdpRuntimeFeatureCoordinator.RuntimeOwner? = null,
     ) {
         if (!enabledFlow.value) return
         if (owner != null && !sdpRuntimeFeatureCoordinator.isCurrent(owner)) return
-        if (!isInFocusMode()) {
+        val focus = currentFocus()
+        if (!focus.active) {
             sdpRuntimeFeatureCoordinator.recordDecision(owner, "focus", packageName, "outside_schedule")
             if (owner == null || sdpRuntimeFeatureCoordinator.isCurrent(owner)) {
                 closeFocusOverlay()
@@ -141,13 +120,13 @@ object FocusModeEngine {
             return
         }
 
-        val now = System.currentTimeMillis()
-        val lastTriggerTime = cooldownMap[packageName] ?: 0L
-        if (now - lastTriggerTime < COOLDOWN_MS) {
+        val now = SystemClock.elapsedRealtime()
+        val lastTriggerTime = cooldownMap[packageName]
+        if (lastTriggerTime != null && now - lastTriggerTime < COOLDOWN_MS) {
             return
         }
 
-        if (isWhitelisted(packageName)) {
+        if (packageName in focus.whitelist) {
             sdpRuntimeFeatureCoordinator.recordDecision(owner, "focus", packageName, "whitelisted")
             if (META.debuggable) {
                 Log.d(TAG, "Whitelisted app, allowing")
@@ -157,7 +136,7 @@ object FocusModeEngine {
 
         LogUtils.d("Focus mode blocking")
         if (owner != null && !sdpRuntimeFeatureCoordinator.isCurrent(owner)) return
-        val result = showFocusOverlay(packageName, owner = owner)
+        val result = showFocusOverlay(packageName, focus, owner = owner)
         sdpRuntimeFeatureCoordinator.recordDecision(
             owner,
             "focus",
@@ -173,19 +152,15 @@ object FocusModeEngine {
 
     private fun showFocusOverlay(
         packageName: String,
-        overrideWhitelist: List<String>? = null,
-        overrideMessage: String? = null,
-        overrideEndTime: Long? = null,
-        overrideIsLocked: Boolean? = null,
+        focus: EffectiveFocus,
         owner: SdpRuntimeFeatureCoordinator.RuntimeOwner? = null,
     ): OverlayLaunchResult {
         return try {
-            val message = overrideMessage ?: currentMessageFlow.value
-            val whitelist = overrideWhitelist ?: currentWhitelistFlow.value
-            val session = cachedSession
-            val activeRule = cachedRules.firstOrNull { it.isActiveNow() }
-            val isLocked = overrideIsLocked ?: (session?.isCurrentlyLocked == true || activeRule?.isCurrentlyLocked == true)
-            val endTime = overrideEndTime ?: session?.endTime ?: 0L
+            val message = focus.message ?: app.getString(R.string.i18n_overlay_stay_focused)
+            val whitelist = focus.whitelist
+            val scheduled = focus.rule ?: enabledRulesFlow.value.firstOrNull { it.isActiveNow() }
+            val isLocked = focus.session?.isCurrentlyLocked == true || scheduled?.isCurrentlyLocked == true
+            val endTime = focus.session?.endTime ?: 0L
 
             val resolvedAppLabel = appInfoMapFlow.value[packageName]?.name
                 ?.takeIf { it.isNotBlank() } ?: packageName
@@ -254,15 +229,12 @@ object FocusModeEngine {
         // Room may not have emitted the new session yet. Use the values just persisted.
         showFocusOverlay(
             packageName = "manual_start",
-            overrideWhitelist = whitelistApps,
-            overrideMessage = interceptMessage,
-            overrideEndTime = endTime,
-            overrideIsLocked = isLocked
+            focus = EffectiveFocus(session = session),
         )
     }
 
     suspend fun stopManualSession() {
-        val session = cachedSession
+        val session = activeSessionFlow.value
         if (session?.isManual == true && !session.isCurrentlyLocked) {
             DbSet.focusSessionDao.deactivate()
             LogUtils.d("Manual focus session stopped")
@@ -270,7 +242,7 @@ object FocusModeEngine {
     }
 
     suspend fun removeFromWhitelist(packageName: String) {
-        val session = cachedSession ?: return
+        val session = activeSessionFlow.value ?: return
         if (!session.isActive) return
 
         val currentWhitelist = session.getWhitelistPackages().toMutableList()

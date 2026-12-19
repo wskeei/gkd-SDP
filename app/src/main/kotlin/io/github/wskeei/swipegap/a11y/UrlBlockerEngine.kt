@@ -4,6 +4,8 @@ import io.github.wskeei.swipegap.app
 import io.github.wskeei.swipegap.R
 import android.content.Intent
 import android.net.Uri
+import android.os.SystemClock
+import java.time.LocalDateTime
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -16,8 +18,6 @@ import io.github.wskeei.swipegap.appScope
 import io.github.wskeei.swipegap.data.BrowserConfig
 import io.github.wskeei.swipegap.data.SelfControlAttempt
 import io.github.wskeei.swipegap.data.UrlBlockRule
-import io.github.wskeei.swipegap.data.UrlRuleGroup
-import io.github.wskeei.swipegap.data.UrlTimeRule
 import io.github.wskeei.swipegap.db.DbSet
 import io.github.wskeei.swipegap.service.InterceptOverlayService
 import io.github.wskeei.swipegap.util.LogUtils
@@ -28,11 +28,14 @@ import java.util.concurrent.ConcurrentHashMap
 object UrlBlockerEngine {
     private const val TAG = "UrlBlockerEngine"
 
-    // 缓存的规则和浏览器配置
-    private var cachedRules: List<UrlBlockRule> = emptyList()
-    private var cachedBrowsers: Map<String, BrowserConfig> = emptyMap()
-    private var cachedGroups: List<UrlRuleGroup> = emptyList()
-    private var cachedTimeRules: List<UrlTimeRule> = emptyList()
+    private data class Snapshot(
+        val rules: List<UrlBlockRule>,
+        val browsers: Map<String, BrowserConfig>,
+        val schedule: UrlSchedule,
+    )
+
+    @Volatile
+    private var snapshot: Snapshot? = null
 
     // 冷却时间缓存，防止重复触发
     private val cooldownMap = ConcurrentHashMap<String, Long>()
@@ -51,14 +54,19 @@ object UrlBlockerEngine {
                 DbSet.urlRuleGroupDao.queryEnabled(),
                 DbSet.urlTimeRuleDao.queryEnabled()
             ) { rules, browsers, groups, timeRules ->
-                Quadruple(rules, browsers, groups, timeRules)
-            }.collect { (rules, browsers, groups, timeRules) ->
-                cachedRules = rules
-                cachedBrowsers = browsers.associateBy { it.packageName }
-                cachedGroups = groups
-                cachedTimeRules = timeRules
-                if (META.debuggable) {
-                    Log.d(TAG, "Rules updated: ${rules.size}, Browsers: ${browsers.size}, Groups: ${groups.size}, TimeRules: ${timeRules.size}")
+                Snapshot(rules, browsers.associateBy { it.packageName }, UrlSchedule(groups, timeRules))
+            }.collect { updated ->
+                snapshot = updated
+                recheckBrowser(updated)
+            }
+        }
+
+        appScope.launch(Dispatchers.IO) {
+            scheduleClock.collectScheduleChanges { before, now ->
+                val current = snapshot ?: return@collectScheduleChanges
+                if (topActivityFlow.value.appId !in current.browsers) return@collectScheduleChanges
+                if (current.rules.any { current.schedule.active(it, now) && !current.schedule.active(it, before) }) {
+                    recheckBrowser(current)
                 }
             }
         }
@@ -69,9 +77,12 @@ object UrlBlockerEngine {
         }
     }
 
-    // 辅助数据类，用于combine四个流
-    private data class Quadruple<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
-
+    private fun recheckBrowser(current: Snapshot) {
+        val owner = sdpRuntimeFeatureCoordinator.currentOwner() ?: return
+        val engine = owner.runtime?.ruleEngine ?: return
+        val pkg = topActivityFlow.value.appId
+        checkBrowser(pkg, engine, owner, current, scheduled = true)
+    }
 
     /**
      * 处理无障碍事件，检测浏览器 URL
@@ -81,14 +92,6 @@ object UrlBlockerEngine {
         ruleEngine: A11yRuleEngine?,
         owner: SdpRuntimeFeatureCoordinator.RuntimeOwner? = null,
     ) {
-        if (!enabledFlow.value) return
-        if (cachedRules.isEmpty()) return
-        if (ruleEngine == null) return
-        if (!isOwnerCurrent(owner)) return
-
-        val packageName = event.packageName?.toString() ?: return
-        val browserConfig = cachedBrowsers[packageName] ?: return
-
         // 只处理内容变化和窗口状态变化事件
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED &&
             event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
@@ -96,88 +99,44 @@ object UrlBlockerEngine {
             return
         }
 
-        // 检查冷却时间
-        val now = System.currentTimeMillis()
-        val lastTriggerTime = cooldownMap[packageName] ?: 0L
-        if (now - lastTriggerTime < COOLDOWN_MS) {
-            return
-        }
-
-        // 尝试读取 URL
-        val url = tryReadUrl(ruleEngine, browserConfig) ?: return
-
-        if (META.debuggable) {
-            Log.d(TAG, "Detected URL in $packageName")
-        }
-
-        // 检查是否匹配任何规则
-        val matchedRule = cachedRules.firstOrNull { it.matches(url) }
-        if (matchedRule != null) {
-            // 检查时间规则
-            if (!shouldBlockRule(matchedRule)) {
-                if (META.debuggable) {
-                    Log.d(TAG, "Matched URL rule is outside its active schedule")
-                }
-                return
-            }
-            
-            if (!isOwnerCurrent(owner)) return
-            if (pendingMap.putIfAbsent(packageName, true) != null) return
-            LogUtils.d("URL blocker matched a rule", "package=$packageName", "ruleId=${matchedRule.id}")
-            sdpRuntimeFeatureCoordinator.recordDecision(owner, "url-blocker", packageName, "matched")
-            executeBlock(matchedRule, packageName, owner)
-        }
+        val packageName = event.packageName?.toString() ?: return
+        checkBrowser(packageName, ruleEngine ?: return, owner, snapshot ?: return, scheduled = false)
     }
 
-    /**
-     * 检查规则是否应该拦截（考虑时间规则）
-     */
-    private fun shouldBlockRule(rule: UrlBlockRule): Boolean {
-        // 0. 如果规则属于组，且组被禁用，则不拦截
-        if (rule.groupId > 0) {
-            val group = cachedGroups.find { it.id == rule.groupId }
-            if (group == null || !group.enabled) {
-                return false
-            }
-        }
-
-        // 1. 检查规则自身的时间规则
-        val ruleTimeRules = cachedTimeRules.filter { 
-            it.targetType == UrlTimeRule.TARGET_TYPE_RULE && 
-            it.targetId == rule.id &&
-            it.enabled
-        }
-        
-        // 2. 如果规则属于某个组，检查组的时间规则
-        val groupTimeRules = if (rule.groupId > 0) {
-            cachedTimeRules.filter { 
-                it.targetType == UrlTimeRule.TARGET_TYPE_GROUP && 
-                it.targetId == rule.groupId &&
-                it.enabled
-            }
-        } else {
-            emptyList()
-        }
-
-        val allTimeRules = ruleTimeRules + groupTimeRules
-
-        // 如果没有时间规则，默认全天拦截
-        if (allTimeRules.isEmpty()) {
-            return true
-        }
-
-        // 检查是否有任何一条时间规则当前激活
-        return allTimeRules.any { it.isActiveNow() }
+    private fun checkBrowser(
+        packageName: String,
+        engine: A11yRuleEngine,
+        owner: SdpRuntimeFeatureCoordinator.RuntimeOwner?,
+        current: Snapshot,
+        scheduled: Boolean,
+    ) {
+        if (!enabledFlow.value || !isOwnerCurrent(owner) || current.rules.isEmpty()) return
+        val browser = current.browsers[packageName] ?: return
+        val last = cooldownMap[packageName]
+        if (last != null && SystemClock.elapsedRealtime() - last < COOLDOWN_MS) return
+        val url = tryReadUrl(engine, browser, scheduled) ?: return
+        val rule = current.schedule.match(current.rules, url, LocalDateTime.now()) ?: return
+        if (snapshot !== current || !isOwnerCurrent(owner)) return
+        if (scheduled && topActivityFlow.value.appId != packageName) return
+        if (pendingMap.putIfAbsent(packageName, true) != null) return
+        sdpRuntimeFeatureCoordinator.recordDecision(owner, "url-blocker", packageName, "matched")
+        executeBlock(rule, packageName, owner, scheduled)
     }
-
 
     /**
      * 尝试从浏览器读取当前 URL
      */
-    private fun tryReadUrl(ruleEngine: A11yRuleEngine, browserConfig: BrowserConfig): String? {
+    private fun tryReadUrl(ruleEngine: A11yRuleEngine, browserConfig: BrowserConfig, scheduled: Boolean): String? {
         return try {
             val rootNode = ruleEngine.safeActiveWindow ?: return null
-            findUrlBarText(rootNode, browserConfig.urlBarId)
+            if (rootNode.packageName?.toString() != browserConfig.packageName) return null
+            // A timer has no originating browser event. Never treat page text as the address.
+            if (scheduled) {
+                rootNode.findAccessibilityNodeInfosByViewId(browserConfig.urlBarId)
+                    .firstOrNull { it.isVisibleToUser }?.text?.toString()?.takeIf { it.isNotBlank() }
+            } else {
+                findUrlBarText(rootNode, browserConfig.urlBarId)
+            }
         } catch (_: Exception) {
             if (META.debuggable) {
                 Log.e(TAG, "Failed to read URL")
@@ -240,10 +199,12 @@ object UrlBlockerEngine {
         rule: UrlBlockRule,
         packageName: String,
         owner: SdpRuntimeFeatureCoordinator.RuntimeOwner?,
+        scheduled: Boolean,
     ) {
         appScope.launch(Dispatchers.Main) {
             try {
                 if (!isOwnerCurrent(owner)) return@launch
+                if (scheduled && topActivityFlow.value.appId != packageName) return@launch
                 // 1. 先跳转到安全页面
                 var redirectAccepted = false
                 try {
@@ -279,7 +240,7 @@ object UrlBlockerEngine {
                     redirectAccepted
                 }
                 if (accepted && isOwnerCurrent(owner)) {
-                    cooldownMap[packageName] = System.currentTimeMillis()
+                    cooldownMap[packageName] = SystemClock.elapsedRealtime()
                     sdpRuntimeFeatureCoordinator.recordDecision(owner, "url-blocker", packageName, "overlay_accepted")
                 } else if (!accepted) {
                     sdpRuntimeFeatureCoordinator.recordDecision(owner, "url-blocker", packageName, "overlay_rejected")

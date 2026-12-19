@@ -210,6 +210,18 @@ class SdpRuntimeFeatureCoordinator<T>(
         }
     }
 
+    // A dismissed overlay invalidates the last visit until a fresh foreground report.
+    // A clock event must not replay that visit or move it to a replacement owner.
+    internal fun reconcileSchedule(changed: (String) -> Boolean) {
+        val (owner, appId) = synchronized(lock) {
+            val active = currentOwner ?: return
+            if (dispatchedGeneration != active.generation || dispatchedAppId.isEmpty()) return
+            active to dispatchedAppId
+        }
+        if (!changed(appId)) return
+        dispatchHandlers(owner, appId, scheduled = true)
+    }
+
     fun invalidateCurrentApp(
         @Suppress("UNUSED_PARAMETER") reason: String = "retry",
         expectedAppId: String? = null,
@@ -245,9 +257,17 @@ class SdpRuntimeFeatureCoordinator<T>(
                 true
             }
         }
-        if (!shouldDispatch) return
+        if (shouldDispatch) dispatchHandlers(owner, appId, scheduled = false)
+    }
+
+    private fun dispatchHandlers(owner: RuntimeOwner, appId: String, scheduled: Boolean) {
         for (handler in handlers) {
-            if (!isCurrent(owner)) return
+            synchronized(lock) {
+                if (currentOwner !== owner) return
+                if (scheduled && (dispatchedGeneration != owner.generation ||
+                        dispatchedAppId != appId || appIdOf(foregroundApps.value) != appId)
+                ) return
+            }
             runHandler(handler.name, owner) {
                 handler.onAppChanged(appId, owner)
             }

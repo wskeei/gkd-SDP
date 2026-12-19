@@ -114,6 +114,13 @@ There are multiple engines, and they do not all trigger the same way.
 - [`AppBlockerEngine`](app/src/main/kotlin/io/github/wskeei/swipegap/a11y/AppBlockerEngine.kt): reacts to foreground app changes and blocks configured apps/groups during active time windows
 - [`UrlBlockerEngine`](app/src/main/kotlin/io/github/wskeei/swipegap/a11y/UrlBlockerEngine.kt): reacts to accessibility events inside supported browsers, reads the address bar, matches URL rules, optionally redirects, then may show an intercept overlay
 
+The process-wide schedule clock listens for minute, clock, time zone and wake broadcasts.
+App schedule transitions and changes in effective focus go through the coordinator for the
+current visit. A dismissed visit stays invalid until a new foreground report. Timed URL
+checks require a matching foreground browser and a visible configured address bar. They
+do not retain URLs. Usage grants and manual focus sessions recheck their stored deadlines
+after clock or wake signals.
+
 This split matters. Not every restriction is a selector rule, and not every disable/enable action goes through the subscription system.
 
 ### 4. Overlays and services

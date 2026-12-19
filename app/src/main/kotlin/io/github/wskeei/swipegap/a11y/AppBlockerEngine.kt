@@ -58,6 +58,15 @@ object AppBlockerEngine {
         .stateIn(appScope, SharingStarted.Eagerly, emptyList())
 
     init {
+        appScope.launch(Dispatchers.Default) {
+            scheduleClock.collectScheduleChanges { before, now ->
+                if (enabledFlow.value) {
+                    sdpRuntimeFeatureCoordinator.reconcileSchedule { pkg ->
+                        cachedSnapshot.blockingChanged(pkg, before, now)
+                    }
+                }
+            }
+        }
         // 监听规则和应用组变化
         appScope.launch(Dispatchers.IO) {
             combine(
@@ -113,9 +122,7 @@ object AppBlockerEngine {
             LogUtils.d("$TAG: App blocker disabled, skipping")
             return
         }
-        if (FocusModeEngine.isActiveFlow.value &&
-            !FocusModeEngine.currentWhitelistFlow.value.contains(packageName)
-        ) {
+        if (FocusModeEngine.blocks(packageName)) {
             return
         }
 

@@ -4,7 +4,6 @@ import android.content.Intent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
@@ -294,9 +293,7 @@ object UsageGuardEngine {
         }
 
         val settings = storeFlow.value
-        if (FocusModeEngine.isActiveFlow.value &&
-            !FocusModeEngine.currentWhitelistFlow.value.contains(packageName)
-        ) {
+        if (FocusModeEngine.blocks(packageName)) {
             sdpRuntimeFeatureCoordinator.recordDecision(owner, "usage-guard", packageName, "focus_priority")
             stopCountdownOverlay(owner = owner, token = token)
             lastProtectedAppId = null
@@ -489,8 +486,7 @@ object UsageGuardEngine {
         expiryWatchExpiresAt = record.expiresAt
         expiryWatchToken = token
         expiryWatchJob = appScope.launch(Dispatchers.IO) {
-            val delayMs = (record.expiresAt - System.currentTimeMillis()).coerceAtLeast(0L)
-            delay(delayMs)
+            scheduleClock.awaitDeadline(record.expiresAt)
             stateMutex.withLock {
                 if (!isCurrentRequest(record.appId, owner, token)) return@withLock
                 if (topActivityFlow.value.appId != record.appId) return@withLock
