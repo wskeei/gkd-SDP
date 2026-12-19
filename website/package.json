@@ -1,0 +1,17 @@
+{
+  "name": "swipegap-site",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "test": "node check.cjs"
+  },
+  "dependencies": {
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

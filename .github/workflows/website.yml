@@ -1,0 +1,101 @@
+name: SwipeGap website
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    uses: ./.github/workflows/changes.yml
+
+  build:
+    name: Website / static export and browser tests
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.website != 'false') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: website
+    env:
+      NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - name: Exercise the actual export at the Pages project path
+        run: bash preview-test.sh
+      - name: Upload downloadable preview (PR only)
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: website-preview-${{ github.run_id }}
+          path: website/out/
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          path: website/out
+
+  deploy:
+    name: Publish verified website
+    needs: [changes, build]
+    if: >-
+      ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+          needs.changes.result == 'success' && needs.changes.outputs.website == 'true' }}
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Do not overwrite a newer deployment with a superseded website
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          current="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          if [[ "$GITHUB_SHA" == "$current" ]]; then
+            echo 'publish=true' >> "$GITHUB_OUTPUT"
+          else
+            # An unrelated Android commit must not suppress the newest site.
+            inputs() {
+              local tree site workflow
+              tree="$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$1" --jq .tree.sha)" || return 1
+              site="$(gh api "repos/$GITHUB_REPOSITORY/git/trees/$tree" --jq '.tree[] | select(.path == "website" and .type == "tree") | .sha')" || return 1
+              workflow="$(gh api "repos/$GITHUB_REPOSITORY/contents/.github/workflows/website.yml?ref=$1" --jq .sha)" || return 1
+              [[ "$site" =~ ^[0-9a-f]{40}$ && "$workflow" =~ ^[0-9a-f]{40}$ ]] || return 1
+              printf '%s:%s' "$site" "$workflow"
+            }
+            tested="$(inputs "$GITHUB_SHA")"
+            latest="$(inputs "$current")"
+            if [[ "$tested" == "$latest" ]]; then
+              echo 'publish=true' >> "$GITHUB_OUTPUT"
+            else
+              echo 'main contains a newer website; skipping superseded build.'
+            fi
+          fi
+      - id: deployment
+        if: steps.current.outputs.publish == 'true'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

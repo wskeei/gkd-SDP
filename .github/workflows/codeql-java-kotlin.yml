@@ -18,7 +18,12 @@ env:
   JAVA_VERSION: '21'
 
 jobs:
+  changes:
+    uses: ./.github/workflows/changes.yml
+
   analyze:
+    needs: changes
+    if: ${{ !cancelled() }}
     name: Analyze (${{ matrix.language }})
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -36,32 +41,39 @@ jobs:
       packages: read
       security-events: write
     steps:
+      # Keep both check names on every PR without starting Gradle for site-only changes.
+      - id: scope
+        env:
+          SCAN: ${{ needs.changes.result != 'success' || (matrix.language == 'actions' && needs.changes.outputs.actions != 'false') || (matrix.language == 'java-kotlin' && needs.changes.outputs.android != 'false') }}
+        run: echo "scan=$SCAN" >> "$GITHUB_OUTPUT"
       - name: Check out source
+        if: ${{ steps.scope.outputs.scan == 'true' }}
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 0
 
       - name: Set up Java
-        if: ${{ matrix.language == 'java-kotlin' }}
+        if: ${{ steps.scope.outputs.scan == 'true' && matrix.language == 'java-kotlin' }}
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: zulu
           java-version: ${{ env.JAVA_VERSION }}
 
       - name: Set up Gradle
-        if: ${{ matrix.language == 'java-kotlin' }}
+        if: ${{ steps.scope.outputs.scan == 'true' && matrix.language == 'java-kotlin' }}
         uses: gradle/actions/setup-gradle@90ddb51e90a5fd9ba75f40cf85156b7b41bf76a3 # v6
         with:
           cache-provider: basic
 
       - name: Initialize CodeQL
+        if: ${{ steps.scope.outputs.scan == 'true' }}
         uses: github/codeql-action/init@f205ea1c3313d32999d8d6a48b4f6530d4437b38 # v4
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build_mode }}
 
       - name: Build Java and Kotlin sources for CodeQL
-        if: ${{ matrix.language == 'java-kotlin' }}
+        if: ${{ steps.scope.outputs.scan == 'true' && matrix.language == 'java-kotlin' }}
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon \
@@ -69,6 +81,7 @@ jobs:
             :app:compileGkdDebugKotlin
 
       - name: Analyze with CodeQL
+        if: ${{ steps.scope.outputs.scan == 'true' }}
         uses: github/codeql-action/analyze@f205ea1c3313d32999d8d6a48b4f6530d4437b38 # v4
         with:
           category: /language:${{ matrix.language }}
