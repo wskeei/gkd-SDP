@@ -172,7 +172,7 @@ fun AppBlockerPage() {
                                 )
                                 val remainingMinutes = ((globalLock!!.lockEndTime - System.currentTimeMillis()) / 60000).coerceAtLeast(0)
                                 Text(
-                                    text = pageResources.getString(R.string.i18n_pages_remaining, if (remainingMinutes >= 60) pageResources.getString(R.string.i18n_pages_h_min, remainingMinutes / 60, remainingMinutes % 60) else pageResources.getString(R.string.i18n_pages_min, remainingMinutes)),
+                                    text = pageResources.getString(R.string.i18n_pages_remaining, if (remainingMinutes >= 60) pageResources.getString(R.string.i18n_pages_h_min, (remainingMinutes / 60).toString(), (remainingMinutes % 60).toString()) else pageResources.getString(R.string.i18n_pages_min, remainingMinutes.toString())),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.error
                                 )
@@ -193,7 +193,7 @@ fun AppBlockerPage() {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = pageResources.getString(R.string.i18n_pages_app_groups, allGroups.size),
+                        text = pageResources.getString(R.string.i18n_pages_app_groups, allGroups.size.toString()),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -441,7 +441,7 @@ private fun AppGroupCard(
                     Spacer(modifier = Modifier.height(4.dp))
                     Row {
                         Text(
-                            text = pageResources.getString(R.string.i18n_pages_apps, group.getAppList().size),
+                            text = pageResources.getString(R.string.i18n_pages_apps, group.getAppList().size.toString()),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                         )
@@ -457,7 +457,7 @@ private fun AppGroupCard(
                         }
                     }
                     Text(
-                        text = pageResources.getString(R.string.i18n_pages_enabled_time_rules, rules.count { it.enabled }),
+                        text = pageResources.getString(R.string.i18n_pages_enabled_time_rules, (rules.count { it.enabled }).toString()),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -504,7 +504,7 @@ private fun AppGroupCard(
                 HorizontalDivider()
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = pageResources.getString(R.string.i18n_pages_apps_511acd, appList.size),
+                    text = pageResources.getString(R.string.i18n_pages_apps_511acd, appList.size.toString()),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
@@ -539,7 +539,7 @@ private fun AppGroupCard(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = pageResources.getString(R.string.i18n_pages_time_rules, rules.size),
+                    text = pageResources.getString(R.string.i18n_pages_time_rules, rules.size.toString()),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
@@ -707,12 +707,12 @@ private fun AppRulesCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = pageResources.getString(R.string.i18n_pages_time_rules_d09b16, rules.size),
+                        text = pageResources.getString(R.string.i18n_pages_time_rules_d09b16, rules.size.toString()),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
                     Text(
-                        text = pageResources.getString(R.string.i18n_pages_enabled_rules, rules.count { it.enabled }),
+                        text = pageResources.getString(R.string.i18n_pages_enabled_rules, (rules.count { it.enabled }).toString()),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -936,7 +936,7 @@ private fun GroupEditorSheet(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = pageResources.getString(R.string.i18n_pages_apps_511acd, vm.groupApps.size),
+                    text = pageResources.getString(R.string.i18n_pages_apps_511acd, vm.groupApps.size.toString()),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f)
                 )

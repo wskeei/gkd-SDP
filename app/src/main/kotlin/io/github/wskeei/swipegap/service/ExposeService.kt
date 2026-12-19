@@ -42,7 +42,7 @@ class ExposeService : Service() {
             }
 
             else -> {
-                toast(app.getString(R.string.i18n_overlay_unknown_call_expose_data, expose, data), forced = true)
+                toast(app.getString(R.string.i18n_overlay_unknown_call_expose_data, expose.toString(), data), forced = true)
             }
         }
     }

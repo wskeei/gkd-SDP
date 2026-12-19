@@ -223,7 +223,7 @@ fun useSubsManagePage(): ScaffoldExt {
                 ) { (selecting, count) ->
                     if (selecting) {
                         Text(
-                            text = if (count > 0) homeResources.getString(R.string.i18n_home_selected_alt_alt, count) else homeResources.getString(R.string.i18n_home_select_subscriptions),
+                            text = if (count > 0) homeResources.getString(R.string.i18n_home_selected_alt_alt, count.toString()) else homeResources.getString(R.string.i18n_home_select_subscriptions),
                         )
                     } else {
                         Text(
@@ -246,7 +246,7 @@ fun useSubsManagePage(): ScaffoldExt {
                                 selectedIds
                             }
                             if (canDeleteIds.isNotEmpty()) {
-                                val text = homeResources.getString(R.string.i18n_home_delete_the_selected_subscriptions, canDeleteIds.size).let { s ->
+                                val text = homeResources.getString(R.string.i18n_home_delete_the_selected_subscriptions, canDeleteIds.size.toString()).let { s ->
                                     if (selectedIds.contains(LOCAL_SUBS_ID)) homeResources.getString(R.string.i18n_home_n_nnote_local_subscriptions_are_excluded, s) else s
                                 }
                                 PerfIconButton(
@@ -517,7 +517,7 @@ fun useSubsManagePage(): ScaffoldExt {
                                 if (subItem.enable && !checked) {
                                     val attempt = AutoReenableDisableGuard.tryConsumeForDisable()
                                     if (!attempt.allowed) {
-                                        toast(homeResources.getString(R.string.i18n_home_daily_disable_limit_reached_it_resets_at, attempt.limit))
+                                        toast(homeResources.getString(R.string.i18n_home_daily_disable_limit_reached_it_resets_at, attempt.limit.toString()))
                                         return@launchAsFn
                                     }
                                 }

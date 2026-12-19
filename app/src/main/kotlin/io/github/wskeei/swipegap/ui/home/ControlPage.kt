@@ -363,7 +363,7 @@ fun useControlPage(): ScaffoldExt {
                     GroupedNavRow(
                         icon = PerfIcon.Android,
                         title = homeResources.getString(R.string.i18n_home_app_install_history),
-                        subtitle = if (installCount > 0) homeResources.getString(R.string.i18n_home_installs_and_removals_today, installCount) else homeResources.getString(R.string.i18n_home_view_installs_and_removals_from_the_last),
+                        subtitle = if (installCount > 0) homeResources.getString(R.string.i18n_home_installs_and_removals_today, installCount.toString()) else homeResources.getString(R.string.i18n_home_view_installs_and_removals_from_the_last),
                         onClickLabel = homeResources.getString(R.string.i18n_home_open_app_install_history),
                         onClick = { mainVm.navigatePage(AppInstallMonitorRoute) },
                     )
@@ -585,7 +585,7 @@ private fun TodaySnapshotSection(
                 title = homeResources.getString(R.string.i18n_home_blocks_alt),
                 value = "${m.interceptCount}",
                 unit = homeResources.getString(R.string.i18n_home_occurrences),
-                supporting = if (m.autoActionCount > 0) homeResources.getString(R.string.i18n_home_automatic_actions_alt, m.autoActionCount) else homeResources.getString(R.string.i18n_home_blocks_today),
+                supporting = if (m.autoActionCount > 0) homeResources.getString(R.string.i18n_home_automatic_actions_alt, m.autoActionCount.toString()) else homeResources.getString(R.string.i18n_home_blocks_today),
                 accent = palette.intercept,
                 modifier = Modifier
                     .weight(1f)
@@ -612,7 +612,7 @@ private fun TodaySnapshotSection(
                 title = homeResources.getString(R.string.i18n_home_usage_requests),
                 value = "${m.requestCount}",
                 unit = homeResources.getString(R.string.i18n_home_occurrences),
-                supporting = homeResources.getString(R.string.i18n_home_total_requested_min, m.totalRequestedMinutes),
+                supporting = homeResources.getString(R.string.i18n_home_total_requested_min, m.totalRequestedMinutes.toString()),
                 accent = palette.request,
                 modifier = Modifier
                     .weight(1f)
@@ -660,16 +660,16 @@ private fun CoreCapabilitiesSection(
         val usageStatus = when {
             !usageGuardEnabled -> homeResources.getString(R.string.i18n_home_off)
             usageGuardScopeMode == UsageGuardPolicy.SCOPE_GLOBAL_EXCEPT_WHITELIST -> homeResources.getString(R.string.i18n_home_active_globally)
-            else -> homeResources.getString(R.string.i18n_home_protected_apps, usageGuardProtectedCount)
+            else -> homeResources.getString(R.string.i18n_home_protected_apps, usageGuardProtectedCount.toString())
         }
         val focusStatus = when {
             focusModeActive -> homeResources.getString(R.string.i18n_home_focus_active)
-            focusRuleCount > 0 -> homeResources.getString(R.string.i18n_home_scheduled_rules, focusRuleCount)
+            focusRuleCount > 0 -> homeResources.getString(R.string.i18n_home_scheduled_rules, focusRuleCount.toString())
             else -> homeResources.getString(R.string.i18n_home_off)
         }
         val appBlockerActive = appBlockerRuleCount > 0 || appBlockerGroupCount > 0
         val appBlockerStatus = if (appBlockerActive) {
-            homeResources.getString(R.string.i18n_home_rules_app_groups, appBlockerRuleCount, appBlockerGroupCount)
+            homeResources.getString(R.string.i18n_home_rules_app_groups, appBlockerRuleCount.toString(), appBlockerGroupCount.toString())
         } else {
             homeResources.getString(R.string.i18n_home_no_rules_configured)
         }
@@ -916,7 +916,7 @@ private fun SubscriptionStatusCard(vm: HomeVm) {
                     )
                     Text(
                         text = if (usedSubsItemCount > 0) {
-                            homeResources.getString(R.string.i18n_home_active_subscriptions, usedSubsItemCount, subsStatus)
+                            homeResources.getString(R.string.i18n_home_active_subscriptions, usedSubsItemCount.toString(), subsStatus)
                         } else {
                             subsStatus
                         },

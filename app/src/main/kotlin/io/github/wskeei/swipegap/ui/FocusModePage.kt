@@ -331,9 +331,9 @@ private fun ActiveSessionCard(
                         val remainingMinutes = session.getRemainingTime() / 60000
                         Text(
                             text = if (remainingMinutes >= 60) {
-                                pageResources.getString(R.string.i18n_pages_h_min_remaining, remainingMinutes / 60, remainingMinutes % 60)
+                                pageResources.getString(R.string.i18n_pages_h_min_remaining, (remainingMinutes / 60).toString(), (remainingMinutes % 60).toString())
                             } else {
-                                pageResources.getString(R.string.i18n_pages_min_remaining, remainingMinutes)
+                                pageResources.getString(R.string.i18n_pages_min_remaining, remainingMinutes.toString())
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
@@ -656,7 +656,7 @@ private fun QuickStartSheet(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = pageResources.getString(R.string.i18n_pages_allowed_apps, vm.manualWhitelistApps.size),
+                    text = pageResources.getString(R.string.i18n_pages_allowed_apps, vm.manualWhitelistApps.size.toString()),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f)
                 )
@@ -910,7 +910,7 @@ private fun RuleEditorSheet(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = pageResources.getString(R.string.i18n_pages_allowed_apps, vm.ruleWhitelistApps.size),
+                    text = pageResources.getString(R.string.i18n_pages_allowed_apps, vm.ruleWhitelistApps.size.toString()),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f)
                 )
@@ -1120,7 +1120,7 @@ private fun LockRuleSheet(
             if (rule.isCurrentlyLocked) {
                 val remainingMinutes = ((rule.lockEndTime - System.currentTimeMillis()) / 60000).coerceAtLeast(0)
                 Text(
-                    text = pageResources.getString(R.string.i18n_pages_time_remaining, if (remainingMinutes >= 60) pageResources.getString(R.string.i18n_pages_h_min, remainingMinutes / 60, remainingMinutes % 60) else pageResources.getString(R.string.i18n_pages_min, remainingMinutes)),
+                    text = pageResources.getString(R.string.i18n_pages_time_remaining, if (remainingMinutes >= 60) pageResources.getString(R.string.i18n_pages_h_min, (remainingMinutes / 60).toString(), (remainingMinutes % 60).toString()) else pageResources.getString(R.string.i18n_pages_min, remainingMinutes.toString())),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary
                 )

@@ -148,7 +148,7 @@ fun SubsCategoryGroupPage(route: SubsCategoryGroupRoute) {
                         .map { g -> g to subs.getAppByGroup(g) },
                 )
                 if (updatedList.isNotEmpty()) {
-                    toast(pageResources.getString(R.string.i18n_pages_rules_reset, updatedList.size))
+                    toast(pageResources.getString(R.string.i18n_pages_rules_reset, updatedList.size.toString()))
                 } else {
                     toast(pageResources.getString(R.string.i18n_pages_no_rules_to_reset))
                 }

@@ -551,7 +551,7 @@ private fun UsageGuardRequestContent(
                             ) {
                                 Text(app.getString(R.string.i18n_overlay_choose_tags), style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    text = if (selectedTags.isEmpty()) app.getString(R.string.i18n_overlay_required) else app.getString(R.string.i18n_overlay_selected, selectedTags.size),
+                                    text = if (selectedTags.isEmpty()) app.getString(R.string.i18n_overlay_required) else app.getString(R.string.i18n_overlay_selected, selectedTags.size.toString()),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = if (selectedTags.isEmpty()) cs.onSurfaceVariant else cs.primary,
                                 )
@@ -659,9 +659,9 @@ private fun UsageGuardRequestContent(
                                 }
                                 OverlayStatusPill(
                                     text = if (reasonProgress.satisfied) {
-                                        app.getString(R.string.i18n_overlay_characters_requirement_met, reasonProgress.trimmedLength)
+                                        app.getString(R.string.i18n_overlay_characters_requirement_met, reasonProgress.trimmedLength.toString())
                                     } else {
-                                        app.getString(R.string.i18n_overlay_characters_still_needed, reasonProgress.remaining)
+                                        app.getString(R.string.i18n_overlay_characters_still_needed, reasonProgress.remaining.toString())
                                     },
                                     containerColor = statusBg,
                                     contentColor = statusFg,
@@ -731,7 +731,7 @@ private fun UsageGuardRequestContent(
                                 Text(app.getString(R.string.i18n_overlay_requested_time), style = MaterialTheme.typography.titleSmall)
                                 effectiveRequestedDurationMinutes?.let { minutes ->
                                     Text(
-                                        text = app.getString(R.string.i18n_overlay_min, minutes),
+                                        text = app.getString(R.string.i18n_overlay_min, minutes.toString()),
                                         style = MaterialTheme.typography.labelLarge.copy(
                                             fontWeight = FontWeight.SemiBold,
                                             fontFeatureSettings = "tnum",
@@ -747,7 +747,7 @@ private fun UsageGuardRequestContent(
                             ) {
                                 durationOptions.forEach { minutes ->
                                     LiquidGlassChip(
-                                        label = app.getString(R.string.i18n_overlay_duration_minutes_compact, minutes),
+                                        label = app.getString(R.string.i18n_overlay_duration_minutes_compact, minutes.toString()),
                                         selected = selectedDuration == minutes && !showCustomDuration,
                                         enabled = !isSubmitting,
                                         onClick = {

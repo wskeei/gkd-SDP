@@ -159,7 +159,7 @@ fun UrlBlockPage() {
                                 )
                                 val remainingMinutes = ((globalLock!!.lockEndTime - System.currentTimeMillis()) / 60000).coerceAtLeast(0)
                                 Text(
-                                    text = pageResources.getString(R.string.i18n_pages_remaining, if (remainingMinutes >= 60) pageResources.getString(R.string.i18n_pages_h_min, remainingMinutes / 60, remainingMinutes % 60) else pageResources.getString(R.string.i18n_pages_min, remainingMinutes)),
+                                    text = pageResources.getString(R.string.i18n_pages_remaining, if (remainingMinutes >= 60) pageResources.getString(R.string.i18n_pages_h_min, (remainingMinutes / 60).toString(), (remainingMinutes % 60).toString()) else pageResources.getString(R.string.i18n_pages_min, remainingMinutes.toString())),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.error
                                 )
@@ -180,7 +180,7 @@ fun UrlBlockPage() {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = pageResources.getString(R.string.i18n_pages_rule_groups, allGroups.size),
+                        text = pageResources.getString(R.string.i18n_pages_rule_groups, allGroups.size.toString()),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )

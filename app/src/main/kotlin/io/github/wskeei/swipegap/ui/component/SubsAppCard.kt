@@ -47,9 +47,9 @@ fun SubsAppCard(
             AppNameText(appInfo = data.appInfo, fallbackName = data.rawApp.name)
             if (rawApp.groups.isNotEmpty()) {
                 val enableDesc = when (data.enableSize) {
-                    0 -> pageResources.getString(R.string.i18n_pages_groups_off, rawApp.groups.size, rawApp.groups.size)
-                    rawApp.groups.size -> pageResources.getString(R.string.i18n_pages_rule_groups_80a606, rawApp.groups.size)
-                    else -> pageResources.getString(R.string.i18n_pages_groups_on_off, rawApp.groups.size, data.enableSize, rawApp.groups.size - data.enableSize)
+                    0 -> pageResources.getString(R.string.i18n_pages_groups_off, rawApp.groups.size.toString(), rawApp.groups.size.toString())
+                    rawApp.groups.size -> pageResources.getString(R.string.i18n_pages_rule_groups_80a606, rawApp.groups.size.toString())
+                    else -> pageResources.getString(R.string.i18n_pages_groups_on_off, rawApp.groups.size.toString(), data.enableSize.toString(), (rawApp.groups.size - data.enableSize).toString())
                 }
                 Text(
                     text = enableDesc,

@@ -164,7 +164,7 @@ internal fun RhythmGroupedBarChart(
                     borderWidth = 0.75.dp,
                 ) {
                     Text(
-                        text = homeResources.getString(R.string.i18n_home_blocks_requests, selectedCol.label, selectedCol.interceptCount, selectedCol.requestCount),
+                        text = homeResources.getString(R.string.i18n_home_blocks_requests, selectedCol.label, selectedCol.interceptCount.toString(), selectedCol.requestCount.toString()),
                         style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary,
@@ -368,7 +368,7 @@ internal fun RhythmGroupedBarChart(
         val selectedCol = columns.getOrNull(selectedIndex)
         if (selectedCol != null) {
             Text(
-                text = homeResources.getString(R.string.i18n_home_blocks_usage_requests, selectedCol.fullLabel, selectedCol.interceptCount, selectedCol.requestCount),
+                text = homeResources.getString(R.string.i18n_home_blocks_usage_requests, selectedCol.fullLabel, selectedCol.interceptCount.toString(), selectedCol.requestCount.toString()),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -497,7 +497,7 @@ internal fun RhythmLineTrendChart(
             ) {
                 Text(
                     text = homeResources.getString(R.string.i18n_home_selected, selectedPt.label, valText) +
-                        if (selectedPt.sampleCount > 1) homeResources.getString(R.string.i18n_home_mean_of_samples, selectedPt.sampleCount) else "",
+                        if (selectedPt.sampleCount > 1) homeResources.getString(R.string.i18n_home_mean_of_samples, selectedPt.sampleCount.toString()) else "",
                     style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                     fontWeight = FontWeight.SemiBold,
                     color = accentColor,
@@ -782,7 +782,7 @@ internal fun BreakdownDonutSection(
                             color = sliceColor,
                         )
                         Text(
-                            text = homeResources.getString(R.string.i18n_home_count, selectedSlice.count),
+                            text = homeResources.getString(R.string.i18n_home_count, selectedSlice.count.toString()),
                             style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(bottom = 3.dp),
@@ -839,7 +839,7 @@ internal fun BreakdownDonutSection(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = homeResources.getString(R.string.i18n_home_count_alt, slice.count, slice.shareText),
+                                text = homeResources.getString(R.string.i18n_home_count_alt, slice.count.toString(), slice.shareText),
                                 style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                                 color = if (isSelected) sliceColor else MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,

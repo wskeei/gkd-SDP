@@ -338,7 +338,7 @@ fun SelfControlIntervalInsightCard(
             SelfControlInsightPresentation.formatValue(it, presentation.selectedMetric)
         }
     } ?: "—"
-    val sampleCountText = app.getString(R.string.i18n_overlay_sample_count, stats.sampleCount)
+    val sampleCountText = app.getString(R.string.i18n_overlay_sample_count, stats.sampleCount.toString())
 
     val palette = LocalLiquidGlassPalette.current
     val cs = MaterialTheme.colorScheme
@@ -541,7 +541,7 @@ fun SelfControlIntervalInsightCard(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = if (detailsExpanded) app.getString(R.string.i18n_overlay_hide_data) else app.getString(R.string.i18n_overlay_view_data, presentation.textRows.size),
+                            text = if (detailsExpanded) app.getString(R.string.i18n_overlay_hide_data) else app.getString(R.string.i18n_overlay_view_data, presentation.textRows.size.toString()),
                             style = MaterialTheme.typography.labelMedium,
                             color = cs.primary,
                         )
@@ -568,7 +568,7 @@ fun SelfControlIntervalInsightCard(
                                 ) {
                                     Text(
                                         text = if (row.sampleCount > 1) {
-                                            app.getString(R.string.i18n_overlay_n, row.label, row.sampleCount)
+                                            app.getString(R.string.i18n_overlay_n, row.label, row.sampleCount.toString())
                                         } else {
                                             row.label
                                         },

@@ -336,7 +336,7 @@ private fun ActionLogStatsView(vm: ActionLogVm) {
             ) {
                 Text(text = stat.date, style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    text = pageResources.getString(R.string.i18n_pages_triggers, stat.count),
+                    text = pageResources.getString(R.string.i18n_pages_triggers, stat.count.toString()),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.secondary
                 )
@@ -477,7 +477,7 @@ private fun ActionLogCard(
                             Text(
                                 text = actionLog.subsNameSnapshot?.takeUnless { it == subscription?.name }
                                     ?: subscription?.displayName
-                                    ?: pageResources.getString(R.string.i18n_pages_id_value, actionLog.subsId)
+                                    ?: pageResources.getString(R.string.i18n_pages_id_value, actionLog.subsId.toString())
                             )
                             val lineHeightDp = LocalDensity.current.run {
                                 LocalTextStyle.current.lineHeight.toDp()
@@ -506,7 +506,7 @@ private fun ActionLogCard(
                         val groupDesc = actionLog.groupNameSnapshot?.takeUnless { it == group?.name }
                             ?: preset?.displayGroupName
                             ?: group?.name
-                            ?: pageResources.getString(R.string.i18n_pages_rule_group, actionLog.groupKey)
+                            ?: pageResources.getString(R.string.i18n_pages_rule_group, actionLog.groupKey.toString())
                         val textColor = LocalContentColor.current.let {
                             if (group == null && actionLog.groupNameSnapshot == null) it.copy(alpha = 0.5f) else it
                         }
@@ -585,12 +585,12 @@ private fun ActionLogDialog(
     val displaySubscriptionName = presentationName(
         snapshot = actionLog.subsNameSnapshot?.takeUnless { it == currentSubscription?.name },
         current = currentSubscription?.displayName,
-        fallback = pageResources.getString(R.string.i18n_pages_id_value, actionLog.subsId),
+        fallback = pageResources.getString(R.string.i18n_pages_id_value, actionLog.subsId.toString()),
     )
     val displayGroupName = presentationName(
         snapshot = actionLog.groupNameSnapshot?.takeUnless { it == currentGroup?.name },
         current = preset?.displayGroupName ?: currentGroup?.name,
-        fallback = pageResources.getString(R.string.i18n_pages_rule_group, actionLog.groupKey),
+        fallback = pageResources.getString(R.string.i18n_pages_rule_group, actionLog.groupKey.toString()),
     )
     val displayRuleName = presentationName(
         snapshot = actionLog.ruleNameSnapshot?.takeUnless { it == currentRule?.name },
@@ -648,7 +648,7 @@ private fun ActionLogDialog(
                     modifier = Modifier.padding(top = 4.dp),
                 )
                 Text(
-                    text = pageResources.getString(R.string.i18n_pages_subscription_v, displaySubscriptionName, actionLog.subsVersion),
+                    text = pageResources.getString(R.string.i18n_pages_subscription_v, displaySubscriptionName, actionLog.subsVersion.toString()),
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(top = 4.dp),
                 )
@@ -658,7 +658,7 @@ private fun ActionLogDialog(
                     modifier = Modifier.padding(top = 2.dp),
                 )
                 Text(
-                    text = pageResources.getString(R.string.i18n_pages_rule_id_grouptype_groupkey, actionLog.groupType, actionLog.groupKey) +
+                    text = pageResources.getString(R.string.i18n_pages_rule_id_grouptype_groupkey, actionLog.groupType.toString(), actionLog.groupKey.toString()) +
                         "index=${actionLog.ruleIndex}, ${actionLog.ruleKey?.let { "key=$it" } ?: pageResources.getString(R.string.i18n_pages_no_key_set)}",
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(top = 2.dp),

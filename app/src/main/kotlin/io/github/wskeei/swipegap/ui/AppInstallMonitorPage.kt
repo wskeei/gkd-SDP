@@ -194,7 +194,7 @@ fun AppInstallMonitorPage() {
                                             )
                                             val installWaitDays = (System.currentTimeMillis() - app.installTime) / (1000 * 60 * 60 * 24)
                                             Text(
-                                                pageResources.getString(R.string.i18n_pages_installed_days_installed, formatTime(app.installTime), installWaitDays),
+                                                pageResources.getString(R.string.i18n_pages_installed_days_installed, formatTime(app.installTime), installWaitDays.toString()),
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                                             )
@@ -202,7 +202,7 @@ fun AppInstallMonitorPage() {
                                                 val uninstallDate = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date(app.uninstallTime))
                                                 val durationDays = (app.uninstallTime - app.installTime) / (1000 * 60 * 60 * 24)
                                                 Text(
-                                                    pageResources.getString(R.string.i18n_pages_uninstalled_days_installed, uninstallDate, durationDays),
+                                                    pageResources.getString(R.string.i18n_pages_uninstalled_days_installed, uninstallDate, durationDays.toString()),
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.error.copy(alpha = 0.8f)
                                                 )
@@ -347,7 +347,7 @@ private fun HeatmapGrid(
                                     else -> Color(0xFF00C853)
                                 }
                             )
-                            .semantics { contentDescription = pageResources.getString(R.string.i18n_pages_apps_e86ac6, date, count) }
+                            .semantics { contentDescription = pageResources.getString(R.string.i18n_pages_apps_e86ac6, date, count.toString()) }
                             .clickable { onDateClick(date) },
                         contentAlignment = Alignment.Center
                     ) {}

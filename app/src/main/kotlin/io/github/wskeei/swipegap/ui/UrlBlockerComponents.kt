@@ -132,7 +132,7 @@ fun UrlGroupCard(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = pageResources.getString(R.string.i18n_pages_urls, urlRules.size),
+                    text = pageResources.getString(R.string.i18n_pages_urls, urlRules.size.toString()),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
@@ -153,7 +153,7 @@ fun UrlGroupCard(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = pageResources.getString(R.string.i18n_pages_time_rules, rules.size),
+                    text = pageResources.getString(R.string.i18n_pages_time_rules, rules.size.toString()),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
@@ -319,7 +319,7 @@ fun UrlItemCard(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = pageResources.getString(R.string.i18n_pages_time_rules, timeRules.size),
+                    text = pageResources.getString(R.string.i18n_pages_time_rules, timeRules.size.toString()),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )

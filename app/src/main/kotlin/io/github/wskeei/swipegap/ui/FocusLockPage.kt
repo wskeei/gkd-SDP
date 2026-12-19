@@ -395,7 +395,7 @@ fun FocusLockPage() {
                                         toast(pageResources.getString(R.string.i18n_pages_cannot_turn_off_the_guard_while))
 
                                     is AccessibilityGuardController.DisableResult.BlockedByQuota ->
-                                        toast(pageResources.getString(R.string.i18n_pages_daily_turn_off_limit_reached_resets, result.limit))
+                                        toast(pageResources.getString(R.string.i18n_pages_daily_turn_off_limit_reached_resets, result.limit.toString()))
 
                                     AccessibilityGuardController.DisableResult.Disabled,
                                     AccessibilityGuardController.DisableResult.NoChange -> Unit
@@ -454,8 +454,8 @@ fun FocusLockPage() {
                     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(pageResources.getString(R.string.i18n_pages_automatic_re_enabling_is_always_on_99858c))
                         Text(pageResources.getString(R.string.i18n_pages_next_automatic_check, nextEnforceText))
-                        Text(pageResources.getString(R.string.i18n_pages_used_today, autoReenableUiState.dailyDisableUsed, autoReenableUiState.dailyDisableLimit))
-                        Text(pageResources.getString(R.string.i18n_pages_remaining_e0e69a, autoReenableUiState.dailyDisableRemaining))
+                        Text(pageResources.getString(R.string.i18n_pages_used_today, autoReenableUiState.dailyDisableUsed.toString(), autoReenableUiState.dailyDisableLimit.toString()))
+                        Text(pageResources.getString(R.string.i18n_pages_remaining_e0e69a, autoReenableUiState.dailyDisableRemaining.toString()))
                         Text(pageResources.getString(R.string.i18n_pages_next_reset, nextDailyResetText))
                         if (!autoReenableUiState.canEditInterval) {
                             Text(pageResources.getString(R.string.i18n_pages_on_cooldown_next_change, nextEditableText))
@@ -1234,7 +1234,7 @@ fun AutoReenableGuardCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = pageResources.getString(R.string.i18n_pages_turn_offs_today_remaining, autoReenableUiState.dailyDisableUsed, autoReenableUiState.dailyDisableLimit, autoReenableUiState.dailyDisableRemaining),
+                text = pageResources.getString(R.string.i18n_pages_turn_offs_today_remaining, autoReenableUiState.dailyDisableUsed.toString(), autoReenableUiState.dailyDisableLimit.toString(), autoReenableUiState.dailyDisableRemaining.toString()),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -1370,7 +1370,7 @@ fun AppBlockerCard(
                     text = if (enabledRuleCount == 0) {
                         pageResources.getString(R.string.i18n_pages_not_active_yet_add_a_time)
                     } else {
-                        pageResources.getString(R.string.i18n_pages_app_groups_enabled_rules, enabledGroupCount, enabledRuleCount)
+                        pageResources.getString(R.string.i18n_pages_app_groups_enabled_rules, enabledGroupCount.toString(), enabledRuleCount.toString())
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant

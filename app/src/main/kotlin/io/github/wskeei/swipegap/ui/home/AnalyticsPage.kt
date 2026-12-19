@@ -154,9 +154,9 @@ fun useAnalyticsPage(): ScaffoldExt {
                         value = "${m.interceptCount}",
                         unit = homeResources.getString(R.string.i18n_home_occurrences),
                         supporting = if (m.autoActionCount > 0) {
-                            homeResources.getString(R.string.i18n_home_automatic_actions, m.autoActionCount)
+                            homeResources.getString(R.string.i18n_home_automatic_actions, m.autoActionCount.toString())
                         } else {
-                            homeResources.getString(R.string.i18n_home_valid_intervals, m.validInterceptIntervals)
+                            homeResources.getString(R.string.i18n_home_valid_intervals, m.validInterceptIntervals.toString())
                         },
                         accent = palette.intercept,
                         modifier = Modifier
@@ -188,7 +188,7 @@ fun useAnalyticsPage(): ScaffoldExt {
                         title = homeResources.getString(R.string.i18n_home_usage_requests),
                         value = "${m.requestCount}",
                         unit = homeResources.getString(R.string.i18n_home_occurrences),
-                        supporting = homeResources.getString(R.string.i18n_home_total_requested_min, m.totalRequestedMinutes),
+                        supporting = homeResources.getString(R.string.i18n_home_total_requested_min, m.totalRequestedMinutes.toString()),
                         accent = palette.request,
                         modifier = Modifier
                             .weight(1f)
@@ -276,7 +276,7 @@ fun useAnalyticsPage(): ScaffoldExt {
                         supporting = if (m.interceptDeltaText != "—") {
                             homeResources.getString(R.string.i18n_home_previous_period_comparison_alt_alt, m.interceptDeltaText)
                         } else {
-                            homeResources.getString(R.string.i18n_home_valid_samples, m.validInterceptIntervals)
+                            homeResources.getString(R.string.i18n_home_valid_samples, m.validInterceptIntervals.toString())
                         },
                         accent = palette.request,
                         modifier = Modifier
@@ -286,7 +286,7 @@ fun useAnalyticsPage(): ScaffoldExt {
                     AnalyticsKpiCard(
                         title = homeResources.getString(R.string.i18n_home_peak_period),
                         value = m.peakPeriodLabel,
-                        unit = if (m.peakPeriodCount > 0) homeResources.getString(R.string.i18n_home_count_alt_alt, m.peakPeriodCount) else null,
+                        unit = if (m.peakPeriodCount > 0) homeResources.getString(R.string.i18n_home_count_alt_alt, m.peakPeriodCount.toString()) else null,
                         supporting = m.peakHintText,
                         accent = palette.warning,
                         modifier = Modifier

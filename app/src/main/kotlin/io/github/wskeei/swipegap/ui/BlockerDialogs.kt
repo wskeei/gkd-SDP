@@ -111,7 +111,7 @@ internal fun BlockerLockSheet(
                 val remaining = currentLockEndTime - System.currentTimeMillis()
                 val remainingMinutes = (remaining / 60000).coerceAtLeast(0)
                 Text(
-                    text = pageResources.getString(R.string.i18n_pages_time_remaining, if (remainingMinutes >= 60) pageResources.getString(R.string.i18n_pages_h_min, remainingMinutes / 60, remainingMinutes % 60) else pageResources.getString(R.string.i18n_pages_min, remainingMinutes)),
+                    text = pageResources.getString(R.string.i18n_pages_time_remaining, if (remainingMinutes >= 60) pageResources.getString(R.string.i18n_pages_h_min, (remainingMinutes / 60).toString(), (remainingMinutes % 60).toString()) else pageResources.getString(R.string.i18n_pages_min, remainingMinutes.toString())),
                     style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(bottom = 16.dp)

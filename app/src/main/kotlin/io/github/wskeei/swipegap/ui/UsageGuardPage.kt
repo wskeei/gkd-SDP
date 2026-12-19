@@ -200,7 +200,7 @@ fun UsageGuardPage() {
                     )
                     CompactInfoRow(
                         label = pageResources.getString(R.string.i18n_pages_quick_durations),
-                        value = durationOptions.joinToString(" / ") { pageResources.getString(R.string.i18n_pages_min, it) },
+                        value = durationOptions.joinToString(" / ") { pageResources.getString(R.string.i18n_pages_min, it.toString()) },
                     )
                     Text(
                         text = UsageGuardUiStatePolicy.protectionStatusAutoReenableMessage(),
@@ -296,7 +296,7 @@ fun UsageGuardPage() {
                                         }
                                     },
                                     modifier = Modifier.width(112.dp),
-                                    label = { Text(pageResources.getString(R.string.i18n_pages_option, index + 1)) },
+                                    label = { Text(pageResources.getString(R.string.i18n_pages_option, (index + 1).toString())) },
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 )
@@ -826,7 +826,7 @@ private fun HistoryRow(record: UsageGuardRecord, appName: String) {
         Text(record.tagNames.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
         Text(record.reasonText, style = MaterialTheme.typography.bodyMedium)
         Text(
-            pageResources.getString(R.string.i18n_pages_requested_min_used, record.requestedDurationMinutes, UsageGuardReviewPolicy.formatUsedDuration(UsageGuardReviewPolicy.effectiveUsedSeconds(record))),
+            pageResources.getString(R.string.i18n_pages_requested_min_used, record.requestedDurationMinutes.toString(), UsageGuardReviewPolicy.formatUsedDuration(UsageGuardReviewPolicy.effectiveUsedSeconds(record))),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

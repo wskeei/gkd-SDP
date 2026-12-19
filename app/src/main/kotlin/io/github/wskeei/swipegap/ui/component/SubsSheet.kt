@@ -117,7 +117,7 @@ fun SubsSheet(
             sheetState = sheetState,
         ) {
             val subscription = subsIdToRaw[subsItem.id]
-            val showName = subscription?.displayName ?: pageResources.getString(R.string.i18n_pages_id_value, subsItem.id)
+            val showName = subscription?.displayName ?: pageResources.getString(R.string.i18n_pages_id_value, subsItem.id.toString())
             val childModifier = remember {
                 Modifier
                     .fillMaxWidth()
@@ -140,7 +140,7 @@ fun SubsSheet(
                     Column(
                         modifier = childModifier.clearAndSetSemantics {
                             contentDescription =
-                                pageResources.getString(R.string.i18n_pages_author_version_v_updated, subscription.author ?: pageResources.getString(R.string.i18n_pages_unknown), subscription.version, subsItem.mtimeStr)
+                                pageResources.getString(R.string.i18n_pages_author_version_v_updated, subscription.author ?: pageResources.getString(R.string.i18n_pages_unknown), subscription.version.toString(), subsItem.mtimeStr)
                         }
                     ) {
                         Row(
@@ -216,7 +216,7 @@ fun SubsSheet(
                                     style = MaterialTheme.typography.labelLarge,
                                 )
                                 Text(
-                                    text = if (subscription.globalGroups.isNotEmpty()) pageResources.getString(R.string.i18n_pages_global_rules_40d146, subscription.globalGroups.size) else pageResources.getString(R.string.i18n_pages_none),
+                                    text = if (subscription.globalGroups.isNotEmpty()) pageResources.getString(R.string.i18n_pages_global_rules_40d146, subscription.globalGroups.size.toString()) else pageResources.getString(R.string.i18n_pages_none),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.let {
                                         if (subscription.globalGroups.isEmpty()) {
@@ -252,7 +252,7 @@ fun SubsSheet(
                                     style = MaterialTheme.typography.labelLarge,
                                 )
                                 Text(
-                                    text = if (subscription.appGroups.isNotEmpty()) pageResources.getString(R.string.i18n_pages_apps_rules, subscription.apps.size, subscription.appGroups.size) else pageResources.getString(R.string.i18n_pages_none),
+                                    text = if (subscription.appGroups.isNotEmpty()) pageResources.getString(R.string.i18n_pages_apps_rules, subscription.apps.size.toString(), subscription.appGroups.size.toString()) else pageResources.getString(R.string.i18n_pages_none),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.let {
                                         if (subscription.appGroups.isEmpty()) {
@@ -289,7 +289,7 @@ fun SubsSheet(
                                     style = MaterialTheme.typography.labelLarge,
                                 )
                                 Text(
-                                    text = if (subscription.categories.isNotEmpty()) pageResources.getString(R.string.i18n_pages_categories, subscription.categories.size) else pageResources.getString(R.string.i18n_pages_none),
+                                    text = if (subscription.categories.isNotEmpty()) pageResources.getString(R.string.i18n_pages_categories, subscription.categories.size.toString()) else pageResources.getString(R.string.i18n_pages_none),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.let {
                                         if (subscription.categories.isEmpty()) {

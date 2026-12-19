@@ -181,7 +181,7 @@ fun SelfControlWindowChart(
                     )
                 } else if (inspectedPoint.sampleCount > 1) {
                     Text(
-                        text = app.getString(R.string.i18n_overlay_mean_of, inspectedPoint.sampleCount),
+                        text = app.getString(R.string.i18n_overlay_mean_of, inspectedPoint.sampleCount.toString()),
                         style = MaterialTheme.typography.labelSmall,
                         color = cs.onSurfaceVariant,
                         maxLines = 1,

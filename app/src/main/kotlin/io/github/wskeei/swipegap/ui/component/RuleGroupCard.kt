@@ -347,7 +347,7 @@ fun BatchActionButtonGroup(vm: ViewModel, selectedDataSet: Set<ShowGroupState>) 
             )
             val list = batchUpdateGroupEnable(selectedDataSet, false)
             if (list.isNotEmpty()) {
-                toast(pageResources.getString(R.string.i18n_pages_rules_turned_off, list.size))
+                toast(pageResources.getString(R.string.i18n_pages_rules_turned_off, list.size.toString()))
             } else {
                 toast(pageResources.getString(R.string.i18n_pages_no_rules_changed))
             }
@@ -363,7 +363,7 @@ fun BatchActionButtonGroup(vm: ViewModel, selectedDataSet: Set<ShowGroupState>) 
             )
             val list = batchUpdateGroupEnable(selectedDataSet, true)
             if (list.isNotEmpty()) {
-                toast(pageResources.getString(R.string.i18n_pages_rules_enabled, list.size))
+                toast(pageResources.getString(R.string.i18n_pages_rules_enabled, list.size.toString()))
             } else {
                 toast(pageResources.getString(R.string.i18n_pages_no_rules_changed))
             }
@@ -379,7 +379,7 @@ fun BatchActionButtonGroup(vm: ViewModel, selectedDataSet: Set<ShowGroupState>) 
             )
             val list = batchUpdateGroupEnable(selectedDataSet, null)
             if (list.isNotEmpty()) {
-                toast(pageResources.getString(R.string.i18n_pages_rule_switches_reset, list.size))
+                toast(pageResources.getString(R.string.i18n_pages_rule_switches_reset, list.size.toString()))
             } else {
                 toast(pageResources.getString(R.string.i18n_pages_no_rules_changed))
             }

@@ -412,7 +412,7 @@ private fun MainInterceptContent(
                                 .fillMaxWidth()
                                 .height(50.dp),
                         ) {
-                            Text(app.getString(R.string.i18n_overlay_open_an_allowed_app, whitelist.size))
+                            Text(app.getString(R.string.i18n_overlay_open_an_allowed_app, whitelist.size.toString()))
                         }
                         LiquidGlassTonalButton(
                             onClick = { homeRejected = !onGoHome() },
@@ -492,7 +492,7 @@ private fun WhitelistPickerContent(
                             color = cs.onSurface,
                         )
                         Text(
-                            text = app.getString(R.string.i18n_overlay_available_apps, whitelist.size),
+                            text = app.getString(R.string.i18n_overlay_available_apps, whitelist.size.toString()),
                             style = MaterialTheme.typography.bodySmall,
                             color = cs.onSurfaceVariant,
                         )

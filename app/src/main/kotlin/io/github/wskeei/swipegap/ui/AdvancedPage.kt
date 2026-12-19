@@ -104,7 +104,7 @@ fun AdvancedPage() {
     var showEditPortDlg by vm.showEditPortDlgFlow.asMutableState()
     if (showEditPortDlg) {
         val portRange = remember { 1000 to 65535 }
-        val placeholderText = remember { pageResources.getString(R.string.i18n_pages_enter_a_whole_number_from_to, portRange.first, portRange.second) }
+        val placeholderText = remember { pageResources.getString(R.string.i18n_pages_enter_a_whole_number_from_to, portRange.first.toString(), portRange.second.toString()) }
         var value by remember {
             mutableStateOf(store.httpServerPort.toString())
         }

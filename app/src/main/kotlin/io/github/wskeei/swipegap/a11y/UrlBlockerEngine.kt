@@ -314,7 +314,7 @@ object UrlBlockerEngine {
             putExtra(InterceptOverlayService.EXTRA_SUBJECT_ID, rule.id.toString())
             putExtra(
                 InterceptOverlayService.EXTRA_SUBJECT_LABEL,
-                rule.name.ifBlank { app.getString(R.string.i18n_overlay_website_rule, rule.id) },
+                rule.name.ifBlank { app.getString(R.string.i18n_overlay_website_rule, rule.id.toString()) },
             )
             putExtra(InterceptOverlayService.EXTRA_URL_RULE_ID, rule.id)
             putExtra(InterceptOverlayService.EXTRA_URL_RULE_NAME, rule.name)

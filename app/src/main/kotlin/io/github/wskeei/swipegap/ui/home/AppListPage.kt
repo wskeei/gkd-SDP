@@ -121,7 +121,7 @@ fun AppListPage() {
     val ruleSummary by ruleSummaryFlow.collectAsState()
 
     val globalDesc = if (ruleSummary.globalGroups.isNotEmpty()) {
-        homeResources.getString(R.string.i18n_home_global, ruleSummary.globalGroups.size)
+        homeResources.getString(R.string.i18n_home_global, ruleSummary.globalGroups.size.toString())
     } else {
         null
     }
@@ -378,10 +378,10 @@ fun AppListPage() {
                         val appGroups = ruleSummary.appIdToAllGroups[appInfo.id] ?: emptyList()
                         val appDesc = if (appGroups.isNotEmpty()) {
                             when (val disabledCount = appGroups.count { g -> !g.enable }) {
-                                0 -> homeResources.getString(R.string.i18n_home_rule_groups, appGroups.size)
-                                appGroups.size -> homeResources.getString(R.string.i18n_home_rule_groups_off, appGroups.size, disabledCount)
+                                0 -> homeResources.getString(R.string.i18n_home_rule_groups, appGroups.size.toString())
+                                appGroups.size -> homeResources.getString(R.string.i18n_home_rule_groups_off, appGroups.size.toString(), disabledCount.toString())
                                 else -> {
-                                    homeResources.getString(R.string.i18n_home_rule_groups_on_off, appGroups.size, appGroups.size - disabledCount, disabledCount)
+                                    homeResources.getString(R.string.i18n_home_rule_groups_on_off, appGroups.size.toString(), (appGroups.size - disabledCount).toString(), disabledCount.toString())
                                 }
                             }
                         } else {

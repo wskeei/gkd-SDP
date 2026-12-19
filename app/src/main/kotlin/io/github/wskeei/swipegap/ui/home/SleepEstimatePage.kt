@@ -227,7 +227,7 @@ private fun SleepTrendCard(trend: SleepTrendPresentation) {
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(
-                text = homeResources.getString(R.string.i18n_home_complete_days_missing_days_are_excluded_from, trend.completeCount, trend.oldestFirst.size),
+                text = homeResources.getString(R.string.i18n_home_complete_days_missing_days_are_excluded_from, trend.completeCount.toString(), trend.oldestFirst.size.toString()),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

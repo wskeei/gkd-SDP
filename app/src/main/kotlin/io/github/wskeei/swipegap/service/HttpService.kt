@@ -103,7 +103,7 @@ class HttpService : Service(), OnSimpleLife by DefaultSimpleLifeImpl() {
                         value = null
                     }
                     if (!isPortAvailable(port)) {
-                        toast(app.getString(R.string.i18n_overlay_port_is_already_in_use_choose_another_port_and_try_again, port))
+                        toast(app.getString(R.string.i18n_overlay_port_is_already_in_use_choose_another_port_and_try_again, port.toString()))
                         stopSelf()
                         return@collect
                     }

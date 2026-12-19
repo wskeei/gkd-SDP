@@ -124,7 +124,7 @@ fun SubsItemCard(
                 if (subscription != null) {
                     Text(
                         modifier = Modifier.semantics {
-                            contentDescription = pageResources.getString(R.string.i18n_pages_subscription_order_name, index, subscription.displayName)
+                            contentDescription = pageResources.getString(R.string.i18n_pages_subscription_order_name, index.toString(), subscription.displayName)
                         },
                         text = "$index. ${subscription.displayName}",
                         maxLines = 1,
@@ -156,7 +156,7 @@ fun SubsItemCard(
                             }
                             Text(
                                 modifier = Modifier.semantics {
-                                    contentDescription = pageResources.getString(R.string.i18n_pages_subscription_version, subscription.version)
+                                    contentDescription = pageResources.getString(R.string.i18n_pages_subscription_version, subscription.version.toString())
                                 },
                                 text = "v" + (subscription.version.toString()),
                                 style = MaterialTheme.typography.labelSmall,
@@ -180,7 +180,7 @@ fun SubsItemCard(
                     }
                 } else {
                     Text(
-                        text = pageResources.getString(R.string.i18n_pages_id_value, subsItem.id),
+                        text = pageResources.getString(R.string.i18n_pages_id_value, subsItem.id.toString()),
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis,
