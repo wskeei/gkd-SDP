@@ -52,12 +52,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import io.github.wskeei.swipegap.META
 import io.github.wskeei.swipegap.MainActivity
 import io.github.wskeei.swipegap.R
 import io.github.wskeei.swipegap.permission.canDrawOverlaysState
@@ -473,6 +475,67 @@ fun useSettingsPage(): ScaffoldExt {
                         )
                     }
                 }
+
+                LiquidGlassInsetDivider()
+                val statusRunning by StatusService.isRunning.collectAsState()
+                var statusStarting by remember { mutableStateOf(false) }
+                var statusStartFailed by rememberSaveable { mutableStateOf(false) }
+                LaunchedEffect(statusRunning) {
+                    if (statusRunning) {
+                        statusStartFailed = false
+                    }
+                }
+                val statusChecked = statusRunning && store.enableStatusService
+                val onStatusCheckedChange = vm.viewModelScope.launchAsFn<Boolean> { enabled ->
+                    if (statusStarting) return@launchAsFn
+                    if (enabled) {
+                        statusStartFailed = false
+                        statusStarting = true
+                        try {
+                            val started = StatusService.requestStart(context)
+                            if (!started) {
+                                statusStartFailed = true
+                                toast(homeResources.getString(R.string.home_details_persistent_notification_start_failed))
+                            }
+                        } catch (e: CancellationException) {
+                            if (!StatusService.isRunning.value) {
+                                statusStartFailed = true
+                            }
+                            throw e
+                        } catch (e: Throwable) {
+                            statusStartFailed = true
+                            throw e
+                        } finally {
+                            statusStarting = false
+                        }
+                    } else if (storeFlow.value.accessibilityGuardEnabled) {
+                        toast(homeResources.getString(R.string.i18n_home_turn_off_accessibility_protection_first))
+                    } else {
+                        statusStartFailed = false
+                        StatusService.stop()
+                        storeFlow.update { it.copy(enableStatusService = false) }
+                    }
+                }
+                val statusSubtitle = when {
+                    statusStarting -> homeResources.getString(R.string.home_details_persistent_notification_starting)
+                    statusStartFailed -> homeResources.getString(R.string.home_details_persistent_notification_start_failed)
+                    META.isGkdChannel && store.accessibilityGuardEnabled && statusRunning -> {
+                        homeResources.getString(R.string.home_details_persistent_notification_guard_active)
+                    }
+                    store.enableStatusService && !statusRunning -> {
+                        homeResources.getString(R.string.home_details_persistent_notification_not_running)
+                    }
+                    else -> homeResources.getString(R.string.i18n_home_show_service_status_and_statistics)
+                }
+                val onStatusRowClick = throttle { onStatusCheckedChange(!statusChecked) }
+                TextSwitch(
+                    title = homeResources.getString(R.string.i18n_home_persistent_notification),
+                    subtitle = statusSubtitle,
+                    checked = statusChecked,
+                    enabled = !statusStarting,
+                    onClick = if (statusStarting) null else onStatusRowClick,
+                    onCheckedChange = onStatusCheckedChange,
+                )
 
                 LiquidGlassInsetDivider()
                 val subsStatus by vm.subsStatusFlow.collectAsState()

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_details_persistent_notification_start_failed">"Could not start the persistent notification. Check notification permission and background restrictions, then try again."</string>
+    <string name="home_details_persistent_notification_guard_active">"Show service status and statistics · Cannot be turned off while accessibility guard is active"</string>
+    <string name="home_details_persistent_notification_not_running">"Enabled, but the persistent notification is not running. Tap to start again."</string>
+    <string name="home_details_persistent_notification_starting">"Starting persistent notification…"</string>
+
+    <string name="home_details_title">"Runtime details"</string>
+    <string name="home_details_section_runtime">"Runtime and service"</string>
+    <string name="home_details_section_other_issues">"Other issues"</string>
+    <string name="home_details_section_notification">"Persistent notification"</string>
+    <string name="home_details_section_triggers">"Troubleshoot recent triggers"</string>
+
+    <string name="home_details_mode_status_connected">"%1$s · Connected"</string>
+    <string name="home_details_mode_status_switching">"%1$s · Switching"</string>
+    <string name="home_details_mode_status_disconnected">"%1$s · Not connected"</string>
+    <string name="home_details_switching_mode">"Switching operating mode… Wait for the current switch to finish."</string>
+
+    <string name="home_details_pause_explanation_title">"Paused for selected apps"</string>
+    <string name="home_details_pause_explanation_body">"The service is paused because the current app is on your allowlist. It resumes automatically after you leave allowlisted apps, provided Android keeps SwipeGap running in the background."</string>
+    <string name="home_details_manage_pause_allowlist">"Manage paused apps allowlist"</string>
+    <string name="home_details_manage_pause_allowlist_subtitle">"View or edit apps where the service pauses automatically"</string>
+
+    <string name="home_details_issue_app_ops_title">"Restricted settings"</string>
+    <string name="home_details_issue_app_ops_body">"Android restricted settings may block accessibility or background services. Open the guide to allow them."</string>
+    <string name="home_details_issue_overlay_title">"Overlay permission missing"</string>
+    <string name="home_details_issue_overlay_body">"Usage request prompts and blocking screens cannot appear until Display over other apps is allowed."</string>
+    <string name="home_details_issue_notification_title">"Persistent notification not running"</string>
+    <string name="home_details_issue_notification_body">"The persistent notification failed to start or stopped. Open Settings to check and restart it."</string>
+    <string name="home_details_issue_subscription_title">"Subscription load or update failed"</string>
+    <string name="home_details_issue_subscription_body">"One or more subscriptions could not be loaded or refreshed. Open Pause to review subscriptions."</string>
+    <string name="home_details_open_notification_settings">"Go to notification settings"</string>
+    <string name="home_details_open_pause_subscriptions">"Open Pause to review subscriptions"</string>
+
+    <string name="home_details_notification_settings_title">"Manage in Settings"</string>
+    <string name="home_details_notification_status_running">"Running · Tap to manage in Settings"</string>
+    <string name="home_details_notification_status_guard_running">"Running · Protected by accessibility guard"</string>
+    <string name="home_details_notification_status_not_running">"Enabled, but not currently running · Tap to check in Settings"</string>
+    <string name="home_details_notification_status_off">"Off · Tap to turn on in Settings"</string>
+
+    <string name="home_details_latest_trigger_title">"Locate latest trigger"</string>
+    <string name="home_details_no_recent_trigger">"No recent triggers recorded yet. You can still view global rule activity above."</string>
+</resources>
