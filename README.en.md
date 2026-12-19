@@ -26,6 +26,7 @@ Install the stable APK, open Home and follow the [accessibility setup](docs/guid
 - **Alipay:** Under Settings → App list → Alipay, enable automatic return separately for Index+, Gold, Stocks and Funds. A separate preset exits stock and index quote details, including those opened from search. Search results and the main finance page remain accessible.
 - **Pinduoduo:** Under Settings → App list → Pinduoduo, enable the Duoduo Video preset to tap the in-page back button when you enter the video tab. Both apps require the local subscription and rule matching to be enabled.
 - **Taobao:** Under Settings → App list → Taobao, enable Exit Taobao Video with the local subscription and rule matching enabled. Opening the Video tab switches you back to Home. If the bottom bar is hidden, the preset presses Back first to reveal it.
+- **JD.com:** Under Settings → App list → JD.com, enable Exit JD Discover. With the local subscription and rule matching enabled, opening the Discover tab triggers Back.
 
 ## Install, build and contribute
 
