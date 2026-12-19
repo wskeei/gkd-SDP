@@ -25,8 +25,10 @@ class AutoReleaseTest(unittest.TestCase):
     def git(self, *args):
         return subprocess.check_output(["git", *args], cwd=self.repo, text=True).strip()
 
-    def commit_version(self, version, code, notes=True):
+    def commit_version(self, version, code, notes=True, retry=None):
         content = f"versionName={version}\nversionCode={code}\nupstreamBase=1.12.1\nupstreamVersionCode=92\n"
+        if retry is not None:
+            content += f"releaseRetry={retry}\n"
         (self.repo / "gradle/version.properties").write_text(content, encoding="utf-8")
         entry = f"## [{version}] - 2026-12-13\n\n- Release notes.\n" if notes else ""
         (self.repo / "CHANGELOG.md").write_text("# Changelog\n\n" + entry, encoding="utf-8")
@@ -52,6 +54,23 @@ class AutoReleaseTest(unittest.TestCase):
     def test_version_code_only_never_cuts_a_release(self):
         ck = self.plan(self.commit_version("3.0.0", 107))
         self.assertEqual((ck.returncode, ck.stdout), (0, ""))
+
+    def test_explicit_retry_recuts_an_unpublished_release_once(self):
+        self.commit_version("3.0.1", 107)
+        candidate = self.commit_version("3.0.1", 108, retry="3.0.1")
+        plan = self.plan(candidate)
+        self.assertEqual((plan.returncode, plan.stdout.strip()), (0, "v3.0.1"), plan.stderr)
+        unchanged = self.commit_version("3.0.1", 108, retry="3.0.1")
+        self.assertEqual(self.plan(unchanged).stdout, "")
+
+    def test_retry_requires_higher_code_and_never_replaces_existing_tag(self):
+        original = self.commit_version("3.0.1", 107)
+        same_code = self.commit_version("3.0.1", 107, retry="3.0.1")
+        self.assertNotEqual(self.plan(same_code).returncode, 0)
+        self.git("reset", "--hard", original)
+        self.git("tag", "-a", "v3.0.1", "-m", "Already cut")
+        candidate = self.commit_version("3.0.1", 108, retry="3.0.1")
+        self.assertNotEqual(self.plan(candidate).returncode, 0)
 
     def test_release_cut_emits_one_tag_name(self):
         candidate = self.commit_version("3.0.1", 107)

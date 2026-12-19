@@ -79,9 +79,9 @@ Release signing secrets 只放在 GitHub `release` Environment：`GKD_STORE_FILE
 
 借鉴 [Release Please 的发布 PR 模式](https://github.com/googleapis/release-please/blob/main/docs/design.md)和 [Homebrew 的发布前门槛](https://github.com/Homebrew/brew/blob/main/docs/Releases.md)：发布意图由版本变更明确表达，CI 负责执行，不因每次合并或提交标题自动发布。普通 PR 只进 main；需要正式发版时，按上文填写版本号、递增 Android 安装序号、整理本次更新日志，单独提交发布 PR。Nightly 和普通测试构建不是正式版。
 
-自动流程只监听本仓库 main 的 CI 和 CodeQL 成功事件，且两套检查必须对同一提交全绿。只有这个提交相对第一父提交变更了稳定的 `versionName`，且仍为 main 顶端，才创建首次出现的 annotated tag。不要在发版 PR 合并以后、自动标签产生以前合并下一批 PR。GitHub Actions 用 `GITHUB_TOKEN` 建标签，因此显式触发签名工作流，不依赖 tag push 触发。签名、证书指纹和包信息校验不变；上传草稿后回下载、比对三项资产、验证校验和及 APK 证明，才发布并标记为 Latest。签名期间可以合并普通变更，但新版本切版会阻止旧候选自动公开。
+自动流程只监听本仓库 main 的 CI 和 CodeQL 成功事件，且两套检查必须对同一提交全绿。只有这个提交相对第一父提交变更了稳定的 `versionName`，或使用下述显式重切流程，且仍为 main 顶端，才创建首次出现的 annotated tag。不要在发版 PR 合并以后、自动标签产生以前合并下一批 PR。GitHub Actions 用 `GITHUB_TOKEN` 建标签，因此显式触发签名工作流，不依赖 tag push 触发。签名、证书指纹和包信息校验不变；上传草稿后回下载、比对三项资产、验证校验和及 APK 证明，才发布并标记为 Latest。签名期间可以合并普通变更，但新版本切版会阻止旧候选自动公开。
 
-已有 tag 不重打、不移动；如果打 tag 后派发失败，可从对应 tag 手动派发 `Release`，填写 `tag=vX.Y.Z`、`publish=true`、`automatic=true`，仅可针对已通过 main CI 的同一提交。如果签名构建留下草稿，先排查失败，核对它确实未公开，再按下文处理，不能盲目覆盖。若尚未打 tag 就有更新提交抢先进入 main，等待 main 重新全绿后，由维护者按手动发版流程处理；不允许自动给失去验证的提交补标签。
+已有 tag 不重打、不移动；如果打 tag 后派发失败，可从对应 tag 手动派发 `Release`，填写 `tag=vX.Y.Z`、`publish=true`、`automatic=true`，仅可针对已通过 main CI 的同一提交。如果签名构建留下草稿，先排查失败，核对它确实未公开，再按下文处理，不能盲目覆盖。若尚未打 tag 就有更新提交抢先进入 main，可以通过发版 PR 重新切版：把本次更新移入正式双语说明，确认目标 tag 不存在，保留 `versionName`，提高 `versionCode` 并新增 `releaseRetry=<versionName>`。只有新增该标记的提交能恢复自动发版，且仍须现任 main 的 CI 与 CodeQL 全绿；下次正常升版时移除标记。不允许自动给已非 main 顶端的提交补标签。
 
 ## Release notes
 
