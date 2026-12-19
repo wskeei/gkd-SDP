@@ -532,7 +532,7 @@ private fun WhitelistAppItem(
     onClick: () -> Unit,
 ) {
     val appName by produceState(packageName, packageName) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        value = io.github.wskeei.swipegap.util.appInfoMapFlow.value[packageName]?.name ?: kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             runCatching {
                 val pm = app.packageManager
                 pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString()

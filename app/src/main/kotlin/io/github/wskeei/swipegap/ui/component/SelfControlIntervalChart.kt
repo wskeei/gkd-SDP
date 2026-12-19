@@ -2,7 +2,11 @@ package io.github.wskeei.swipegap.ui.component
 
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.foundation.focusable
-import androidx.compose.ui.input.key.*
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.stateDescription
@@ -308,60 +312,60 @@ fun SelfControlWindowChart(
                         }
                         val averageDash = PathEffect.dashPathEffect(floatArrayOf(10f, 6f), 0f)
                         onDrawBehind {
-                        drawLine(
-                            color = gridColor,
-                            start = Offset(0f, topInset),
-                            end = Offset(size.width, topInset),
-                            strokeWidth = 1f,
-                            pathEffect = dashGrid,
-                        )
-                        drawLine(
-                            color = gridColor,
-                            start = Offset(0f, topInset + plotHeight * 0.5f),
-                            end = Offset(size.width, topInset + plotHeight * 0.5f),
-                            strokeWidth = 1f,
-                            pathEffect = dashGrid,
-                        )
-                        drawLine(
-                            color = gridColor,
-                            start = Offset(0f, baselineY),
-                            end = Offset(size.width, baselineY),
-                            strokeWidth = 1.2f,
-                        )
-
-                        points.forEachIndexed { index, point ->
-                            val (position, barSize, barBrush) = bars[index]
-                            val isSelected = index == safeInspectedIndex
-                            val centerX = position.x + barWidth * 0.5f
-                            val top = position.y
-                            drawRoundRect(
-                                brush = barBrush,
-                                topLeft = position,
-                                size = barSize,
-                                cornerRadius = cornerRadius,
+                            drawLine(
+                                color = gridColor,
+                                start = Offset(0f, topInset),
+                                end = Offset(size.width, topInset),
+                                strokeWidth = 1f,
+                                pathEffect = dashGrid,
+                            )
+                            drawLine(
+                                color = gridColor,
+                                start = Offset(0f, topInset + plotHeight * 0.5f),
+                                end = Offset(size.width, topInset + plotHeight * 0.5f),
+                                strokeWidth = 1f,
+                                pathEffect = dashGrid,
+                            )
+                            drawLine(
+                                color = gridColor,
+                                start = Offset(0f, baselineY),
+                                end = Offset(size.width, baselineY),
+                                strokeWidth = 1.2f,
                             )
 
-                            if (point.isCurrent || isSelected) {
-                                drawCircle(
-                                    color = if (point.isCurrent) currentHighlightColor else primaryColor,
-                                    radius = 2.6.dp.toPx(),
-                                    center = Offset(centerX, (top - 4.5.dp.toPx()).coerceAtLeast(3.dp.toPx())),
+                            points.forEachIndexed { index, point ->
+                                val (position, barSize, barBrush) = bars[index]
+                                val isSelected = index == safeInspectedIndex
+                                val centerX = position.x + barWidth * 0.5f
+                                val top = position.y
+                                drawRoundRect(
+                                    brush = barBrush,
+                                    topLeft = position,
+                                    size = barSize,
+                                    cornerRadius = cornerRadius,
+                                )
+
+                                if (point.isCurrent || isSelected) {
+                                    drawCircle(
+                                        color = if (point.isCurrent) currentHighlightColor else primaryColor,
+                                        radius = 2.6.dp.toPx(),
+                                        center = Offset(centerX, (top - 4.5.dp.toPx()).coerceAtLeast(3.dp.toPx())),
+                                    )
+                                }
+                            }
+
+                            // Average dashed reference line
+                            if (averageValue != null && averageValue > 0.0) {
+                                val avgFraction = (averageValue / maxDataValue).toFloat().coerceIn(0f, 1f)
+                                val avgY = baselineY - plotHeight * avgFraction
+                                drawLine(
+                                    color = averageLineColor.copy(alpha = 0.85f),
+                                    start = Offset(0f, avgY),
+                                    end = Offset(size.width, avgY),
+                                    strokeWidth = 1.6.dp.toPx(),
+                                    pathEffect = averageDash,
                                 )
                             }
-                        }
-
-                        // Average dashed reference line
-                        if (averageValue != null && averageValue > 0.0) {
-                            val avgFraction = (averageValue / maxDataValue).toFloat().coerceIn(0f, 1f)
-                            val avgY = baselineY - plotHeight * avgFraction
-                            drawLine(
-                                color = averageLineColor.copy(alpha = 0.85f),
-                                start = Offset(0f, avgY),
-                                end = Offset(size.width, avgY),
-                                strokeWidth = 1.6.dp.toPx(),
-                                pathEffect = averageDash,
-                            )
-                        }
                         }
                     },
             )

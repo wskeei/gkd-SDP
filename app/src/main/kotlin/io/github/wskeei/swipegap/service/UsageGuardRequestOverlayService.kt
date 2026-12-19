@@ -231,7 +231,8 @@ class UsageGuardRequestOverlayService : LifecycleService(), SavedStateRegistryOw
             setViewTreeSavedStateRegistryOwner(this@UsageGuardRequestOverlayService)
             setContent {
                 AppTheme {
-                    val tags by DbSet.usageGuardTagDao.queryAll().collectAsState(initial = emptyList())
+                    val tags by remember { DbSet.usageGuardTagDao.queryAll() }
+                        .collectAsState(initial = emptyList())
                     val settings by storeFlow.collectAsState()
                     val isWindowBlurActive by blurController.isWindowBlurActiveFlow.collectAsState()
                     UsageGuardRequestContent(
