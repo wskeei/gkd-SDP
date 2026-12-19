@@ -13,6 +13,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
@@ -148,22 +149,9 @@ class UpdateStatus(val scope: CoroutineScope) {
     @Composable
     fun UpgradeDialog() {
         newVersionFlow.collectAsState().value?.let { newVersionVal ->
-            val text = remember(newVersionVal) {
-                val logs = newVersionVal.versionLogs.takeWhile { v ->
-                    v.code > META.versionCode
-                }
-                val changelog = if (logs.isNotEmpty()) {
-                    if (logs.size > 1) {
-                        logs.joinToString("\n\n") { v -> "v${v.name}\n${v.desc}" }
-                    } else {
-                        logs.first().desc
-                    }
-                } else {
-                    newVersionVal.changelog
-                }
-                "v${META.versionName} -> v${newVersionVal.versionName}\n\n${
-                    changelog
-                }".trimEnd()
+            val language = LocalConfiguration.current.locales[0].language
+            val text = remember(newVersionVal, language) {
+                "v${META.versionName} -> v${newVersionVal.versionName}\n\n${newVersionVal.notesFor(language, META.versionCode)}".trimEnd()
             }
             LiquidGlassAlertDialog(
                 title = {

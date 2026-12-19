@@ -79,19 +79,13 @@ else
     sha256="$(shasum -a 256 "$APK" | awk '{print $1}')"
 fi
 
+notes_args=("$version_name" "$ROOT_DIR/CHANGELOG.md")
 if [[ -n "$NOTES_FILE" ]]; then
-    changelog="$(<"$NOTES_FILE")"
-else
-    changelog="$(awk -v version="$version_name" '
-        BEGIN { in_section = 0 }
-        $0 ~ "^## \\[" version "\\] - " { in_section = 1; next }
-        in_section && /^## / { exit }
-        in_section { print }
-    ' "${ROOT_DIR}/CHANGELOG.md")"
+    notes_args=("$version_name" "$NOTES_FILE" --section-only)
 fi
-[[ -n "${changelog//[[:space:]]/}" ]] || error "release notes for ${version_name} are empty"
+notes_json="$(python3 "$SCRIPT_DIR/release-notes.py" "${notes_args[@]}")"
 
-MANIFEST_CHANGELOG="$changelog" \
+MANIFEST_NOTES="$notes_json" \
 MANIFEST_DOWNLOAD_URL="https://github.com/wskeei/SwipeGap/releases/download/${TAG}/${apk_name}" \
 MANIFEST_FILE_SIZE="$file_size" \
 MANIFEST_SHA256="$sha256" \
@@ -106,7 +100,7 @@ from pathlib import Path
 manifest = {
     "versionCode": int(os.environ["MANIFEST_VERSION_CODE"]),
     "versionName": os.environ["MANIFEST_VERSION_NAME"],
-    "changelog": os.environ["MANIFEST_CHANGELOG"],
+    **json.loads(os.environ["MANIFEST_NOTES"]),
     "downloadUrl": os.environ["MANIFEST_DOWNLOAD_URL"],
     "fileSize": int(os.environ["MANIFEST_FILE_SIZE"]),
     "sha256": os.environ["MANIFEST_SHA256"].lower(),
