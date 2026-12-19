@@ -6,6 +6,8 @@ import kotlinx.serialization.json.jsonObject
 
 const val WECHAT_APP_ID = "com.tencent.mm"
 
+private const val ALIPAY_APP_ID = "com.eg.android.AlipayGphone"
+
 enum class AppRulePreset(
     val appId: String,
     val appName: String,
@@ -25,6 +27,30 @@ enum class AppRulePreset(
     XVideo(
         "com.twitter.android", "X", 88082, "X 视频-打开即退出", "x-video.json",
         "加入本地订阅，打开可上下滑动的沉浸式视频时自动返回。时间线内嵌视频不受影响",
+    ),
+    AlipayIndexPlus(
+        ALIPAY_APP_ID, "支付宝", 88083, "指数+-打开即退出", "alipay-index-plus.json",
+        "加入本地订阅，打开支付宝「指数+」首页时自动返回",
+    ),
+    AlipayGold(
+        ALIPAY_APP_ID, "支付宝", 88084, "黄金-打开即退出", "alipay-gold.json",
+        "加入本地订阅，打开支付宝「黄金」首页时自动返回",
+    ),
+    AlipayStock(
+        ALIPAY_APP_ID, "支付宝", 88085, "股票-打开即退出", "alipay-stock.json",
+        "加入本地订阅，打开支付宝「股票」首页时自动返回",
+    ),
+    AlipayFund(
+        ALIPAY_APP_ID, "支付宝", 88086, "基金-打开即退出", "alipay-fund.json",
+        "加入本地订阅，打开支付宝「基金」首页时自动返回",
+    ),
+    AlipayQuoteDetail(
+        ALIPAY_APP_ID, "支付宝", 88087, "股票与指数详情-打开即退出", "alipay-quote-detail.json",
+        "加入本地订阅，进入股票或指数行情详情时自动返回，保留搜索和结果列表",
+    ),
+    PddVideo(
+        "com.xunmeng.pinduoduo", "拼多多", 88088, "多多视频-打开即退出", "pdd-video.json",
+        "加入本地订阅，打开底部「多多视频」后自动点击视频页的返回按钮",
     );
 
     companion object {
