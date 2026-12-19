@@ -4,7 +4,7 @@
 
 **Keep the apps. Break the scroll.** SwipeGap is an open-source Android focus tool. Keep the apps you need and add a pause before a distracting feed. Instead of giving you a score, it helps you see when you reach for your phone, why and for how long.
 
-[Website source and preview instructions (Chinese)](website/README.md)
+[Website](https://wskeei.github.io/SwipeGap/en/) · [Source and preview instructions](website/README.md)
 
 ## Start small
 

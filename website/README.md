@@ -1,34 +1,31 @@
-# SwipeGap 宣传站
+# SwipeGap website · SwipeGap 宣传站
 
-网站独立于 Android 工程，使用 Next.js App Router、React 和 CSS Modules。首页沙漏通过原生 WebGL 顶点着色器投影，无法创建 WebGL 上下文时回退到 Canvas 2D。网站不加载外部字体或分析脚本。功能区为合成示意。
+[中文网站](https://wskeei.github.io/SwipeGap/) · [English website](https://wskeei.github.io/SwipeGap/en/)
 
-在 website 目录使用 Node.js 24 和 npm 运行以下命令。
+Next.js 静态导出，不需要应用服务器。首页由同一群粒子随原生滚动依次组成沙漏、手机、专注圆环、屏障、节律图和 SwipeGap 标志。支持手动暂停、系统减少动效偏好及 WebGL 不可用时的降级。正文、FAQ 和 APK 下载链接不依赖 JavaScript。
+
+A static Next.js export. One particle field traces six chapters as you scroll. Readers can pause motion or follow their system's reduced-motion setting. The text, FAQ and release links also work without JavaScript.
+
+## 本地预览 / Local preview
+
+在此目录使用 Node.js 24。需要桌面 Chrome（也可以设置 `CHROME_BIN` 指向 Chromium 可执行文件）和 Python 3 来运行生产版浏览器检查。
+
+From this directory, use Node.js 24. For the production browser checks, install Chrome (or set `CHROME_BIN` to a Chromium executable) and Python 3.
 
 ```sh
 npm ci
 npm run dev
-```
-
-生产构建和浏览器验证使用以下命令。
-
-```sh
+# Production export and smoke tests at the real GitHub Pages project path:
+export NEXT_PUBLIC_BASE_PATH=/SwipeGap
 npm run build
-python3 -m http.server 4173 --bind 127.0.0.1 --directory out
+bash preview-test.sh
 ```
 
-保持服务器运行，在另一个终端进入 website 后执行 `npm test`。测试用 Playwright Core（Apache-2.0，仅开发依赖）启动本机 Chrome，检查桌面 WebGL、窄屏 Canvas 2D、减少动画、暂停与播放、功能切换和 FAQ。浏览器模拟不能替代 Android 真机验证。
+## 提交与发布 / Pull requests and publishing
 
-## GitHub Pages
+- 建议将官网改动单独提 PR。网站 PR 只构建静态站，验证中英文、六幕滚动、减少动效和无 JS 浏览；在 Actions 里下载 `website-preview-…` 可得静态预览文件。将解压目录放在静态服务器根的 `SwipeGap/` 下即可预览。单纯网站改动不会编译 APK，也不需要改应用版本号或 Android 更新日志。改到两边则分别验证。
+- Keep website changes in a separate PR where practical. Website CI builds and browser-tests the static export. Download its preview artifact and serve the extracted directory at `/SwipeGap/`. No Android version bump, APK build or release is needed for site-only changes. Mixed changes run both suites.
+- 仓库 **Settings → Pages → Build and deployment → Source: GitHub Actions**（一次）。网站变更合入 main 后，将在网站测试通过后发布**同一份**静态产物。PR 不发布；只改 Android 不重新部署网站。需要重发时，在 **Actions → SwipeGap website → Run workflow → main** 手动运行，无需参数。
+- Choose **GitHub Actions** as the Pages source once. Website changes merged to main publish only their tested export. PRs cannot publish, and Android-only pushes don't redeploy. To republish manually, run **SwipeGap website** on **main** (no inputs).
 
-分支合并后，在仓库 Settings → Pages 中将 Source 设为 GitHub Actions。在 Actions 中选择 Deploy SwipeGap website，从 main 手动运行。工作流仅上传 website/out，默认项目地址为 `https://wskeei.github.io/SwipeGap/`。后续更新也需手动运行。
-
-本地模拟项目路径时，先在 website 目录执行以下命令。
-
-```sh
-NEXT_PUBLIC_BASE_PATH=/SwipeGap npm run build
-preview=$(mktemp -d)
-ln -s "$PWD/out" "$preview/SwipeGap"
-python3 -m http.server 4174 --bind 127.0.0.1 --directory "$preview"
-```
-
-另开终端，在 website 目录运行 `SITE_URL=http://127.0.0.1:4174/SwipeGap/ npm test`。
+[GitHub Pages custom workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages) · [Required status checks and skipped workflows](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
