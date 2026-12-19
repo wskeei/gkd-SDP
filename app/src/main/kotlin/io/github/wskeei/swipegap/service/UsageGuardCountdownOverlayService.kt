@@ -4,32 +4,35 @@ import android.content.Intent
 import android.graphics.PixelFormat
 import android.view.Gravity
 import android.view.WindowManager
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,14 +42,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.setViewTreeLifecycleOwner
@@ -60,18 +65,25 @@ import io.github.wskeei.swipegap.R
 import io.github.wskeei.swipegap.a11y.UsageGuardEngine
 import io.github.wskeei.swipegap.ui.component.LiquidGlassDestructiveButton
 import io.github.wskeei.swipegap.ui.component.LiquidGlassTonalButton
+import io.github.wskeei.swipegap.ui.component.OverlayAppIdentityHeader
+import io.github.wskeei.swipegap.ui.component.OverlayDesignPolicy
+import io.github.wskeei.swipegap.ui.component.OverlayInsetPanel
+import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.style.AppTheme
+import io.github.wskeei.swipegap.ui.style.LiquidGlassColors
+import io.github.wskeei.swipegap.ui.style.LiquidGlassMotion
 import io.github.wskeei.swipegap.ui.style.LiquidGlassShapes
 import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassAccessibility
 import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassPalette
 import io.github.wskeei.swipegap.util.BarUtils
+import io.github.wskeei.swipegap.util.LogUtils
 import io.github.wskeei.swipegap.util.ScreenUtils
 import io.github.wskeei.swipegap.util.UsageGuardCountdownOverlayCaptureController
 import io.github.wskeei.swipegap.util.UsageGuardCountdownOverlayCapturePolicy
 import io.github.wskeei.swipegap.util.UsageGuardCountdownOverlayLayoutPolicy
 import io.github.wskeei.swipegap.util.UsageGuardCountdownOverlayPolicy
 import io.github.wskeei.swipegap.util.UsageGuardCountdownOverlaySession
-import io.github.wskeei.swipegap.util.LogUtils
+import io.github.wskeei.swipegap.util.appInfoMapFlow
 import io.github.wskeei.swipegap.util.px
 import kotlin.math.roundToInt
 
@@ -93,11 +105,13 @@ class UsageGuardCountdownOverlayService : LifecycleService(), SavedStateRegistry
     private var layoutParams: WindowManager.LayoutParams? = null
     private val captureController = UsageGuardCountdownOverlayCaptureController()
     private var restoreOverlayJob: Job? = null
+    private var savedPillPosition: UsageGuardCountdownOverlayLayoutPolicy.Position? = null
 
     private val savedStateRegistryController = SavedStateRegistryController.create(this)
     override val savedStateRegistry = savedStateRegistryController.savedStateRegistry
 
     private var appId: String = ""
+    private var appIdState by mutableStateOf("")
     private var recordId: Long = 0L
     private var overlayLeaseId: Long = 0L
     private var expiresAt: Long = 0L
@@ -154,6 +168,7 @@ class UsageGuardCountdownOverlayService : LifecycleService(), SavedStateRegistry
         }
 
         appId = incomingAppId
+        appIdState = incomingAppId
         recordId = incomingRecordId
         overlayLeaseId = incomingOverlayLeaseId
         expiresAt = incomingExpiresAt
@@ -167,6 +182,7 @@ class UsageGuardCountdownOverlayService : LifecycleService(), SavedStateRegistry
                 restoreOverlayJob?.cancel()
                 restoreOverlayJob = null
                 showTerminateConfirm = false
+                savedPillPosition = null
                 resetPosition()
             }
 
@@ -190,11 +206,16 @@ class UsageGuardCountdownOverlayService : LifecycleService(), SavedStateRegistry
                         screenWidthPx = ScreenUtils.getScreenWidth(),
                         horizontalMarginPx = horizontalMarginPx,
                     )
+                    val resolvedAppName = appInfoMapFlow.value[appIdState]?.name
+                        ?.takeIf { it.isNotBlank() }
+                        ?: appIdState
                     UsageGuardCountdownOverlayContent(
                         expiresAt = expiresAtState,
                         reasonText = reasonTextState,
                         maxPillWidthPx = maxPillWidthPx,
                         showTerminateConfirm = showTerminateConfirm,
+                        appId = appIdState,
+                        appName = resolvedAppName,
                         onPillTap = { showTerminateConfirmScreen() },
                         onDrag = { dx, dy -> updatePosition(dx, dy) },
                         onExpired = { stopSelf() },
@@ -215,7 +236,7 @@ class UsageGuardCountdownOverlayService : LifecycleService(), SavedStateRegistry
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             USAGE_GUARD_COUNTDOWN_OVERLAY_FLAGS,
-            PixelFormat.TRANSLUCENT
+            PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.START or Gravity.TOP
             x = initialPosition.x
@@ -279,7 +300,7 @@ class UsageGuardCountdownOverlayService : LifecycleService(), SavedStateRegistry
         if (!shouldScheduleRestore) return
 
         showTerminateConfirm = false
-        resetPillLayoutParams(params)
+        restorePillLayoutParams(params)
         restoreOverlayJob?.cancel()
         restoreOverlayJob = lifecycleScope.launch {
             delay(UsageGuardCountdownOverlayCapturePolicy.HIDE_DURATION_MS)
@@ -314,9 +335,13 @@ class UsageGuardCountdownOverlayService : LifecycleService(), SavedStateRegistry
     }
 
     private fun showTerminateConfirmScreen() {
-        if (!captureController.isMounted) return
+        if (!captureController.isMounted || showTerminateConfirm) return
         val params = layoutParams ?: return
         val overlayView = view ?: return
+        savedPillPosition = UsageGuardCountdownOverlayLayoutPolicy.Position(
+            x = params.x,
+            y = params.y,
+        )
         params.width = WindowManager.LayoutParams.MATCH_PARENT
         params.height = WindowManager.LayoutParams.MATCH_PARENT
         params.x = 0
@@ -330,11 +355,11 @@ class UsageGuardCountdownOverlayService : LifecycleService(), SavedStateRegistry
     }
 
     private fun hideTerminateConfirm() {
-        if (!captureController.isMounted) return
+        if (!captureController.isMounted || !showTerminateConfirm) return
         showTerminateConfirm = false
         val params = layoutParams ?: return
         val overlayView = view ?: return
-        resetPillLayoutParams(params)
+        restorePillLayoutParams(params)
         runCatching {
             windowManager.updateViewLayout(overlayView, params)
         }.onFailure {
@@ -352,6 +377,10 @@ class UsageGuardCountdownOverlayService : LifecycleService(), SavedStateRegistry
         val maxY = (screenHeight - overlayView.height).coerceAtLeast(0)
         params.x = (params.x + dx).roundToInt().coerceIn(0, maxX)
         params.y = (params.y + dy).roundToInt().coerceIn(0, maxY)
+        savedPillPosition = UsageGuardCountdownOverlayLayoutPolicy.Position(
+            x = params.x,
+            y = params.y,
+        )
         runCatching {
             windowManager.updateViewLayout(overlayView, params)
         }.onFailure {
@@ -372,6 +401,14 @@ class UsageGuardCountdownOverlayService : LifecycleService(), SavedStateRegistry
         }.onFailure {
             stopSelf()
         }
+    }
+
+    private fun restorePillLayoutParams(params: WindowManager.LayoutParams) {
+        val target = savedPillPosition ?: getInitialPosition()
+        params.width = WindowManager.LayoutParams.WRAP_CONTENT
+        params.height = WindowManager.LayoutParams.WRAP_CONTENT
+        params.x = target.x
+        params.y = target.y
     }
 
     private fun resetPillLayoutParams(params: WindowManager.LayoutParams) {
@@ -407,7 +444,9 @@ class UsageGuardCountdownOverlayService : LifecycleService(), SavedStateRegistry
         )
         view = null
         layoutParams = null
+        savedPillPosition = null
         appId = ""
+        appIdState = ""
         recordId = 0L
         overlayLeaseId = 0L
         expiresAt = 0L
@@ -423,6 +462,8 @@ internal fun UsageGuardCountdownOverlayContent(
     reasonText: String,
     maxPillWidthPx: Int,
     showTerminateConfirm: Boolean,
+    appId: String = "",
+    appName: String = "",
     initialNow: Long? = null,
     enableTicker: Boolean = true,
     onPillTap: () -> Unit,
@@ -431,37 +472,6 @@ internal fun UsageGuardCountdownOverlayContent(
     onDismissTerminate: () -> Unit,
     onHideForScreenshot: () -> Unit,
     onConfirmTerminate: () -> Unit,
-) {
-    if (showTerminateConfirm) {
-        UsageGuardTerminateConfirmScreen(
-            onDismiss = onDismissTerminate,
-            onHideForScreenshot = onHideForScreenshot,
-            onConfirm = onConfirmTerminate,
-        )
-    } else {
-        UsageGuardCountdownPill(
-            expiresAt = expiresAt,
-            reasonText = reasonText,
-            maxPillWidthPx = maxPillWidthPx,
-            initialNow = initialNow,
-            enableTicker = enableTicker,
-            onTap = onPillTap,
-            onDrag = onDrag,
-            onExpired = onExpired,
-        )
-    }
-}
-
-@Composable
-private fun UsageGuardCountdownPill(
-    expiresAt: Long,
-    reasonText: String,
-    maxPillWidthPx: Int,
-    initialNow: Long?,
-    enableTicker: Boolean,
-    onTap: () -> Unit,
-    onDrag: (Float, Float) -> Unit,
-    onExpired: () -> Unit,
 ) {
     var now by remember(expiresAt, initialNow) {
         mutableLongStateOf(initialNow ?: System.currentTimeMillis())
@@ -478,22 +488,73 @@ private fun UsageGuardCountdownPill(
             }
         }
     }
+    val remainingMs = (expiresAt - now).coerceAtLeast(0L)
     val remainingText = UsageGuardCountdownOverlayPolicy.formatRemainingText(expiresAt, now)
+
+    if (showTerminateConfirm) {
+        UsageGuardTerminateConfirmScreen(
+            appId = appId,
+            appName = appName,
+            remainingText = remainingText,
+            reasonText = reasonText,
+            onDismiss = onDismissTerminate,
+            onHideForScreenshot = onHideForScreenshot,
+            onConfirm = onConfirmTerminate,
+        )
+    } else {
+        UsageGuardCountdownPill(
+            remainingMs = remainingMs,
+            remainingText = remainingText,
+            reasonText = reasonText,
+            maxPillWidthPx = maxPillWidthPx,
+            onTap = onPillTap,
+            onDrag = onDrag,
+        )
+    }
+}
+
+@Composable
+private fun UsageGuardCountdownPill(
+    remainingMs: Long,
+    remainingText: String,
+    reasonText: String,
+    maxPillWidthPx: Int,
+    onTap: () -> Unit,
+    onDrag: (Float, Float) -> Unit,
+) {
     val maxPillWidth = with(LocalDensity.current) {
         maxPillWidthPx.toDp()
     }
-
     val a11y = LocalLiquidGlassAccessibility.current
+    val urgency = OverlayDesignPolicy.countdownUrgency(remainingMs)
+    val dotColor by animateColorAsState(
+        targetValue = when (urgency) {
+            OverlayDesignPolicy.CountdownUrgency.Critical -> LiquidGlassColors.DarkRed
+            OverlayDesignPolicy.CountdownUrgency.Warning -> LiquidGlassColors.DarkOrange
+            OverlayDesignPolicy.CountdownUrgency.Normal -> LiquidGlassColors.DarkGreen
+        },
+        animationSpec = LiquidGlassMotion.colorTween(a11y.reduceMotion, 250),
+        label = "pill_urgency_dot",
+    )
+    val timeColor by animateColorAsState(
+        targetValue = when (urgency) {
+            OverlayDesignPolicy.CountdownUrgency.Critical -> Color(0xFFFF8A80)
+            OverlayDesignPolicy.CountdownUrgency.Warning -> Color(0xFFFFCA6B)
+            OverlayDesignPolicy.CountdownUrgency.Normal -> Color.White
+        },
+        animationSpec = LiquidGlassMotion.colorTween(a11y.reduceMotion, 250),
+        label = "pill_time_color",
+    )
     val pillFill = if (a11y.reduceTransparency) {
         Color(0xF5141418)
     } else {
-        Color(0xCC141418)
+        Color(0xD6121216)
     }
     val pillRim = remember {
         Brush.linearGradient(
             colors = listOf(
-                Color.White.copy(alpha = 0.42f),
-                Color.White.copy(alpha = 0.14f),
+                Color.White.copy(alpha = 0.44f),
+                Color.White.copy(alpha = 0.12f),
                 Color.White.copy(alpha = 0.24f),
             ),
         )
@@ -520,25 +581,34 @@ private fun UsageGuardCountdownPill(
         Row(
             modifier = Modifier
                 .widthIn(max = maxPillWidth)
-                .padding(horizontal = 14.dp, vertical = 7.dp),
+                .padding(horizontal = 13.dp, vertical = 7.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(dotColor),
+            )
             Text(
                 text = remainingText,
-                color = Color.White,
-                style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                color = timeColor,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontFeatureSettings = "tnum",
+                ),
                 maxLines = 1,
             )
             Box(
                 modifier = Modifier
                     .width(1.dp)
-                    .height(20.dp)
-                    .background(Color.White.copy(alpha = 0.30f)),
+                    .height(16.dp)
+                    .background(Color.White.copy(alpha = 0.24f)),
             )
             Text(
                 text = reasonText,
-                color = Color.White.copy(alpha = 0.94f),
+                color = Color.White.copy(alpha = 0.92f),
                 style = MaterialTheme.typography.labelMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -550,68 +620,116 @@ private fun UsageGuardCountdownPill(
 
 @Composable
 private fun UsageGuardTerminateConfirmScreen(
+    appId: String,
+    appName: String,
+    remainingText: String,
+    reasonText: String,
     onDismiss: () -> Unit,
     onHideForScreenshot: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    val palette = LocalLiquidGlassPalette.current
     val a11y = LocalLiquidGlassAccessibility.current
+    val cs = MaterialTheme.colorScheme
+    val scrimInteraction = remember { MutableInteractionSource() }
+    val cardInteraction = remember { MutableInteractionSource() }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = if (a11y.reduceTransparency) 0.72f else 0.48f))
-            .padding(24.dp),
+            .background(Color.Black.copy(alpha = if (a11y.reduceTransparency) 0.74f else 0.52f))
+            .clickable(
+                interactionSource = scrimInteraction,
+                indication = null,
+                onClick = onDismiss,
+            )
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(20.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Surface(
-            shape = LiquidGlassShapes.Dialog,
-            color = if (a11y.reduceTransparency) palette.opaqueAccessibleFill else palette.regularTopFill,
-            border = BorderStroke(
-                width = 0.75.dp,
-                brush = Brush.verticalGradient(
-                    colors = listOf(palette.specularTopHighlight, palette.cardHairlineBorder),
-                ),
+        LiquidGlassOverlayCard(
+            modifier = Modifier.clickable(
+                interactionSource = cardInteraction,
+                indication = null,
+                onClick = {},
             ),
-            tonalElevation = 0.dp,
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(24.dp),
+                    .padding(22.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Text(
-                    text = stringResource(R.string.usage_guard_control_title),
-                    style = MaterialTheme.typography.titleLarge,
+                OverlayAppIdentityHeader(
+                    title = appName.ifBlank { stringResource(R.string.usage_guard_control_title) },
+                    badgeText = remainingText,
+                    appId = appId.takeIf { it.isNotBlank() },
+                    fallbackIcon = PerfIcon.Schedule,
+                    subtitle = stringResource(R.string.usage_guard_control_title),
+                    badgeContainerColor = cs.primaryContainer,
+                    badgeContentColor = cs.onPrimaryContainer,
+                    badgeIcon = PerfIcon.Schedule,
                 )
+
+                // Full untruncated reason readout
+                OverlayInsetPanel(padding = 14.dp) {
+                    Text(
+                        text = "本次申请理由",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = cs.onSurfaceVariant,
+                    )
+                    Text(
+                        text = reasonText,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = cs.onSurface,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+
                 Text(
                     text = stringResource(R.string.usage_guard_screenshot_explanation),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                LiquidGlassTonalButton(
-                    onClick = onHideForScreenshot,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp),
-                ) {
-                    Text(stringResource(R.string.usage_guard_hide_for_screenshot))
-                }
-                Text(
-                    text = stringResource(R.string.usage_guard_screenshot_restore),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = cs.onSurfaceVariant,
                 )
+
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    LiquidGlassTonalButton(
+                        onClick = onHideForScreenshot,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp),
+                    ) {
+                        Text(stringResource(R.string.usage_guard_hide_for_screenshot))
+                    }
+                    Text(
+                        text = stringResource(R.string.usage_guard_screenshot_restore),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = cs.onSurfaceVariant,
+                    )
+                }
+
                 Row(
-                    modifier = Modifier.align(Alignment.End),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    TextButton(onClick = onDismiss) {
+                    LiquidGlassTonalButton(
+                        onClick = onDismiss,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp),
+                    ) {
                         Text(stringResource(R.string.usage_guard_back))
                     }
-                    LiquidGlassDestructiveButton(onClick = onConfirm) {
+                    LiquidGlassDestructiveButton(
+                        onClick = onConfirm,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp),
+                    ) {
                         Text(stringResource(R.string.usage_guard_terminate))
                     }
                 }

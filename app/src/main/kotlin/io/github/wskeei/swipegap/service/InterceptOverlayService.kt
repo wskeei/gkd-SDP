@@ -6,15 +6,16 @@ import android.view.WindowManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,18 +28,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.LifecycleService
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import io.github.wskeei.swipegap.a11y.A11yRuleEngine
+import io.github.wskeei.swipegap.a11y.launcherAppId
+import io.github.wskeei.swipegap.a11y.topActivityFlow
 import io.github.wskeei.swipegap.appScope
 import io.github.wskeei.swipegap.a11y.UrlBlockerEngine
 import io.github.wskeei.swipegap.data.SelectorRuleSnapshot
@@ -49,7 +55,9 @@ import io.github.wskeei.swipegap.ui.component.SelfControlElapsedCard
 import io.github.wskeei.swipegap.ui.component.SelfControlInsightCurrentReference
 import io.github.wskeei.swipegap.ui.component.InterceptionSourceCard
 import io.github.wskeei.swipegap.ui.component.InterceptionSourcePresentation
-import io.github.wskeei.swipegap.ui.component.LiquidGlassButton
+import io.github.wskeei.swipegap.ui.component.OverlayAppIdentityHeader
+import io.github.wskeei.swipegap.ui.component.OverlayCountdownExitButton
+import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.style.AppTheme
 import io.github.wskeei.swipegap.util.InterceptUtils
 import io.github.wskeei.swipegap.util.SelfControlElapsedPolicy
@@ -159,7 +167,18 @@ class InterceptOverlayService : LifecycleService(), SavedStateRegistryOwner {
             currentEventId = null
             currentGapMs = null
             selectedWindow = SelfControlInsightWindowPolicy.Window.LAST_24_HOURS
-            if (showOverlay(subsId, groupKey, message, cooldown, eventKind, source)) {
+            if (showOverlay(
+                    subsId = subsId,
+                    groupKey = groupKey,
+                    message = message,
+                    cooldown = cooldown,
+                    eventKind = eventKind,
+                    subjectId = subjectId,
+                    subjectLabel = subjectLabel,
+                    blockedAppId = selectorSnapshot?.appId ?: if (eventKind == SelfControlAttempt.KIND_SELECTOR_INTERCEPT) subjectId else "",
+                    source = source,
+                )
+            ) {
                 val occurredAt = System.currentTimeMillis()
                 recordMountedAttempt(
                     intent = intent,
@@ -233,10 +252,21 @@ class InterceptOverlayService : LifecycleService(), SavedStateRegistryOwner {
         message: String,
         cooldown: Int,
         eventKind: Int,
+        subjectId: String,
+        subjectLabel: String,
+        blockedAppId: String,
         source: InterceptionSourcePresentation,
     ): Boolean {
         if (view != null) return false
 
+        val exit = AppBlockerExit(
+            scope = lifecycleScope,
+            blockedApp = blockedAppId,
+            foregroundApps = topActivityFlow.map { it.appId },
+            launcherApp = { launcherAppId },
+            performHome = { A11yRuleEngine.performActionHome() },
+            dismiss = { stopSelf() },
+        )
         view = ComposeView(this).apply {
             setViewTreeLifecycleOwner(this@InterceptOverlayService)
             setViewTreeSavedStateRegistryOwner(this@InterceptOverlayService)
@@ -247,6 +277,9 @@ class InterceptOverlayService : LifecycleService(), SavedStateRegistryOwner {
                         message = message,
                         cooldown = cooldown,
                         elapsedState = elapsedState,
+                        eventKind = eventKind,
+                        subjectAppId = blockedAppId.takeIf { it.isNotBlank() },
+                        subjectLabel = subjectLabel.ifBlank { subjectId },
                         samples = insightSamples,
                         insightAnchorAt = insightAnchorAt,
                         currentReference = currentEventId?.let {
@@ -263,10 +296,7 @@ class InterceptOverlayService : LifecycleService(), SavedStateRegistryOwner {
                             }
                             stopSelf()
                         },
-                        onExit = {
-                            A11yRuleEngine.performActionHome()
-                            stopSelf()
-                        }
+                        onExit = { exit.request() },
                     )
                 }
             }
@@ -387,9 +417,12 @@ fun InterceptScreen(
     message: String,
     cooldown: Int, // Kept for API compatibility but we use 10s for auto-exit
     onContinue: () -> Unit, // Kept for API compatibility but unused
-    onExit: () -> Unit,
+    onExit: () -> Boolean,
     elapsedState: SelfControlElapsedPolicy.ElapsedState =
         SelfControlElapsedPolicy.ElapsedState.Unavailable,
+    eventKind: Int = SelfControlAttempt.KIND_SELECTOR_INTERCEPT,
+    subjectAppId: String? = null,
+    subjectLabel: String = "",
     samples: List<SelfControlInsightWindowPolicy.IntervalSample> = emptyList(),
     insightAnchorAt: Long? = null,
     currentReference: SelfControlInsightCurrentReference? = null,
@@ -400,22 +433,36 @@ fun InterceptScreen(
     source: InterceptionSourcePresentation = InterceptionSourcePresentation.unknown(),
     isWindowBlurActive: Boolean = false,
 ) {
-    var timeLeft by remember { mutableIntStateOf(10) }
+    val totalCountdownSeconds = 10
+    var timeLeft by remember { mutableIntStateOf(totalCountdownSeconds) }
+    var autoExitPaused by remember { mutableStateOf(false) }
+    var homeRejected by remember { mutableStateOf(false) }
+    val requestExit = { homeRejected = !onExit() }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(autoExitPaused) {
+        if (autoExitPaused) return@LaunchedEffect
         while (timeLeft > 0) {
-            delay(1000)
+            delay(1_000L)
             timeLeft--
         }
-        onExit()
+        requestExit()
     }
 
-    LiquidGlassOverlayBackdrop(isWindowBlurActive = isWindowBlurActive) {
+    val isUrlIntercept = eventKind == SelfControlAttempt.KIND_URL_INTERCEPT
+    val badgeText = if (isUrlIntercept) "网址拦截" else "规则拦截"
+    val subtitle = if (isUrlIntercept) "已阻断受限网页访问" else "已触发页面拦截规则"
+    val displayTitle = subjectLabel.ifBlank { source.primarySummary.ifBlank { badgeText } }
+
+    LiquidGlassOverlayBackdrop(
+        isWindowBlurActive = isWindowBlurActive,
+        accentColor = MaterialTheme.colorScheme.secondary,
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 32.dp),
+                .padding(horizontal = 20.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
@@ -423,19 +470,28 @@ fun InterceptScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    Text(
-                        text = message,
-                        style = MaterialTheme.typography.headlineMedium,
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onSurface,
+                    OverlayAppIdentityHeader(
+                        title = displayTitle,
+                        badgeText = badgeText,
+                        appId = if (isUrlIntercept) null else subjectAppId,
+                        fallbackIcon = if (isUrlIntercept) PerfIcon.VerifiedUser else PerfIcon.Layers,
+                        subtitle = subtitle,
+                        badgeContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        badgeContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        badgeIcon = if (isUrlIntercept) PerfIcon.VerifiedUser else PerfIcon.Layers,
                     )
 
-                    InterceptionSourceCard(
-                        presentation = source,
-                        modifier = Modifier.padding(top = 20.dp),
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontWeight = FontWeight.SemiBold,
+                        ),
+                        textAlign = TextAlign.Start,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.fillMaxWidth(),
                     )
 
                     SelfControlElapsedCard(
@@ -447,19 +503,24 @@ fun InterceptScreen(
                         nowEpochMs = nowEpochMs,
                         selectedWindow = selectedWindow,
                         onWindowSelected = onWindowSelected,
-                        modifier = Modifier.padding(top = 14.dp),
+                        defaultInsightExpanded = samples.isNotEmpty(),
+                        onUserInteract = { autoExitPaused = true },
                     )
-                    Spacer(modifier = Modifier.height(28.dp))
 
-                    LiquidGlassButton(
-                        onClick = onExit,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            text = "算了 (退出) ${timeLeft}s",
-                            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
-                        )
-                    }
+                    InterceptionSourceCard(
+                        presentation = source,
+                        onUserInteract = { autoExitPaused = true },
+                    )
+
+                    Spacer(modifier = Modifier.height(2.dp))
+
+                    OverlayCountdownExitButton(
+                        timeLeftSeconds = timeLeft,
+                        totalSeconds = totalCountdownSeconds,
+                        autoExitPaused = autoExitPaused,
+                        homeRejected = homeRejected,
+                        onClick = requestExit,
+                    )
                 }
             }
         }

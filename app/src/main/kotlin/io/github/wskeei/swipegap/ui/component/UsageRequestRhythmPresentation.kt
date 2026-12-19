@@ -1,15 +1,23 @@
 package io.github.wskeei.swipegap.ui.component
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.wskeei.swipegap.data.SelfControlIntervalRepository
 import io.github.wskeei.swipegap.util.SelfControlInsightWindowPolicy
@@ -165,55 +173,160 @@ data class UsageRequestRhythmPresentation(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@androidx.compose.runtime.Composable
+@Composable
 fun UsageDurationRatioFeedback(
     presentation: UsageRequestRhythmPresentation,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        shape = MaterialTheme.shapes.medium,
+    val cs = MaterialTheme.colorScheme
+    val baseline = presentation.averageRatioByWindow[presentation.selectedWindow]
+    val ratio = presentation.currentRatio
+    val positiveColor = overlaySemanticPositiveColor()
+    val warningColor = overlaySemanticWarningColor()
+
+    val ratioAccent = when {
+        ratio == null -> cs.onSurfaceVariant
+        baseline != null && ratio >= baseline -> positiveColor
+        baseline != null && ratio < baseline -> warningColor
+        ratio >= 2.0 -> positiveColor
+        ratio < 1.0 -> warningColor
+        else -> cs.primary
+    }
+
+    val gapMs = presentation.currentGapMs?.coerceAtLeast(0L)
+    val durationMs = presentation.requestedDurationMinutes?.takeIf { it > 0 }?.toLong()?.times(60_000L)
+    val gapFraction = if (gapMs != null && durationMs != null && (gapMs + durationMs) > 0L) {
+        (gapMs.toFloat() / (gapMs + durationMs).toFloat()).coerceIn(0.08f, 0.92f)
+    } else {
+        null
+    }
+
+    OverlayInsetPanel(
+        modifier = modifier,
+        padding = 14.dp,
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("间用比", style = MaterialTheme.typography.titleSmall)
-            FlowRow(
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom,
             ) {
-                Column {
-                    Text("本次", style = MaterialTheme.typography.bodySmall)
-                    Text(presentation.currentRatioText, style = MaterialTheme.typography.titleLarge)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "本次间用比",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = cs.onSurfaceVariant,
+                    )
+                    Text(
+                        text = presentation.currentRatioText,
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum",
+                        ),
+                        color = ratioAccent,
+                    )
                 }
-                Column {
-                    Text("${presentation.selectedWindow.label}平均", style = MaterialTheme.typography.bodySmall)
-                    Text(presentation.selectedWindowAverageText, style = MaterialTheme.typography.bodyMedium)
+
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = "${presentation.selectedWindow.label}平均 ${presentation.selectedWindowAverageText}",
+                        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                        color = cs.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    presentation.comparisonText?.let { comparison ->
+                        val isHigher = comparison.contains("高")
+                        val isLower = comparison.contains("低")
+                        val (bg, fg) = when {
+                            isHigher -> overlaySemanticPositiveContainer()
+                            isLower -> overlaySemanticWarningContainer()
+                            else -> cs.primaryContainer to cs.onPrimaryContainer
+                        }
+                        OverlayStatusPill(
+                            text = comparison,
+                            containerColor = bg,
+                            contentColor = fg,
+                        )
+                    }
                 }
             }
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text("未使用间隔 ${presentation.gapText}", style = MaterialTheme.typography.bodyMedium)
-                Text("申请时长 ${presentation.durationText}", style = MaterialTheme.typography.bodyMedium)
+
+            // Visual proportion bar comparing unused interval vs requested duration
+            if (gapFraction != null) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(CircleShape)
+                            .background(cs.surfaceContainerHighest),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(gapFraction)
+                                .fillMaxHeight()
+                                .background(positiveColor),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .background(cs.primary),
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = "间隔 ${presentation.gapText}",
+                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                            color = cs.onSurfaceVariant,
+                        )
+                        Text(
+                            text = "申请 ${presentation.durationText}",
+                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                            color = cs.onSurfaceVariant,
+                        )
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Text(
+                        text = "未使用间隔 ${presentation.gapText}",
+                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                        color = cs.onSurfaceVariant,
+                    )
+                    Text(
+                        text = "申请时长 ${presentation.durationText}",
+                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                        color = cs.onSurfaceVariant,
+                    )
+                }
             }
-            Text(
-                text = "同单位换算：${presentation.equationText ?: "—"}",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            presentation.comparisonText?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+
+            // Compact formula + footnote
+            presentation.equationText?.let { eq ->
+                Text(
+                    text = eq,
+                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                    color = cs.onSurface.copy(alpha = 0.85f),
+                )
             }
             Text(
                 text = presentation.statusText,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall,
+                color = cs.onSurfaceVariant,
             )
         }
     }

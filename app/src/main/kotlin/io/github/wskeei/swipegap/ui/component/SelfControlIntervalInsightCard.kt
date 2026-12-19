@@ -1,28 +1,33 @@
 package io.github.wskeei.swipegap.ui.component
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassPalette
 import io.github.wskeei.swipegap.util.SelfControlInsightWindowPolicy
 import io.github.wskeei.swipegap.util.SelfControlIntervalPolicy
 import io.github.wskeei.swipegap.util.UsageRequestRhythmPolicy
@@ -264,7 +269,12 @@ data class SelfControlInsightPresentation(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+private fun SelfControlInsightWindowPolicy.Window.shortLabel(): String = when (this) {
+    SelfControlInsightWindowPolicy.Window.LAST_24_HOURS -> "24小时"
+    SelfControlInsightWindowPolicy.Window.LAST_7_DAYS -> "7天"
+    SelfControlInsightWindowPolicy.Window.LAST_30_DAYS -> "30天"
+}
+
 @Composable
 fun SelfControlIntervalInsightCard(
     samples: List<SelfControlInsightWindowPolicy.IntervalSample>,
@@ -275,6 +285,8 @@ fun SelfControlIntervalInsightCard(
     onMetricSelected: (SelfControlInsightWindowPolicy.Metric) -> Unit = {},
     supportsUsageRatio: Boolean = false,
     currentReference: SelfControlInsightCurrentReference? = null,
+    defaultExpanded: Boolean = true,
+    onUserInteract: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val basePresentation = remember(
@@ -299,170 +311,301 @@ fun SelfControlIntervalInsightCard(
         selectedWindow = selectedWindow,
         currentReference = currentReference,
     )
-    var menuExpanded by remember(selectedWindow) { mutableStateOf(false) }
+
+    var sectionExpanded by remember(defaultExpanded) { mutableStateOf(defaultExpanded) }
     var detailsExpanded by remember(selectedWindow, presentation.selectedMetric) { mutableStateOf(false) }
+
+    val stats = presentation.selectedSeries.stats
+    val averageNumeric: Double? = when (presentation.selectedMetric) {
+        SelfControlInsightWindowPolicy.Metric.INTERVAL -> stats.averageMs
+        SelfControlInsightWindowPolicy.Metric.USAGE_RATIO -> stats.averageRatio
+    }
+    val averageText = averageNumeric?.let {
+        SelfControlInsightPresentation.formatValue(it, presentation.selectedMetric)
+    } ?: "—"
+    val medianText = when (presentation.selectedMetric) {
+        SelfControlInsightWindowPolicy.Metric.INTERVAL -> stats.medianMs?.let {
+            SelfControlIntervalPolicy.formatDurationCompact(it.toLong())
+        }
+        SelfControlInsightWindowPolicy.Metric.USAGE_RATIO -> stats.medianRatio?.let {
+            SelfControlInsightPresentation.formatValue(it, presentation.selectedMetric)
+        }
+    } ?: "—"
+    val sampleCountText = "${stats.sampleCount} 条"
+
+    val palette = LocalLiquidGlassPalette.current
+    val cs = MaterialTheme.colorScheme
+    val windows = SelfControlInsightWindowPolicy.Window.entries
+    val selectedWindowIndex = windows.indexOf(selectedWindow).coerceAtLeast(0)
 
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(top = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        HorizontalDivider()
-        Text(
-            text = if (supportsUsageRatio) "最近间隔与间用比" else "最近间隔",
-            style = MaterialTheme.typography.titleSmall,
-        )
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Column {
-                TextButton(
-                    onClick = { menuExpanded = true },
-                    modifier = Modifier.semantics {
-                        contentDescription = "选择统计范围，当前 ${selectedWindow.label}"
+        HorizontalDivider(color = palette.cardHairlineBorder)
+
+        // Compact header with collapse/expand trigger when collapsible
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .clickable(
+                    role = Role.Button,
+                    onClick = {
+                        onUserInteract()
+                        sectionExpanded = !sectionExpanded
                     },
-                ) {
-                    Text(selectedWindow.label)
-                }
-                LiquidGlassDropdownMenu(
-                    expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false },
-                ) {
-                    SelfControlInsightWindowPolicy.Window.entries.forEach { window ->
-                        DropdownMenuItem(
-                            text = { Text(window.label) },
-                            onClick = {
-                                menuExpanded = false
-                                onWindowSelected(window)
-                            },
-                        )
-                    }
+                )
+                .padding(vertical = 2.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = if (supportsUsageRatio) "历史节奏趋势" else "最近间隔趋势",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = cs.onSurface,
+                )
+                if (!sectionExpanded && averageText != "—") {
+                    Text(
+                        text = "· ${selectedWindow.shortLabel()}均值 $averageText",
+                        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                        color = cs.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
-            if (supportsUsageRatio) {
-                LiquidGlassChip(
-                    label = "间隔",
-                    selected = presentation.selectedMetric == SelfControlInsightWindowPolicy.Metric.INTERVAL,
-                    onClick = { onMetricSelected(SelfControlInsightWindowPolicy.Metric.INTERVAL) },
-                    modifier = Modifier.semantics { contentDescription = "统计间隔" },
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = if (sectionExpanded) "收起" else "展开",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = cs.primary,
                 )
-                LiquidGlassChip(
-                    label = "间用比",
-                    selected = presentation.selectedMetric == SelfControlInsightWindowPolicy.Metric.USAGE_RATIO,
-                    onClick = { onMetricSelected(SelfControlInsightWindowPolicy.Metric.USAGE_RATIO) },
-                    modifier = Modifier.semantics { contentDescription = "统计间用比" },
+                PerfIcon(
+                    imageVector = PerfIcon.KeyboardArrowRight,
+                    tint = cs.primary,
+                    contentDescription = if (sectionExpanded) "收起趋势" else "展开趋势",
+                    modifier = Modifier
+                        .size(16.dp)
+                        .rotate(if (sectionExpanded) 90f else 0f),
                 )
             }
         }
 
-        Text(
-            text = presentation.semanticSummary,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (supportsUsageRatio) {
-            FlowRow(
+        AnimatedVisibility(visible = sectionExpanded) {
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                presentation.ratioSeriesByWindow.forEach { (window, series) ->
-                    val average = series.stats.averageRatio?.let { SelfControlInsightPresentation.formatValue(it, SelfControlInsightWindowPolicy.Metric.USAGE_RATIO) }
-                        ?: "暂无"
+                // Fast, Apple-style segmented window switcher (24h | 7d | 30d)
+                LiquidGlassSegmentedControl(
+                    items = windows,
+                    selectedIndex = selectedWindowIndex,
+                    labelProvider = { it.shortLabel() },
+                    onSelect = { _, window ->
+                        onUserInteract()
+                        onWindowSelected(window)
+                    },
+                )
+
+                // Metric switcher pill row when Usage Ratio is supported
+                if (supportsUsageRatio) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        LiquidGlassChip(
+                            label = "间隔时长",
+                            selected = presentation.selectedMetric == SelfControlInsightWindowPolicy.Metric.INTERVAL,
+                            onClick = {
+                                onUserInteract()
+                                onMetricSelected(SelfControlInsightWindowPolicy.Metric.INTERVAL)
+                            },
+                            modifier = Modifier.semantics { contentDescription = "统计间隔" },
+                        )
+                        LiquidGlassChip(
+                            label = "间用比",
+                            selected = presentation.selectedMetric == SelfControlInsightWindowPolicy.Metric.USAGE_RATIO,
+                            onClick = {
+                                onUserInteract()
+                                onMetricSelected(SelfControlInsightWindowPolicy.Metric.USAGE_RATIO)
+                            },
+                            modifier = Modifier.semantics { contentDescription = "统计间用比" },
+                        )
+                    }
+                }
+
+                // 3-column scannable KPI tiles (Average | Median | Samples)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OverlayMetricTile(
+                        label = "${selectedWindow.shortLabel()}均值",
+                        value = averageText,
+                        modifier = Modifier.weight(1f),
+                    )
+                    OverlayMetricTile(
+                        label = "中位值",
+                        value = medianText,
+                        modifier = Modifier.weight(1f),
+                    )
+                    OverlayMetricTile(
+                        label = "有效样本",
+                        value = sampleCountText,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+
+                // Semantic comparison pill when current attempt is available
+                presentation.comparisonText?.let { comparison ->
+                    val isHigher = comparison.contains("高")
+                    val isLower = comparison.contains("低")
+                    val (bg, fg) = when {
+                        isHigher -> overlaySemanticPositiveContainer()
+                        isLower -> overlaySemanticWarningContainer()
+                        else -> cs.primaryContainer to cs.onPrimaryContainer
+                    }
+                    OverlayStatusPill(
+                        text = comparison,
+                        containerColor = bg,
+                        contentColor = fg,
+                    )
+                }
+
+                // Interactive 2D Liquid Glass Chart
+                if (presentation.chartPoints.isNotEmpty()) {
+                    val currentPointValue = currentReference?.let { current ->
+                        when (presentation.selectedMetric) {
+                            SelfControlInsightWindowPolicy.Metric.INTERVAL ->
+                                current.gapMs?.takeIf { it >= 0L }
+                                    ?.let(SelfControlIntervalPolicy::formatDurationCompact)
+                            SelfControlInsightWindowPolicy.Metric.USAGE_RATIO ->
+                                UsageRequestRhythmPolicy.ratio(
+                                    current.gapMs,
+                                    current.durationMinutes ?: 0,
+                                )?.let {
+                                    SelfControlInsightPresentation.formatValue(
+                                        it,
+                                        SelfControlInsightWindowPolicy.Metric.USAGE_RATIO,
+                                    )
+                                }
+                        } ?: "暂无可用值"
+                    }
+                    SelfControlWindowChart(
+                        points = presentation.chartPoints,
+                        metric = presentation.selectedMetric,
+                        semanticSummary = presentation.semanticSummary,
+                        currentPointLabel = presentation.chartPoints.firstOrNull { it.isCurrent }?.label,
+                        currentPointValue = currentPointValue,
+                        aggregationLabel = presentation.selectedSeries.aggregationLabel,
+                        averageValue = averageNumeric,
+                        onPointSelected = onUserInteract,
+                    )
+
+                    // Collapsible tabular text rows for accessibility & detail inspection
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(
+                                role = Role.Button,
+                                onClick = {
+                                    onUserInteract()
+                                    detailsExpanded = !detailsExpanded
+                                },
+                            )
+                            .semantics {
+                                contentDescription = if (detailsExpanded) "收起图表文字明细" else "查看图表文字明细"
+                            }
+                            .padding(vertical = 4.dp, horizontal = 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = if (detailsExpanded) "收起数据明细" else "查看数据明细 (${presentation.textRows.size})",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = cs.primary,
+                        )
+                        PerfIcon(
+                            imageVector = PerfIcon.KeyboardArrowRight,
+                            tint = cs.primary,
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(15.dp)
+                                .rotate(if (detailsExpanded) 90f else 0f),
+                        )
+                    }
+
+                    AnimatedVisibility(visible = detailsExpanded) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            presentation.textRows.forEach { row ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = if (row.sampleCount > 1) {
+                                            "${row.label} (${row.sampleCount}条)"
+                                        } else {
+                                            row.label
+                                        },
+                                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                        color = if (row.isCurrent) cs.primary else cs.onSurfaceVariant,
+                                        fontWeight = if (row.isCurrent) FontWeight.SemiBold else FontWeight.Normal,
+                                    )
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        if (row.isCurrent) {
+                                            Text(
+                                                text = "本次",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = overlaySemanticPositiveColor(),
+                                                fontWeight = FontWeight.SemiBold,
+                                            )
+                                        }
+                                        Text(
+                                            text = row.valueText,
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                fontWeight = FontWeight.Medium,
+                                                fontFeatureSettings = "tnum",
+                                            ),
+                                            color = cs.onSurface,
+                                        )
+                                    }
+                                }
+                            }
+                            Text(
+                                text = presentation.supportingText,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = cs.onSurfaceVariant.copy(alpha = 0.85f),
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                        }
+                    }
+                } else {
                     Text(
-                        text = "${window.label}平均 $average（${series.stats.sampleCount} 条）",
+                        text = "${selectedWindow.label}暂无可用记录，切换更长时间范围可查看历史数据。",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = cs.onSurfaceVariant,
                     )
                 }
             }
         }
-        currentReference?.let { current ->
-            val currentPoint = presentation.chartPoints.firstOrNull { it.isCurrent }
-            val value = when (presentation.selectedMetric) {
-                SelfControlInsightWindowPolicy.Metric.INTERVAL -> current.gapMs?.let(SelfControlIntervalPolicy::formatDurationCompact)
-                SelfControlInsightWindowPolicy.Metric.USAGE_RATIO -> UsageRequestRhythmPolicy.ratio(
-                    current.gapMs,
-                    current.durationMinutes ?: 0,
-                )?.let { SelfControlInsightPresentation.formatValue(it, SelfControlInsightWindowPolicy.Metric.USAGE_RATIO) }
-            }
-            Text(
-                text = when {
-                    value != null && currentPoint != null ->
-                        "本次：$value · 所在时段：${currentPoint.label}"
-                    value != null -> "本次：$value"
-                    currentPoint != null -> "本次所在时段：${currentPoint.label}"
-                    else -> "本次：已记录，暂无可比较的间隔值"
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
-        presentation.comparisonText?.let {
-            Text(
-                text = it,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
-        if (presentation.chartPoints.isNotEmpty()) {
-            val currentPointValue = currentReference?.let { current ->
-                when (presentation.selectedMetric) {
-                    SelfControlInsightWindowPolicy.Metric.INTERVAL ->
-                        current.gapMs?.takeIf { it >= 0L }
-                            ?.let(SelfControlIntervalPolicy::formatDurationCompact)
-                    SelfControlInsightWindowPolicy.Metric.USAGE_RATIO ->
-                        UsageRequestRhythmPolicy.ratio(
-                            current.gapMs,
-                            current.durationMinutes ?: 0,
-                        )?.let {
-                            SelfControlInsightPresentation.formatValue(
-                                it,
-                                SelfControlInsightWindowPolicy.Metric.USAGE_RATIO,
-                            )
-                        }
-                } ?: "暂无可用值"
-            }
-            SelfControlWindowChart(
-                points = presentation.chartPoints,
-                metric = presentation.selectedMetric,
-                semanticSummary = presentation.semanticSummary,
-                currentPointLabel = presentation.chartPoints.firstOrNull { it.isCurrent }?.label,
-                currentPointValue = currentPointValue,
-                aggregationLabel = presentation.selectedSeries.aggregationLabel,
-            )
-            TextButton(
-                onClick = { detailsExpanded = !detailsExpanded },
-                modifier = Modifier.semantics {
-                    contentDescription = if (detailsExpanded) "收起图表文字明细" else "查看图表文字明细"
-                },
-            ) {
-                Text(if (detailsExpanded) "收起图表文字明细" else "查看图表文字明细")
-            }
-            if (detailsExpanded) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    presentation.textRows.forEach { row ->
-                        val currentLabel = if (row.isCurrent) "，本次" else ""
-                        val bucketLabel = if (row.sampleCount > 1) "，时间桶平均 ${row.sampleCount} 条" else ""
-                        Text(
-                            text = "${row.label}：${row.valueText}$currentLabel$bucketLabel",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-        }
-        Text(
-            text = presentation.supportingText,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }

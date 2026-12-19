@@ -10,12 +10,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -23,7 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.setViewTreeLifecycleOwner
@@ -35,8 +36,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import io.github.wskeei.swipegap.R
 import io.github.wskeei.swipegap.app
-import io.github.wskeei.swipegap.ui.component.AppIcon
 import io.github.wskeei.swipegap.ui.component.LiquidGlassButton
+import io.github.wskeei.swipegap.ui.component.OverlayAppIdentityHeader
+import io.github.wskeei.swipegap.ui.component.OverlayInsetPanel
+import io.github.wskeei.swipegap.ui.component.PerfIcon
+import io.github.wskeei.swipegap.ui.component.overlaySemanticWarningColor
+import io.github.wskeei.swipegap.ui.component.overlaySemanticWarningContainer
 import io.github.wskeei.swipegap.ui.style.AppTheme
 import io.github.wskeei.swipegap.util.LogUtils
 import java.util.concurrent.atomic.AtomicBoolean
@@ -273,12 +278,18 @@ private fun AccessibilityGuardOverlayContent(
     isWindowBlurActive: Boolean = false,
     onGoHome: () -> Unit,
 ) {
-    LiquidGlassOverlayBackdrop(isWindowBlurActive = isWindowBlurActive) {
+    val (badgeBg, badgeFg) = overlaySemanticWarningContainer()
+
+    LiquidGlassOverlayBackdrop(
+        isWindowBlurActive = isWindowBlurActive,
+        accentColor = overlaySemanticWarningColor(),
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(24.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
@@ -286,31 +297,41 @@ private fun AccessibilityGuardOverlayContent(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(28.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                        .padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
-                    AppIcon(appId = app.packageName)
-                    Text(
-                        text = appName,
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.padding(top = 14.dp),
+                    OverlayAppIdentityHeader(
+                        title = appName,
+                        badgeText = "无障碍守护",
+                        appId = app.packageName,
+                        fallbackIcon = PerfIcon.VerifiedUser,
+                        subtitle = "自动化防护已暂停",
+                        badgeContainerColor = badgeBg,
+                        badgeContentColor = badgeFg,
+                        badgeIcon = PerfIcon.WarningAmber,
                     )
+
                     Text(
                         text = "无障碍权限已关闭",
-                        style = MaterialTheme.typography.headlineSmall,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(top = 20.dp),
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontWeight = FontWeight.SemiBold,
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
-                    Text(
-                        text = "为保证已启用的自动化功能正常工作，请返回应用重新开启无障碍权限。",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(top = 12.dp, bottom = 28.dp),
-                    )
+
+                    OverlayInsetPanel(padding = 14.dp) {
+                        Text(
+                            text = "为保证已启用的自动化与数字自律功能正常工作，请返回应用重新开启无障碍权限。",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+
                     LiquidGlassButton(
                         onClick = onGoHome,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp),
                     ) {
                         Text("前往")
                     }

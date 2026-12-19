@@ -6,6 +6,34 @@ All notable SwipeGap changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Overhaul all digital self-discipline overlays (App Blocker, Rule/URL Intercept,
+  Usage Request, Usage Timeout, Floating Countdown Pill & Control Dialog, Focus
+  Mode & Whitelist Picker, and Accessibility Guard) under the Liquid Glass
+  design system with concentric inset panels, app identity headers, scannable
+  tabular KPI metrics, segmented 24h/7d/30d controls, interactive rounded-bar
+  charts with average baselines and current-event highlights, collapsible rule
+  details, and progressive request form sections.
+
+### Fixed
+
+- Respect system safe-drawing, display-cutout, and navigation bar insets across
+  all full-screen overlays and add vertical scroll support to prevent clipping
+  on small/landscape screens or large font scales.
+- Pause automatic exit countdowns on App Blocker and Rule/URL Intercept
+  overlays while the user interacts with charts, time windows, or rule details,
+  and keep Rule/URL Intercept mounted with a retry state if Home injection
+  fails.
+- Preserve dragged floating countdown pill coordinates when opening and
+  dismissing the Usage Control dialog, display the full untruncated request
+  reason inside Usage Control, and allow tapping the backdrop scrim to dismiss.
+- Add `FLAG_SECURE` to the Usage Timeout overlay, persist its Home-exit record
+  update on `appScope` with double-tap protection, guard against duplicate
+  Usage Request cancellations, canonicalize case-insensitive custom tags, cap
+  custom duration digits to prevent integer overflow, and add a Home exit
+  action to the Focus Mode overlay.
+
 ## [3.3.0] - 2026-12-19
 
 ### Added

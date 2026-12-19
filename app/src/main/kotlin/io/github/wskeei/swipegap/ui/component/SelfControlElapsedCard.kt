@@ -1,9 +1,10 @@
 package io.github.wskeei.swipegap.ui.component
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -12,7 +13,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import io.github.wskeei.swipegap.util.SelfControlElapsedPolicy
@@ -33,86 +37,120 @@ fun SelfControlElapsedCard(
     supportsUsageRatio: Boolean = false,
     currentReference: SelfControlInsightCurrentReference? = null,
     nowEpochMs: Long? = null,
+    defaultInsightExpanded: Boolean = true,
+    onUserInteract: () -> Unit = {},
 ) {
     val copy = remember(context) { SelfControlElapsedPolicy.copyFor(context) }
 
-    Card(
-        modifier = modifier
-            .fillMaxWidth(),
+    OverlayInsetPanel(
+        modifier = modifier,
+        padding = 16.dp,
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = copy.title,
-                style = MaterialTheme.typography.titleMedium,
+        when (state) {
+            SelfControlElapsedPolicy.ElapsedState.Loading -> {
+                Text(
+                    text = copy.title,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = "正在读取上次记录…",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+
+            SelfControlElapsedPolicy.ElapsedState.NoHistory -> {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = copy.title,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OverlayStatusPill(
+                        text = "首次记录",
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                }
+                Text(
+                    text = copy.noHistoryText,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+                Text(
+                    text = copy.firstSupportingText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+
+            SelfControlElapsedPolicy.ElapsedState.Unavailable -> {
+                Text(
+                    text = copy.title,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = "暂时无法读取上次记录",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+
+            SelfControlElapsedPolicy.ElapsedState.MissingActualEnd -> {
+                Text(
+                    text = copy.title,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = "暂无可确认的上次结束时间",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+
+            is SelfControlElapsedPolicy.ElapsedState.Running -> {
+                RunningElapsedContent(
+                    copy = copy,
+                    state = state,
+                    samples = samples,
+                    insightAnchorAt = insightAnchorAt,
+                    selectedWindow = selectedWindow,
+                    onWindowSelected = onWindowSelected,
+                    selectedMetric = selectedMetric,
+                    onMetricSelected = onMetricSelected,
+                    supportsUsageRatio = supportsUsageRatio,
+                    currentReference = currentReference,
+                    nowEpochMsOverride = nowEpochMs,
+                    defaultInsightExpanded = defaultInsightExpanded,
+                    onUserInteract = onUserInteract,
+                )
+            }
+        }
+        if (state !is SelfControlElapsedPolicy.ElapsedState.Running && samples.isNotEmpty()) {
+            SelfControlIntervalInsightCard(
+                samples = samples,
+                insightAnchorAt = insightAnchorAt ?: nowEpochMs ?: System.currentTimeMillis(),
+                selectedWindow = selectedWindow,
+                onWindowSelected = onWindowSelected,
+                selectedMetric = selectedMetric,
+                onMetricSelected = onMetricSelected,
+                supportsUsageRatio = supportsUsageRatio,
+                currentReference = currentReference,
+                defaultExpanded = defaultInsightExpanded,
+                onUserInteract = onUserInteract,
             )
-            when (state) {
-                SelfControlElapsedPolicy.ElapsedState.Loading -> {
-                    Text(
-                        text = "正在读取上次记录…",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-
-                SelfControlElapsedPolicy.ElapsedState.NoHistory -> {
-                    Text(
-                        text = copy.noHistoryText,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                    Text(
-                        text = copy.firstSupportingText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
-                }
-
-                SelfControlElapsedPolicy.ElapsedState.Unavailable -> {
-                    Text(
-                        text = "暂时无法读取上次记录",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                }
-
-                SelfControlElapsedPolicy.ElapsedState.MissingActualEnd -> {
-                    Text(
-                        text = "暂无可确认的上次结束时间",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                }
-
-                is SelfControlElapsedPolicy.ElapsedState.Running -> {
-                    RunningElapsedContent(
-                        copy = copy,
-                        state = state,
-                        samples = samples,
-                        insightAnchorAt = insightAnchorAt,
-                        selectedWindow = selectedWindow,
-                        onWindowSelected = onWindowSelected,
-                        selectedMetric = selectedMetric,
-                        onMetricSelected = onMetricSelected,
-                        supportsUsageRatio = supportsUsageRatio,
-                        currentReference = currentReference,
-                        nowEpochMsOverride = nowEpochMs,
-                    )
-                }
-            }
-            if (state !is SelfControlElapsedPolicy.ElapsedState.Running && samples.isNotEmpty()) {
-        SelfControlIntervalInsightCard(
-            samples = samples,
-            insightAnchorAt = insightAnchorAt ?: nowEpochMs ?: System.currentTimeMillis(),
-            selectedWindow = selectedWindow,
-            onWindowSelected = onWindowSelected,
-            selectedMetric = selectedMetric,
-            onMetricSelected = onMetricSelected,
-            supportsUsageRatio = supportsUsageRatio,
-            currentReference = currentReference,
-        )
-            }
         }
     }
 }
@@ -130,6 +168,8 @@ private fun RunningElapsedContent(
     supportsUsageRatio: Boolean,
     currentReference: SelfControlInsightCurrentReference?,
     nowEpochMsOverride: Long?,
+    defaultInsightExpanded: Boolean,
+    onUserInteract: () -> Unit,
 ) {
     var tickerNowEpochMs by remember(state.anchorAtEpochMs) {
         mutableLongStateOf(System.currentTimeMillis())
@@ -144,28 +184,53 @@ private fun RunningElapsedContent(
         }
     }
     val nowEpochMs = nowEpochMsOverride ?: tickerNowEpochMs
+    val compactAnchor = remember(state.anchorAtEpochMs, nowEpochMs / 60_000L) {
+        OverlayDesignPolicy.formatCompactTimestamp(state.anchorAtEpochMs, nowEpochMs)
+    }
 
-    Text(
-        text = SelfControlElapsedPolicy.formatElapsed(
-            anchorAtEpochMs = state.anchorAtEpochMs,
-            nowEpochMs = nowEpochMs,
-        ),
-        style = MaterialTheme.typography.headlineSmall,
-        modifier = Modifier.padding(top = 4.dp),
-    )
-    Text(
-        text = "${if (state.firstOccurrence) copy.firstTimeLabel else copy.previousTimeLabel}：" +
-            SelfControlElapsedPolicy.formatAbsolute(state.anchorAtEpochMs),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 2.dp),
-    )
-    Text(
-        text = if (state.firstOccurrence) copy.firstSupportingText else copy.supportingText,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 4.dp),
-    )
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = copy.title,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = "${if (state.firstOccurrence) copy.firstTimeLabel else copy.previousTimeLabel} $compactAnchor",
+                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        Text(
+            text = SelfControlElapsedPolicy.formatElapsed(
+                anchorAtEpochMs = state.anchorAtEpochMs,
+                nowEpochMs = nowEpochMs,
+            ),
+            style = MaterialTheme.typography.headlineLarge.copy(
+                fontWeight = FontWeight.Bold,
+                fontFeatureSettings = "tnum",
+            ),
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+
+        Text(
+            text = if (state.firstOccurrence) copy.firstSupportingText else copy.supportingText,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 
     if (samples.isNotEmpty()) {
         SelfControlIntervalInsightCard(
@@ -177,6 +242,8 @@ private fun RunningElapsedContent(
             onMetricSelected = onMetricSelected,
             supportsUsageRatio = supportsUsageRatio,
             currentReference = currentReference,
+            defaultExpanded = defaultInsightExpanded,
+            onUserInteract = onUserInteract,
         )
     }
 }

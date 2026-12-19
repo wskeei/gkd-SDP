@@ -1,30 +1,54 @@
 package io.github.wskeei.swipegap.ui.component
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
-import com.patrykandpatrick.vico.compose.cartesian.axis.rememberBottomAxis
-import com.patrykandpatrick.vico.compose.cartesian.axis.rememberStartAxis
-import com.patrykandpatrick.vico.compose.cartesian.layer.rememberColumnCartesianLayer
-import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
-import com.patrykandpatrick.vico.compose.common.component.rememberLineComponent
-import com.patrykandpatrick.vico.core.cartesian.data.CartesianChartModelProducer
-import com.patrykandpatrick.vico.core.cartesian.data.columnSeries
-import com.patrykandpatrick.vico.core.cartesian.layer.ColumnCartesianLayer
-import io.github.wskeei.swipegap.util.SelfControlIntervalPolicy
+import io.github.wskeei.swipegap.ui.style.LiquidGlassHaptics
+import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassPalette
 import io.github.wskeei.swipegap.util.SelfControlInsightWindowPolicy
+import io.github.wskeei.swipegap.util.SelfControlIntervalPolicy
 import io.github.wskeei.swipegap.util.UsageRequestRhythmPolicy
-import io.github.wskeei.swipegap.util.LogUtils
+import kotlin.math.max
 
-/** Dataset-backed chart used by request and interception overlays. */
+/**
+ * Pure 2D Liquid Glass rounded-bar chart used by request and interception overlays.
+ * Highlights the current event bar, draws an optional average baseline, and supports
+ * tap-to-inspect while keeping full TalkBack semantic summaries.
+ */
 @Composable
 fun SelfControlWindowChart(
     points: List<SelfControlInsightChartPoint>,
@@ -33,76 +57,60 @@ fun SelfControlWindowChart(
     currentPointLabel: String? = null,
     currentPointValue: String? = null,
     aggregationLabel: String? = null,
+    averageValue: Double? = null,
+    onPointSelected: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     if (points.isEmpty()) return
 
-    val intervalUnit = remember(points, metric) {
-        if (metric == SelfControlInsightWindowPolicy.Metric.INTERVAL) {
-            SelfControlIntervalPolicy.chooseAxisUnit(points.maxOf { it.value.toLong() })
-        } else {
-            SelfControlIntervalPolicy.AxisUnit.Seconds
+    val palette = LocalLiquidGlassPalette.current
+    val cs = MaterialTheme.colorScheme
+    val view = LocalView.current
+
+    val defaultSelectedIndex = remember(points) {
+        points.indexOfFirst { it.isCurrent }.takeIf { it >= 0 } ?: points.lastIndex
+    }
+    var inspectedIndex by remember(points, metric) {
+        mutableIntStateOf(defaultSelectedIndex)
+    }
+    val safeInspectedIndex = inspectedIndex.coerceIn(0, points.lastIndex)
+    val inspectedPoint = points[safeInspectedIndex]
+
+    val maxDataValue = remember(points, averageValue) {
+        val peakPoint = points.maxOf { it.value }.coerceAtLeast(0.0)
+        val peak = max(peakPoint, (averageValue ?: 0.0).coerceAtLeast(0.0))
+        if (peak <= 0.0) 1.0 else peak
+    }
+    val midValue = maxDataValue * 0.5
+    val maxAxisLabel = remember(maxDataValue, metric) { formatChartAxisTick(maxDataValue, metric) }
+    val midAxisLabel = remember(midValue, metric) { formatChartAxisTick(midValue, metric) }
+
+    val primaryColor = cs.primary
+    val currentHighlightColor = overlaySemanticPositiveColor()
+    val averageLineColor = overlaySemanticWarningColor()
+    val gridColor = cs.outlineVariant.copy(alpha = if (palette.isDark) 0.35f else 0.48f)
+
+    val visibleAxisIndices = remember(points.size) {
+        when {
+            points.size <= 3 -> points.indices.toList()
+            else -> listOf(0, points.size / 2, points.lastIndex).distinct()
         }
     }
-    val modelProducer = remember { CartesianChartModelProducer() }
-    LaunchedEffect(points, metric, intervalUnit) {
-        runCatching {
-            modelProducer.runTransaction {
-                columnSeries {
-                    series(
-                        points.map { point ->
-                            if (metric == SelfControlInsightWindowPolicy.Metric.INTERVAL) {
-                                point.value / intervalUnit.divisorMs.toDouble()
-                            } else {
-                                point.value
-                            }
-                        },
-                    )
-                }
-            }
-        }.onFailure { error ->
-            LogUtils.d("self-control insight chart model update failed", error::class.java.simpleName)
-        }
+
+    val chartShape = RoundedCornerShape(14.dp)
+    val chartSurfaceColor = if (palette.isDark) {
+        Color.White.copy(alpha = 0.04f)
+    } else {
+        Color.White.copy(alpha = 0.65f)
     }
-    val visibleLabels = remember(points) {
-        val step = ((points.size + 5) / 6).coerceAtLeast(1)
-        points.indices.filter { it == 0 || it == points.lastIndex || it % step == 0 }.toSet()
-    }
-    CartesianChartHost(
-        chart = rememberCartesianChart(
-            rememberColumnCartesianLayer(
-                columnProvider = ColumnCartesianLayer.ColumnProvider.series(
-                    rememberLineComponent(
-                        color = MaterialTheme.colorScheme.primary,
-                        thickness = 14.dp,
-                    ),
-                ),
-            ),
-            startAxis = rememberStartAxis(
-                valueFormatter = { value, _, _ ->
-                    if (metric == SelfControlInsightWindowPolicy.Metric.INTERVAL) {
-                        SelfControlIntervalPolicy.formatAxisValue(
-                            (value.toDouble() * intervalUnit.divisorMs.toDouble()).toLong(),
-                            intervalUnit,
-                        )
-                    } else {
-                        "${UsageRequestRhythmPolicy.formatRatio(value.toDouble()) ?: "—"}×"
-                    }
-                },
-            ),
-            bottomAxis = rememberBottomAxis(
-                valueFormatter = { x, _, _ ->
-                    val index = x.toInt()
-                    if (index in visibleLabels) points.getOrNull(index)?.label.orEmpty() else ""
-                },
-            ),
-        ),
-        modelProducer = modelProducer,
-        animationSpec = null,
-        runInitialAnimation = false,
+
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .height(148.dp)
+            .clip(chartShape)
+            .background(chartSurfaceColor)
+            .border(0.5.dp, palette.cardHairlineBorder, chartShape)
+            .padding(horizontal = 12.dp, vertical = 10.dp)
             .semantics {
                 contentDescription = listOfNotNull(
                     semanticSummary,
@@ -111,5 +119,242 @@ fun SelfControlWindowChart(
                     aggregationLabel ?: "图表逐条显示有效样本",
                 ).joinToString("；")
             },
-    )
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        // Interactive inspected bar readout + legend
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(if (inspectedPoint.isCurrent) currentHighlightColor else primaryColor),
+                )
+                Text(
+                    text = inspectedPoint.label,
+                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                    color = cs.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = SelfControlInsightPresentation.formatValue(inspectedPoint.value, metric),
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        fontFeatureSettings = "tnum",
+                    ),
+                    color = cs.onSurface,
+                    maxLines = 1,
+                )
+                if (inspectedPoint.isCurrent) {
+                    val (bg, fg) = overlaySemanticPositiveContainer()
+                    OverlayStatusPill(
+                        text = "本次",
+                        containerColor = bg,
+                        contentColor = fg,
+                    )
+                } else if (inspectedPoint.sampleCount > 1) {
+                    Text(
+                        text = "${inspectedPoint.sampleCount}条均值",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = cs.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+            }
+            if (averageValue != null && averageValue > 0.0) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 10.dp, height = 2.dp)
+                            .clip(CircleShape)
+                            .background(averageLineColor),
+                    )
+                    Text(
+                        text = "均值 ${SelfControlInsightPresentation.formatValue(averageValue, metric)}",
+                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                        color = cs.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+
+        // Chart canvas + left Y-axis ticks
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(112.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Column(
+                modifier = Modifier.height(112.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+                horizontalAlignment = Alignment.End,
+            ) {
+                Text(
+                    text = maxAxisLabel,
+                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                    color = cs.onSurfaceVariant.copy(alpha = 0.8f),
+                )
+                Text(
+                    text = midAxisLabel,
+                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                    color = cs.onSurfaceVariant.copy(alpha = 0.8f),
+                )
+                Text(
+                    text = "0",
+                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                    color = cs.onSurfaceVariant.copy(alpha = 0.65f),
+                )
+            }
+
+            Canvas(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(112.dp)
+                    .pointerInput(points) {
+                        detectTapGestures { offset ->
+                            if (size.width <= 0 || points.isEmpty()) return@detectTapGestures
+                            val tapped = ((offset.x / size.width.toFloat()) * points.size)
+                                .toInt()
+                                .coerceIn(0, points.lastIndex)
+                            if (tapped != inspectedIndex) {
+                                LiquidGlassHaptics.segmentTick(view)
+                                inspectedIndex = tapped
+                            }
+                            onPointSelected?.invoke()
+                        }
+                    },
+            ) {
+                val topInset = 8.dp.toPx()
+                val bottomInset = 4.dp.toPx()
+                val plotHeight = (size.height - topInset - bottomInset).coerceAtLeast(1f)
+                val baselineY = size.height - bottomInset
+
+                // Horizontal grid lines (top, mid, baseline)
+                val dashGrid = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f)
+                drawLine(
+                    color = gridColor,
+                    start = Offset(0f, topInset),
+                    end = Offset(size.width, topInset),
+                    strokeWidth = 1f,
+                    pathEffect = dashGrid,
+                )
+                drawLine(
+                    color = gridColor,
+                    start = Offset(0f, topInset + plotHeight * 0.5f),
+                    end = Offset(size.width, topInset + plotHeight * 0.5f),
+                    strokeWidth = 1f,
+                    pathEffect = dashGrid,
+                )
+                drawLine(
+                    color = gridColor,
+                    start = Offset(0f, baselineY),
+                    end = Offset(size.width, baselineY),
+                    strokeWidth = 1.2f,
+                )
+
+                val slotWidth = size.width / points.size.toFloat()
+                val maxBarWidth = 22.dp.toPx()
+                val barWidth = (slotWidth * 0.58f).coerceIn(4.dp.toPx(), maxBarWidth)
+                val cornerRadius = CornerRadius(
+                    x = (barWidth * 0.42f).coerceAtMost(7.dp.toPx()),
+                    y = (barWidth * 0.42f).coerceAtMost(7.dp.toPx()),
+                )
+
+                points.forEachIndexed { index, point ->
+                    val normalized = (point.value / maxDataValue).toFloat().coerceIn(0f, 1f)
+                    val barHeight = max(plotHeight * normalized, if (point.value > 0.0) 4.dp.toPx() else 2.dp.toPx())
+                    val centerX = slotWidth * (index + 0.5f)
+                    val left = centerX - barWidth * 0.5f
+                    val top = baselineY - barHeight
+
+                    val isSelected = index == safeInspectedIndex
+                    val barTint = when {
+                        point.isCurrent -> currentHighlightColor
+                        isSelected -> primaryColor
+                        else -> primaryColor.copy(alpha = if (palette.isDark) 0.48f else 0.42f)
+                    }
+                    val barBrush = Brush.verticalGradient(
+                        colors = listOf(
+                            barTint,
+                            barTint.copy(alpha = (barTint.alpha * 0.68f).coerceAtLeast(0.24f)),
+                        ),
+                        startY = top,
+                        endY = baselineY,
+                    )
+
+                    drawRoundRect(
+                        brush = barBrush,
+                        topLeft = Offset(left, top),
+                        size = Size(barWidth, barHeight),
+                        cornerRadius = cornerRadius,
+                    )
+
+                    if (point.isCurrent || isSelected) {
+                        drawCircle(
+                            color = if (point.isCurrent) currentHighlightColor else primaryColor,
+                            radius = 2.6.dp.toPx(),
+                            center = Offset(centerX, (top - 4.5.dp.toPx()).coerceAtLeast(3.dp.toPx())),
+                        )
+                    }
+                }
+
+                // Average dashed reference line
+                if (averageValue != null && averageValue > 0.0) {
+                    val avgFraction = (averageValue / maxDataValue).toFloat().coerceIn(0f, 1f)
+                    val avgY = baselineY - plotHeight * avgFraction
+                    drawLine(
+                        color = averageLineColor.copy(alpha = 0.85f),
+                        start = Offset(0f, avgY),
+                        end = Offset(size.width, avgY),
+                        strokeWidth = 1.6.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 6f), 0f),
+                    )
+                }
+            }
+        }
+
+        // Clean bottom X-axis labels
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 34.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            visibleAxisIndices.forEach { index ->
+                Text(
+                    text = points[index].label,
+                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                    color = cs.onSurfaceVariant.copy(alpha = 0.82f),
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+private fun formatChartAxisTick(
+    value: Double,
+    metric: SelfControlInsightWindowPolicy.Metric,
+): String = when (metric) {
+    SelfControlInsightWindowPolicy.Metric.INTERVAL -> {
+        val unit = SelfControlIntervalPolicy.chooseAxisUnit(value.toLong().coerceAtLeast(1L))
+        SelfControlIntervalPolicy.formatAxisValue(value.toLong(), unit)
+    }
+
+    SelfControlInsightWindowPolicy.Metric.USAGE_RATIO ->
+        "${UsageRequestRhythmPolicy.formatRatio(value) ?: "—"}×"
 }
