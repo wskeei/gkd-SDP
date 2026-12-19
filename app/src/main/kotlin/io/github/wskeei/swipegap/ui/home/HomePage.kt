@@ -91,17 +91,17 @@ sealed class BottomNavItem(
         selectedIcon = PerfIcon.HomeFilled,
     )
 
+    object SubsManage : BottomNavItem(
+        key = 1,
+        labelRes = R.string.pause_hub_title,
+        icon = PerfIcon.Mindful,
+    )
+
     object Analytics : BottomNavItem(
         key = 4,
         labelRes = R.string.i18n_home_analytics,
         icon = PerfIcon.Analytics,
         selectedIcon = PerfIcon.AnalyticsFilled,
-    )
-
-    object SubsManage : BottomNavItem(
-        key = 1,
-        labelRes = R.string.pause_hub_title,
-        icon = PerfIcon.Mindful,
     )
 
     object Settings : BottomNavItem(
@@ -114,7 +114,7 @@ sealed class BottomNavItem(
     companion object {
         // This key still appears in shortcuts from releases with a separate Applications tab.
         internal const val LEGACY_APP_LIST_KEY = 2
-        val allSubObjects by lazy { arrayOf(Control, Analytics, SubsManage, Settings) }
+        val allSubObjects by lazy { arrayOf(Control, SubsManage, Analytics, Settings) }
 
         internal fun visibleKey(key: Int): Int =
             if (key == LEGACY_APP_LIST_KEY) Settings.key else key
@@ -131,8 +131,8 @@ fun HomePage() {
     val tab by mainVm.tabFlow.collectAsState()
     val pages = arrayOf(
         useControlPage(),
-        useAnalyticsPage(),
         useSubsManagePage(),
+        useAnalyticsPage(),
         useSettingsPage(),
     )
     val selectedIndex = pages.indexOfFirst { it.navItem.key == BottomNavItem.visibleKey(tab) }.coerceAtLeast(0)

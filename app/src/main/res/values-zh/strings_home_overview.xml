@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_overview_runtime_details">"运行详情"</string>
+    <string name="home_overview_open_runtime_details">"打开运行详情"</string>
+
+    <string name="home_overview_status_badge_checking">"检查中"</string>
+    <string name="home_overview_status_badge_switching">"切换中"</string>
+    <string name="home_overview_status_badge_action_required">"需要授权"</string>
+    <string name="home_overview_status_badge_attention">"权限缺失"</string>
+    <string name="home_overview_status_badge_ready">"条件就绪"</string>
+    <string name="home_overview_status_action_disabled">"切换中暂不可操作"</string>
+
+    <string name="home_overview_auth_title">"无障碍服务未连接"</string>
+    <string name="home_overview_auth_description">"允许服务连接后可继续设置"</string>
+    <string name="home_overview_auth_primary_action">"查看授权步骤"</string>
+    <string name="home_overview_auth_primary_action_label">"打开授权步骤页面"</string>
+    <string name="home_overview_auth_rules_preserved_notice">"已有规则保留，服务恢复连接后继续生效"</string>
+
+    <string name="home_overview_ready_title">"运行条件已就绪"</string>
+    <string name="home_overview_ready_description_a11y">"无障碍已连接，悬浮窗已允许"</string>
+    <string name="home_overview_ready_primary_action_focus">"打开专注模式"</string>
+    <string name="home_overview_ready_primary_action_focus_label">"进入专注模式页面"</string>
+
+    <string name="home_overview_missing_overlay_title">"悬浮窗权限缺失"</string>
+    <string name="home_overview_missing_overlay_focus_description">"专注时段仍在进行，拦截提示可能无法显示"</string>
+    <string name="home_overview_missing_overlay_primary_action">"恢复悬浮窗权限"</string>
+    <string name="home_overview_missing_overlay_primary_action_label">"前往系统悬浮窗权限设置"</string>
+
+    <string name="home_overview_switching_title">"正在切换运行模式"</string>
+    <string name="home_overview_switching_description">"正在等待服务回报状态，请勿重复启动。既有规则与当前专注信息仍可查看。"</string>
+    <string name="home_overview_switching_primary_action">"正在切换运行模式…"</string>
+
+    <string name="home_overview_secondary_manage_rules">"管理规则 → 知止"</string>
+    <string name="home_overview_secondary_manage_rules_supporting">"在「知止」管理申请、拦截、锁定与订阅"</string>
+    <string name="home_overview_secondary_manage_rules_label">"切换到知止管理规则"</string>
+
+    <string name="home_overview_secondary_view_focus">"查看当前专注"</string>
+    <string name="home_overview_secondary_view_focus_supporting">"专注时段进行中，前往查看当前会话"</string>
+    <string name="home_overview_secondary_view_focus_label">"打开当前专注会话"</string>
+
+    <string name="home_overview_secondary_other_issues">"查看其他问题"</string>
+    <string name="home_overview_secondary_other_issues_supporting">"在运行详情查看剩余权限与服务状态"</string>
+    <string name="home_overview_secondary_other_issues_label">"打开运行详情查看其他问题"</string>
+
+    <string name="home_overview_secondary_runtime_progress">"查看运行详情"</string>
+    <string name="home_overview_secondary_runtime_progress_supporting">"查看当前运行模式与连接进度"</string>
+
+    <string name="home_overview_briefing_title">"今日简报"</string>
+    <string name="home_overview_briefing_counts">"今日申请 %1$d 次 · 取消 %2$d 次 · 展示拦截 %3$d 次"</string>
+    <string name="home_overview_briefing_a11y_summary">"今日简报：今日申请 %1$d 次，取消 %2$d 次，展示拦截 %3$d 次。"</string>
+    <string name="home_overview_briefing_open_today_analytics">"进入今日分析"</string>
+    <string name="home_overview_briefing_empty_hint">"今日暂无本机记录，仅统计本机记录的使用申请与拦截"</string>
+    <string name="home_overview_briefing_loading">"正在读取今日简报…"</string>
+    <string name="home_overview_briefing_error_title">"今日简报暂不可用"</string>
+    <string name="home_overview_briefing_error_body">"无法读取今日统计，不影响保护运行与上方操作。"</string>
+    <string name="home_overview_briefing_retry">"重试"</string>
+    <string name="home_overview_briefing_retry_label">"重试加载今日简报"</string>
+</resources>

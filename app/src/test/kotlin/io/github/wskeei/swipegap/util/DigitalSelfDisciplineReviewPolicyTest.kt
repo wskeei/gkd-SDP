@@ -132,7 +132,7 @@ class DigitalSelfDisciplineReviewPolicyTest {
         assertNull(summary.ratioStats)
         assertEquals(1, summary.intervalStats.sampleCount)
         assertEquals(1_000L, summary.intervalStats.averageMs)
-        assertTrue(summary.dailyBuckets.all { it.eventCount > 0 })
+        assertEquals(listOf(2, 0, 0, 0, 0, 0, 0), summary.dailyBuckets.map { it.eventCount })
     }
 
     @Test
@@ -252,4 +252,20 @@ class DigitalSelfDisciplineReviewPolicyTest {
         occurredAt = at,
         intervalMs = interval,
     )
+
+    @Test
+    fun meanOfRatiosAndEndedSharesExcludeUnknownAndActiveRespectively() {
+        val bounds = DigitalSelfDisciplineReviewPolicy.rangeBounds(
+            DigitalSelfDisciplineReviewPolicy.Range.Today, LocalDate.of(2026, 8, 4), shanghai)
+        val result = DigitalSelfDisciplineReviewPolicy.summarize(
+            listOf(row(1, "a", bounds.startAt, 600000, 5), row(2, "b", bounds.startAt, 3600000, 10),
+                row(3, "c", bounds.startAt, null, 5).copy(endReason = 0)),
+            emptyList(), bounds, DigitalSelfDisciplineReviewPolicy.ReviewType.UsageRequest,
+            DigitalSelfDisciplineReviewPolicy.InterceptKindFilter.All)
+        assertEquals(4.0, result.ratioStats!!.average!!, 0.001)
+        assertEquals(2, result.coverage.validRatioCount)
+        assertEquals(3, result.eventCount)
+        assertEquals(1, result.usageDetails!!.activeCount)
+        assertEquals(1.0, result.usageDetails.endReasonBreakdown.single().share, 0.001)
+    }
 }

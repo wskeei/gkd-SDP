@@ -1,6 +1,12 @@
 package io.github.wskeei.swipegap.ui
 
+import io.github.wskeei.swipegap.data.SelfControlAttemptEvent
+import io.github.wskeei.swipegap.data.SelfControlIntervalRepository.ReviewSource
+import io.github.wskeei.swipegap.data.UsageReviewRow
+import io.github.wskeei.swipegap.ui.home.HomeDashboardPolicy
+import io.github.wskeei.swipegap.util.DigitalSelfDisciplineReviewPolicy
 import java.io.File
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -11,7 +17,8 @@ class UsageGuardReviewStateContractTest {
         val source = sourceFile("app/src/main/kotlin/io/github/wskeei/swipegap/ui/UsageGuardReviewPage.kt").readText()
 
         assertTrue(source.contains("val reviewUiStateFlow"))
-        assertTrue(source.contains("selectedMetricFlow"))
+        assertTrue(source.contains("val selectedMetric = selected.metric"))
+        assertTrue(source.contains("state.selection == selected"))
         assertFalse(source.contains("usageGuardSummaryFlow"))
         assertFalse(source.contains("UsageRequestSummaryCard"))
         assertFalse(source.contains("legacy_usage_summary"))
@@ -51,12 +58,72 @@ class UsageGuardReviewStateContractTest {
     }
 
     private fun sourceFile(relativePath: String): File {
-        var directory = File(System.getProperty("user.dir"))
+        var directory = File(requireNotNull(System.getProperty("user.dir")))
         repeat(6) {
             val candidate = File(directory, relativePath)
             if (candidate.isFile) return candidate
             directory = directory.parentFile ?: return File(relativePath)
         }
         return File(relativePath)
+    }
+
+    @Test
+    fun navigationRestoresRangeAndFiltersBeforeRecentLimit() {
+        val route = UsageGuardReviewRoute(
+            range = ReviewRange.ThirtyDays,
+            metric = ReviewMetric.INTERCEPT_INTERVAL,
+            target = "1:demo",
+        )
+        val json = kotlinx.serialization.json.Json
+        val encoded = json.encodeToString(UsageGuardReviewRoute.serializer(), route)
+        val restored = json.decodeFromString(UsageGuardReviewRoute.serializer(), encoded)
+        assertEquals(route, restored)
+        assertEquals(ReviewType.InterceptAttempt, restored.type)
+        assertEquals(ReviewRange.Today, UsageGuardReviewRoute().range)
+        val bounds = DigitalSelfDisciplineReviewPolicy.rangeBounds(
+            restored.range, java.time.LocalDate.ofEpochDay(1), java.time.ZoneOffset.UTC)
+        val events = List(23) {
+            val id = if (it < 12) "demo" else "other"
+            SelfControlAttemptEvent(it.toLong(), "app:$id", 1, id,
+                "Sample", bounds.startAt + it, null)
+        }
+        val source = ReviewSource(emptyList(), events)
+        val filtered = restored.filter(source, bounds)
+        val result = DigitalSelfDisciplineReviewPolicy.summarize(
+            filtered.usageRows, filtered.interceptEvents, bounds, restored.type, restored.kind)
+        assertEquals(12, result.eventCount)
+        assertEquals(10, result.recentIntervals.size)
+        assertEquals(bounds.startAt + 11, result.recentIntervals.first().occurredAt)
+    }
+
+    @Test
+    fun rankingAndPeriodRoutesMatchStableKeysWithoutRawTagsOrSelectors() {
+        val date = java.time.LocalDate.ofEpochDay(2)
+        val zone = java.time.ZoneOffset.UTC
+        val bounds = DigitalSelfDisciplineReviewPolicy.rangeBounds(ReviewRange.Today, date, zone)
+        val rows = List(7) {
+            UsageReviewRow(it.toLong(), "app.$it", "Same", listOf("private-$it"), 1,
+                bounds.startAt + it * 3600000, 1, null)
+        }
+        val events = List(2) {
+            SelfControlAttemptEvent(it.toLong(), "selector-private-$it", 2, "same", "Same", bounds.startAt, null)
+        }
+        val source = ReviewSource(rows, events)
+        val snapshot = HomeDashboardPolicy.summarize(ReviewRange.Today, date, zone, rows, events,
+            emptyList(), emptyList(), emptyList(), bounds.endAt)
+        for (tab in HomeDashboardPolicy.BreakdownTab.entries) {
+            val slices = snapshot.slicesFor(tab)
+            for (slice in slices) {
+                val route = rankingRoute(ReviewRange.Today, tab, slices, slice)
+                assertFalse(slice.key.contains("private"))
+                assertFalse(route.toString().contains("private"))
+                val filtered = route.filter(source, bounds)
+                val result = DigitalSelfDisciplineReviewPolicy.summarize(
+                    filtered.usageRows, filtered.interceptEvents, bounds, route.type, route.kind)
+                assertEquals(slice.count, result.eventCount)
+            }
+        }
+        val morning = UsageGuardReviewRoute(periodIndex = 1).filter(source, bounds)
+        assertEquals(listOf(5L, 6L), morning.usageRows.map { it.id })
     }
 }

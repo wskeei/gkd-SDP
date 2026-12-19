@@ -156,6 +156,9 @@ data class UsageGuardRecord(
         )
         fun queryByRequestedAtRange(startAt: Long, endAt: Long): Flow<List<UsageGuardRecord>>
 
+        @Query("SELECT COUNT(*) FROM usage_guard_record WHERE requested_at >= :startAt AND requested_at < :endAt")
+        fun countRequests(startAt: Long, endAt: Long): Flow<Int>
+
         @Query(
             "UPDATE usage_guard_record SET ended_at = :endedAt, end_reason = :endReason " +
                 "WHERE id = :id AND ended_at = 0 AND :endedAt >= 0"

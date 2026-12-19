@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="i18n_home_abandonment_rate">"放弃率 %1$s"</string>
+    <string name="i18n_home_abandonment_rate">"取消申请占比 %1$s"</string>
     <string name="i18n_home_about">"关于"</string>
     <string name="i18n_home_accessibility">"无障碍"</string>
     <string name="i18n_home_accessibility_off">"无障碍已关闭"</string>
@@ -12,7 +12,7 @@
     <string name="i18n_home_active_subscriptions">"已开启 %1$s 条订阅 · %2$s"</string>
     <string name="i18n_home_activity_by_period">"节律分布"</string>
     <string name="i18n_home_activity_trends">"节律趋势"</string>
-    <string name="i18n_home_actual_use">"实际使用 %1$s"</string>
+    <string name="i18n_home_actual_use">"累计授权时长 %1$s"</string>
     <string name="i18n_home_add_app_rule">"添加应用规则"</string>
     <string name="i18n_home_add_global_rule">"添加全局规则"</string>
     <string name="i18n_home_add_record">"补记"</string>
@@ -50,16 +50,16 @@
     <string name="i18n_home_bedtime_date">"入睡日期"</string>
     <string name="i18n_home_before_you_enable_this">"使用须知"</string>
     <string name="i18n_home_blocks">"拦截"</string>
-    <string name="i18n_home_blocks_alt">"拦截阻断"</string>
+    <string name="i18n_home_blocks_alt">"拦截展示"</string>
     <string name="i18n_home_blocks_requests">"%1$s  拦 %2$s · 申 %3$s"</string>
-    <string name="i18n_home_blocks_today">"今日累计拦截"</string>
+    <string name="i18n_home_blocks_today">"今日拦截展示"</string>
     <string name="i18n_home_blocks_usage_requests">"%1$s：拦截 %2$s 次，使用申请 %3$s 次"</string>
     <string name="i18n_home_both_periods_use_the_same_calculation">"本期与上一周期保持同一统计口径"</string>
     <string name="i18n_home_breakdown">"构成透视"</string>
     <string name="i18n_home_cancel">"取消"</string>
     <string name="i18n_home_cannot_turn_off_accessibility_here">"不能在应用内关闭无障碍"</string>
     <string name="i18n_home_change">"周期变化"</string>
-    <string name="i18n_home_chose_not_to_open_the_app">"申请前选择放弃"</string>
+    <string name="i18n_home_chose_not_to_open_the_app">"取消申请占比 —"</string>
     <string name="i18n_home_clear_manual_edit">"清除手动修正"</string>
     <string name="i18n_home_clear_selection">"取消选择"</string>
     <string name="i18n_home_clearing_your_edit_restores_the_automatic_estimate">"清除后将显示该日期仍可用的自动估计；没有估计时显示未记录。"</string>
@@ -89,7 +89,7 @@
     <string name="i18n_home_digital_self_control">"数字自律"</string>
     <string name="i18n_home_disabled">"已禁用"</string>
     <string name="i18n_home_dynamic_colors">"动态配色"</string>
-    <string name="i18n_home_early_finish_rate">"提前结束克制率"</string>
+    <string name="i18n_home_early_finish_rate">"结束原因分布"</string>
     <string name="i18n_home_edit">"进入编辑"</string>
     <string name="i18n_home_edit_allowlist">"编辑白名单"</string>
     <string name="i18n_home_edit_alt">"修正"</string>
@@ -133,7 +133,7 @@
     <string name="i18n_home_last_phone_use">"最后停用"</string>
     <string name="i18n_home_last_trigger">"最近触发："</string>
     <string name="i18n_home_locks_and_protection">"锁定与守护"</string>
-    <string name="i18n_home_longest_break">"最长冷静 %1$s"</string>
+    <string name="i18n_home_longest_break">"最长未使用间隔 %1$s"</string>
     <string name="i18n_home_low">"最低 %1$s"</string>
     <string name="i18n_home_manually_edited">"手动修正"</string>
     <string name="i18n_home_mean_of_samples">"（%1$s 条均值）"</string>
@@ -142,7 +142,7 @@
     <string name="i18n_home_n_nnote_local_subscriptions_are_excluded">"%1$s\n\n注: 不包含本地订阅"</string>
     <string name="i18n_home_no_blocks_recorded">"%1$s暂无拦截记录"</string>
     <string name="i18n_home_no_complete_records">"暂无完整记录"</string>
-    <string name="i18n_home_no_frequent_apps_recorded">"%1$s暂无高频应用记录"</string>
+    <string name="i18n_home_no_frequent_apps_recorded">"%1$s暂无申请应用记录"</string>
     <string name="i18n_home_no_local_records_for_this_range_yet">"所选范围暂无本地记录，产生拦截或使用申请后将自动展示"</string>
     <string name="i18n_home_no_record">"暂无记录"</string>
     <string name="i18n_home_no_records_yet">"暂时没有记录。"</string>
@@ -191,7 +191,7 @@
     <string name="i18n_home_pause_for_selected_apps">"局部关闭"</string>
     <string name="i18n_home_pause_the_service_in_allowlisted_apps">"白名单内关闭服务"</string>
     <string name="i18n_home_pause_the_service_in_allowlisted_apps_to">"「局部关闭」可在白名单应用内关闭服务，来解决界面异常，游戏掉帧或无障碍检测的问题"</string>
-    <string name="i18n_home_peak_period">"集中高发时段"</string>
+    <string name="i18n_home_peak_period">"高峰时段"</string>
     <string name="i18n_home_permission_issue">"权限异常"</string>
     <string name="i18n_home_persistent_notification">"常驻通知"</string>
     <string name="i18n_home_phone_inactivity_is_not_the_same_as">"手机停用时间不等于睡眠"</string>
@@ -227,19 +227,19 @@
     <string name="i18n_home_screen_history">"界面日志"</string>
     <string name="i18n_home_search_apps">"搜索应用列表"</string>
     <string name="i18n_home_search_by_app_name_or_id">"请输入应用名称/ID"</string>
-    <string name="i18n_home_see_shares_by_source_frequently_used_app">"按来源、高频应用与申请标签查看占比"</string>
+    <string name="i18n_home_see_shares_by_source_frequently_used_app">"按所选类别的总次数计算占比"</string>
     <string name="i18n_home_select_a_time">"请选择"</string>
     <string name="i18n_home_select_all">"全选"</string>
     <string name="i18n_home_select_subscriptions">"选择订阅"</string>
     <string name="i18n_home_selected">"选中节点 %1$s · %2$s"</string>
-    <string name="i18n_home_selected_alt">"当前聚焦"</string>
+    <string name="i18n_home_selected_alt">"当前选中"</string>
     <string name="i18n_home_selected_alt_alt">"已选 %1$s 项"</string>
     <string name="i18n_home_self_control">"自律管理"</string>
     <string name="i18n_home_service_status">"服务状态"</string>
     <string name="i18n_home_set_battery_usage_to_unrestricted">"省电策略设置为无限制"</string>
     <string name="i18n_home_settings">"设置"</string>
     <string name="i18n_home_share_backup_file">"分享备份文件"</string>
-    <string name="i18n_home_share_of_attempts_abandoned">"放弃打开占比 %1$s"</string>
+    <string name="i18n_home_share_of_attempts_abandoned">"取消申请占比 %1$s"</string>
     <string name="i18n_home_share_with_another_app">"分享到其他应用"</string>
     <string name="i18n_home_shizuku_permission">"Shizuku 授权"</string>
     <string name="i18n_home_show_bar_chart_details">"查看柱状图文字明细"</string>
@@ -254,7 +254,7 @@
     <string name="i18n_home_slow_rules">"缓慢查询规则列表"</string>
     <string name="i18n_home_sort">"排序"</string>
     <string name="i18n_home_sort_and_filter">"排序筛选"</string>
-    <string name="i18n_home_statistics_stay_on_this_device_this_review">"统计仅在本机生成，复盘不是打分，只呈现真实使用节律。"</string>
+    <string name="i18n_home_statistics_stay_on_this_device_this_review">"统计仅在本机生成，复盘不是打分，仅呈现本机记录的申请与拦截情况。"</string>
     <string name="i18n_home_subscription_settings">"订阅设置"</string>
     <string name="i18n_home_subscriptions">"订阅"</string>
     <string name="i18n_home_subtitle">"副标题"</string>
@@ -264,11 +264,11 @@
     <string name="i18n_home_template_variables">"文案规则"</string>
     <string name="i18n_home_the_service_may_occasionally_fail_to_work">"某些场景下服务刚启动时概率不工作，如多次遇到此情况则不建议使用此功能"</string>
     <string name="i18n_home_time_between_blocks">"拦截间隔"</string>
-    <string name="i18n_home_time_between_consecutive_requests">"相邻申请的冷静间隔"</string>
+    <string name="i18n_home_time_between_consecutive_requests">"同一应用上次结束至本次申请"</string>
     <string name="i18n_home_time_without_use">"未使用间隔"</string>
-    <string name="i18n_home_time_without_use_duration">"未使用间隔 ÷ 时长"</string>
+    <string name="i18n_home_time_without_use_duration">"未使用间隔 ÷ 申请时长"</string>
     <string name="i18n_home_time_without_use_requested_time">"未使用间隔 ÷ 申请时长"</string>
-    <string name="i18n_home_times_you_stepped_away">"主动劝退"</string>
+    <string name="i18n_home_times_you_stepped_away">"取消申请"</string>
     <string name="i18n_home_title">"主标题"</string>
     <string name="i18n_home_to_prevent_accidental_changes_use_android_accessibility">"为防止误触，应用内不支持在此关闭无障碍。若确需关闭，请前往 Android 系统无障碍设置。"</string>
     <string name="i18n_home_today">"今日数据"</string>
@@ -305,4 +305,17 @@
     <string name="pause_configure_lock_for">配置%1$s的锁定</string>
     <string name="pause_protected_subscriptions_kept">本地订阅和含锁定规则的订阅不会被删除。</string>
     <string name="pause_cannot_turn_off">此订阅当前不能关闭。</string>
+    <string name="i18n_home_average_change_summary">"与上期平均值对比"</string>
+    <string name="i18n_home_totals_not_compared_note">"本期截至当前尚未结束，不对事件总量与上期完整周期直接给升降结论。"</string>
+    <string name="i18n_home_no_comparable_previous_sample">"两期缺少可比较的有效样本"</string>
+    <string name="i18n_home_previous_and_change">"上期 %1$s · 变化 %2$s"</string>
+    <string name="i18n_home_breakdown_denominator">"占比分母：%1$s（共 %2$s 次）"</string>
+    <string name="i18n_home_view_period_requests">"查看申请记录（%1$s）"</string>
+    <string name="i18n_home_view_period_blocks">"查看拦截记录（%1$s）"</string>
+    <string name="i18n_home_stats_unavailable_title">"统计暂时不可用"</string>
+    <string name="i18n_home_stats_unavailable_body">"当前范围统计加载失败，不影响保护规则与独立睡眠记录。"</string>
+    <string name="i18n_home_loading_body">"正在本机汇总记录…"</string>
+    <string name="i18n_home_open_matching_records_for">"查看对应记录：%1$s"</string>
+    <string name="i18n_home_optional_data_unavailable">"暂不可用"</string>
+    <string name="i18n_home_ended_active_summary">"已结束 %1$s · 进行中 %2$s"</string>
 </resources>

@@ -7,6 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 
 class DigitalSelfDisciplineReviewAccessibilityTest {
     @Test
@@ -24,7 +25,7 @@ class DigitalSelfDisciplineReviewAccessibilityTest {
                 appName = "Demo App",
                 tagNames = listOf("测试"),
                 requestedDurationMinutes = 30,
-                requestedAt = bounds.startAt + index * 60_000L,
+                requestedAt = bounds.startAt + 0L,
                 endReason = 5,
                 requestGapMs = 60_000L,
             )
@@ -39,6 +40,9 @@ class DigitalSelfDisciplineReviewAccessibilityTest {
         )
         val trend = DigitalSelfDisciplineReviewPresentation.trend(summary, zoneId = zone)
 
+        assertEquals(3, trend.points.size)
+        val eventOrder = if (Locale.getDefault().language == "zh") "按事件顺序" else "In event order"
+        assertTrue(trend.semanticSummary.lineSequence().any { it == eventOrder })
         assertEquals(trend.points.size, trend.textRows.size)
         assertTrue(trend.semanticSummary.contains("有效样本"))
         assertTrue(trend.semanticSummary.contains("总记录"))

@@ -31,10 +31,10 @@ class HomeDashboardPolicyTest {
     @Test
     fun tabNameReflectsTheNewLocaleWithoutRecreatingTheEnum() {
         val tab = HomeDashboardPolicy.BreakdownTab.TopApps
-        assertEquals("高频应用", tab.label)
+        assertEquals("申请次数排行", tab.label)
         Locale.setDefault(Locale.US)
-        assertEquals("Frequent apps", tab.label)
-        assertEquals("Requests: 2; blocks: 3; abandoned: 4; automatic actions: 5.",
+        assertEquals("Requests by app", tab.label)
+        assertEquals("Requests: 2; blocks: 3; cancelled: 4; automatic actions: 5.",
             HomePhrase.REQUESTS_BLOCKS_ABANDONED_AUTOMATIC_ACTIONS.text(2, 3, 4, 5))
     }
 
@@ -68,7 +68,7 @@ class HomeDashboardPolicyTest {
         assertEquals("—", snapshot.heroMetrics.averageRatioText)
         assertEquals("—", snapshot.heroMetrics.averageGapText)
         assertEquals("—", snapshot.heroMetrics.averageInterceptIntervalText)
-        assertEquals("平稳", snapshot.heroMetrics.peakPeriodLabel)
+        assertEquals("—", snapshot.heroMetrics.requestPeak)
         assertTrue(snapshot.interceptSourceSlices.isEmpty())
         assertTrue(snapshot.topAppSlices.isEmpty())
         assertTrue(snapshot.requestTagSlices.isEmpty())
@@ -182,7 +182,7 @@ class HomeDashboardPolicyTest {
 
         assertEquals(3, snapshot.interceptSourceSlices.size)
         assertEquals("短视频", snapshot.topAppSlices.first().label)
-        assertEquals(3, snapshot.topAppSlices.first().count)
+        assertEquals(2, snapshot.topAppSlices.first().count)
         assertEquals("放松", snapshot.requestTagSlices.first().label)
         assertEquals(2, snapshot.requestTagSlices.first().count)
 
@@ -190,7 +190,7 @@ class HomeDashboardPolicyTest {
         val allText = buildString {
             append(snapshot.barSemanticSummary)
             append(snapshot.barTextRows.joinToString(" "))
-            append(snapshot.heroMetrics.peakHintText)
+            append(snapshot.heroMetrics.interceptPeak)
             append(snapshot.usageRatioTrend.semanticSummary)
             append(snapshot.usageGapTrend.semanticSummary)
             append(snapshot.interceptIntervalTrend.semanticSummary)
@@ -240,6 +240,8 @@ class HomeDashboardPolicyTest {
             nowEpochMs = sevenBounds.endAt - 1L,
         )
         assertFalse(seven.isEmpty)
+        assertEquals("最高日期", seven.heroMetrics.peakTitle)
+        assertTrue(seven.heroMetrics.interceptPeak.contains("并列"))
         assertEquals(7, seven.barColumns.size)
         assertEquals("08-06", seven.barColumns.first().label)
         assertEquals("08-12", seven.barColumns.last().label)
@@ -276,6 +278,10 @@ class HomeDashboardPolicyTest {
         )
         assertFalse(thirty.isEmpty)
         assertEquals(6, thirty.barColumns.size)
+        assertEquals("最高五日区间", thirty.heroMetrics.peakTitle)
+        assertTrue(thirty.heroMetrics.requestPeak.contains("07-14 ~ 07-18"))
+        assertEquals(30, thirty.usageGapTrend.points.size)
+        assertEquals(1, thirty.usageGapTrend.points.count { it.value != null })
         assertEquals(2, thirty.heroMetrics.interceptCount)
         assertEquals(1, thirty.heroMetrics.requestCount)
     }
@@ -298,7 +304,9 @@ class HomeDashboardPolicyTest {
             range = DigitalSelfDisciplineReviewPolicy.Range.Today,
             today = today,
             zoneId = zone,
-            currentUsageRows = emptyList(),
+            currentUsageRows = events.map {
+                UsageReviewRow(it.id, it.subjectId, it.subjectLabel, emptyList(), 1, it.occurredAt, 1, null)
+            },
             currentInterceptEvents = events,
             previousUsageRows = emptyList(),
             previousInterceptEvents = emptyList(),
@@ -306,6 +314,9 @@ class HomeDashboardPolicyTest {
             nowEpochMs = dayStart + 3_600_000L,
         )
 
+        assertEquals(7, snapshot.interceptTargetSlices.sumOf { it.count })
+        assertEquals(2, snapshot.interceptTargetSlices.last().count)
+        assertEquals(7, snapshot.topAppSlices.sumOf { it.count })
         assertEquals(6, snapshot.topAppSlices.size)
         assertEquals("其他", snapshot.topAppSlices.last().label)
         assertEquals(2, snapshot.topAppSlices.last().count)
@@ -447,14 +458,89 @@ class HomeDashboardPolicyTest {
         assertEquals(2, snapshot.heroMetrics.interceptCount)
         assertEquals(1, snapshot.heroMetrics.resistedCount)
         assertEquals("50.0%", snapshot.heroMetrics.resistRateText)
-        assertEquals("100.0%", snapshot.heroMetrics.earlyExitRateText)
+        assertEquals(1, snapshot.heroMetrics.endedCount)
         assertEquals(1, snapshot.heroMetrics.autoActionCount)
         assertEquals(2, snapshot.heroMetrics.installEventCount)
         assertTrue(snapshot.interceptSourceSlices.any { it.label == "专注拦截" && it.count == 1 })
 
-        // Raw package name rows merged cleanly into "短视频" (1 usage + 2 intercepts = 3)
         assertEquals(1, snapshot.topAppSlices.size)
         assertEquals("短视频", snapshot.topAppSlices.first().label)
-        assertEquals(3, snapshot.topAppSlices.first().count)
+        assertEquals(1, snapshot.topAppSlices.first().count)
+        assertEquals(2, snapshot.interceptTargetSlices.size)
+    }
+
+    @Test
+    fun stableTargetsSeparateNamesAndConserveTotals() {
+        val start = today.atStartOfDay(zone).toInstant().toEpochMilli()
+        val rows = listOf("a", "a", "b").mapIndexed { i, id ->
+            UsageReviewRow(id = i.toLong(), appId = id, appName = if (i == 0) "Old" else "Same",
+                requestedAt = start + i, requestedDurationMinutes = 5, tagNames = emptyList(),
+                endReason = 1, requestGapMs = null)
+        }
+        val events = List(4) {
+            SelfControlAttemptEvent(id = it.toLong(), eventKey = "url:1",
+                eventKind = SelfControlAttempt.KIND_URL_INTERCEPT, subjectId = "1",
+                subjectLabel = "Same", occurredAt = start, intervalMs = null)
+        }
+        val result = HomeDashboardPolicy.summarize(DigitalSelfDisciplineReviewPolicy.Range.Today,
+            today, zone, rows, events, emptyList(), emptyList(), emptyList(), start + 10)
+        assertEquals(listOf(2, 1), result.topAppSlices.map { it.count })
+        assertEquals(2, result.topAppSlices.distinctBy { it.key }.size)
+        assertEquals(4, result.interceptTargetSlices.single().count)
+        assertEquals(3, result.barColumns.sumOf { it.requestCount })
+        assertEquals(4, result.barColumns.sumOf { it.interceptCount })
+    }
+
+    @Test
+    fun peaksAndGapsUseOnlyTheirOwnEvents() {
+        val start = today.atStartOfDay(zone).toInstant().toEpochMilli()
+        val request = UsageReviewRow(1, "a", "A", emptyList(), 5, start + 9 * 3600000, 1, 1200000)
+        val blocks = List(12) {
+            SelfControlAttemptEvent(it.toLong(), "app:a", SelfControlAttempt.KIND_APP_BLOCKER,
+                "a", "A", start + 22 * 3600000, 10800000)
+        }
+        fun snapshot(rows: List<UsageReviewRow>) = HomeDashboardPolicy.summarize(
+            DigitalSelfDisciplineReviewPolicy.Range.Today, today, zone, rows, blocks,
+            emptyList(), emptyList(), emptyList(), start + 23 * 3600000,
+        ).heroMetrics
+        val result = snapshot(listOf(request))
+        assertTrue(result.requestPeak.contains("上午"))
+        assertTrue(result.interceptPeak.contains("夜间"))
+        assertTrue(result.longestGapText.contains("20分"))
+        assertEquals("—", snapshot(emptyList()).longestGapText)
+        assertTrue(snapshot(listOf(request, request.copy(requestedAt = start))).requestPeak.contains("并列"))
+    }
+
+    @Test
+    fun optionalFailuresDoNotEraseCoreCountsOrImplyZero() {
+        val start = today.atStartOfDay(zone).toInstant().toEpochMilli()
+        val requests = List(3) { UsageReviewRow(it.toLong(), "a", "A", emptyList(), 1, start, 1, null) }
+        val cancel = SelfControlAttemptEvent(1, "cancel:a", SelfControlAttempt.KIND_USAGE_GUARD_CANCELLED,
+            "a", "A", start, null)
+        val result = HomeDashboardPolicy.summarize(
+            DigitalSelfDisciplineReviewPolicy.Range.Today, today, zone, requests, listOf(cancel),
+            emptyList(), emptyList(), null, start, currentActionLogs = null, installEventCount = null,
+        )
+        assertEquals(3, result.heroMetrics.requestCount)
+        assertEquals("25.0%", result.heroMetrics.resistRateText)
+        assertEquals(0, result.heroMetrics.interceptCount)
+        assertEquals(null, result.heroMetrics.autoActionCount)
+        assertEquals(null, result.heroMetrics.installEventCount)
+        assertEquals("—", result.heroMetrics.totalUsedDurationText)
+    }
+
+    @Test
+    fun periodBoundariesCoverLocalDaysIncludingClockChangesExactlyOnce() {
+        val zone = ZoneId.of("America/New_York")
+        for (day in listOf(LocalDate.of(2026, 3, 8), LocalDate.of(2026, 11, 1))) {
+            for (range in DigitalSelfDisciplineReviewPolicy.Range.entries) {
+                val bounds = DigitalSelfDisciplineReviewPolicy.rangeBounds(range, day, zone)
+                val columns = HomeDashboardPolicy.periods(bounds)
+                assertEquals(bounds.startAt, columns.first().startAt)
+                assertEquals(bounds.endAt, columns.last().endAt)
+                columns.zipWithNext().forEach { (a, b) -> assertEquals(a.endAt, b.startAt) }
+                assertTrue(columns.all { it.startAt < it.endAt })
+            }
+        }
     }
 }

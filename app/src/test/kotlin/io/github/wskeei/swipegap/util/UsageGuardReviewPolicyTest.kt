@@ -51,7 +51,7 @@ class UsageGuardReviewPolicyTest {
         val widget = UsageGuardReviewPolicy.widgetSummary(summary)
 
         assertEquals("今日申请 2 次", widget.title)
-        assertEquals("累计使用 20 分钟 · 高频 微信", widget.metric)
+        assertEquals("累计授权时长 20 分钟 · 高频 微信", widget.metric)
         assertEquals("夜间申请偏多，睡前先收紧入口。", widget.hint)
     }
 
@@ -104,8 +104,28 @@ class UsageGuardReviewPolicyTest {
         val widget = UsageGuardReviewPolicy.widgetSummary(summary)
 
         assertEquals(10, summary.totalUsedSeconds)
-        assertEquals("累计使用 10 秒 · 高频 微信", widget.metric)
+        assertEquals("累计授权时长 10 秒 · 高频 微信", widget.metric)
         assertEquals("主动终止", UsageGuardReviewPolicy.endReasonLabel(UsageGuardRecord.END_REASON_USER_TERMINATED))
+    }
+
+    @Test
+    fun delayedExpiryDoesNotExtendTheGrantInDashboardOrWidgetTotals() {
+        val grant = recordAt(10, "a", "Sample", emptyList(), 5, UsageGuardRecord.END_REASON_EXPIRED)
+        val lateClose = grant.copy(endedAt = grant.grantedAt + 30 * 60_000L)
+
+        assertEquals(300L, UsageGuardReviewPolicy.effectiveUsedSeconds(lateClose, at(11)))
+        assertEquals(300L, UsageGuardReviewPolicy.summarize(listOf(lateClose), at(11), zoneId).totalUsedSeconds)
+        assertEquals(120L, UsageGuardReviewPolicy.effectiveUsedSeconds(lateClose, grant.grantedAt + 120_000L))
+        assertEquals(0L, UsageGuardReviewPolicy.effectiveUsedSeconds(lateClose, grant.grantedAt - 1L))
+    }
+
+    @Test
+    fun missingExpiryDoesNotEraseARecordedGrantOrAnOngoingSpan() {
+        val grant = recordAt(10, "a", "Sample", emptyList(), 5, UsageGuardRecord.END_REASON_USER_TERMINATED)
+        val legacy = grant.copy(expiresAt = 0L, endedAt = grant.grantedAt + 10_000L)
+        assertEquals(10L, UsageGuardReviewPolicy.effectiveUsedSeconds(legacy, at(11)))
+        val active = legacy.copy(endedAt = 0L, endReason = UsageGuardRecord.END_REASON_ACTIVE)
+        assertEquals(75L, UsageGuardReviewPolicy.effectiveUsedSeconds(active, grant.grantedAt + 75_000L))
     }
 
     private fun recordAt(
@@ -137,5 +157,28 @@ class UsageGuardReviewPolicyTest {
             .atZone(zoneId)
             .toInstant()
             .toEpochMilli()
+    }
+
+    @Test
+    fun grantSpansIncludeAbsenceAndAccumulateIndependentlyAcrossMidnight() {
+        val grant = recordAt(10, "a", "Sample", emptyList(), 10, UsageGuardRecord.END_REASON_EXPIRED)
+        assertEquals(600L, UsageGuardReviewPolicy.effectiveUsedSeconds(grant))
+        val active = grant.copy(endedAt = 0, endReason = UsageGuardRecord.END_REASON_ACTIVE)
+        assertEquals(0L, UsageGuardReviewPolicy.effectiveUsedSeconds(active, at(9)))
+        assertEquals(120L, UsageGuardReviewPolicy.effectiveUsedSeconds(active, at(10) + 120_000))
+        assertEquals(600L, UsageGuardReviewPolicy.effectiveUsedSeconds(active, at(11)))
+        val late = recordAt(23, "b", "Sample", emptyList(), 90, UsageGuardRecord.END_REASON_EXPIRED)
+        assertEquals(6600L, UsageGuardReviewPolicy.summarize(
+            listOf(grant, grant.copy(appId = "c"), late), late.endedAt, zoneId,
+        ).totalUsedSeconds)
+    }
+
+    @Test
+    fun widgetRanksByAppIdEvenWhenNamesChangeOrCollide() {
+        val first = recordAt(9, "a", "Sample", emptyList(), 2, UsageGuardRecord.END_REASON_EXPIRED)
+        val summary = UsageGuardReviewPolicy.summarize(
+            listOf(first, first.copy(appName = "Renamed"), first.copy(appId = "b")), at(10), zoneId,
+        )
+        assertEquals(listOf(2, 1), summary.topApps.map { it.count })
     }
 }

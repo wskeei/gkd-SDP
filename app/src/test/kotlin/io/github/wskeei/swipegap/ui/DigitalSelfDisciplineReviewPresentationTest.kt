@@ -8,6 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 
 class DigitalSelfDisciplineReviewPresentationTest {
     private val zone = ZoneId.of("Asia/Shanghai")
@@ -192,5 +193,49 @@ class DigitalSelfDisciplineReviewPresentationTest {
             interceptFilter = DigitalSelfDisciplineReviewPolicy.InterceptKindFilter.All,
             zoneId = zone,
         )
+    }
+
+    @Test
+    fun missingDaysHaveSlotsButNoValues() {
+        val bounds = DigitalSelfDisciplineReviewPolicy.rangeBounds(
+            DigitalSelfDisciplineReviewPolicy.Range.SevenDays, LocalDate.of(2026, 8, 9), zone,
+        )
+        val rows = listOf(0L, 1L, 6L).map {
+            UsageReviewRow(it, "a", "A", emptyList(), 5, bounds.startAt + it * 86400000, 1, 600000)
+        }
+        val summary = DigitalSelfDisciplineReviewPolicy.summarize(rows, emptyList(), bounds,
+            DigitalSelfDisciplineReviewPolicy.ReviewType.UsageRequest,
+            DigitalSelfDisciplineReviewPolicy.InterceptKindFilter.All)
+        val trend = DigitalSelfDisciplineReviewPresentation.trend(summary, zoneId = zone)
+        assertEquals(listOf(2.0, 2.0, null, null, null, null, 2.0), trend.points.map { it.value })
+        val unavailable = if (Locale.getDefault().language == "zh") "无有效样本" else "No valid samples"
+        val unavailableDates = trend.textRows
+            .filter { it.endsWith(": $unavailable") }
+            .map { it.substringBefore(':') }
+        assertEquals(listOf("08-05", "08-06", "08-07", "08-08"), unavailableDates)
+        assertTrue(trend.semanticSummary.contains("08-03"))
+        assertEquals("—", trend.deltaText)
+    }
+
+    @Test
+    fun allUnknownDatesRemainUnavailableAndSinglePointStaysAtItsDate() {
+        val bounds = DigitalSelfDisciplineReviewPolicy.rangeBounds(
+            DigitalSelfDisciplineReviewPolicy.Range.SevenDays, LocalDate.of(2026, 8, 9), zone,
+        )
+        fun trend(gap: Long?) = DigitalSelfDisciplineReviewPresentation.trend(
+            DigitalSelfDisciplineReviewPolicy.summarize(
+                listOf(UsageReviewRow(1, "a", "A", emptyList(), 1, bounds.endAt - 1, 1, gap)),
+                emptyList(), bounds, DigitalSelfDisciplineReviewPolicy.ReviewType.UsageRequest,
+                DigitalSelfDisciplineReviewPolicy.InterceptKindFilter.All,
+            ),
+        )
+        val unknown = trend(null)
+        assertTrue(unknown.empty)
+        assertEquals(7, unknown.points.size)
+        assertTrue(unknown.points.all { it.value == null })
+        val single = trend(60_000L)
+        assertTrue(!single.empty)
+        assertEquals(6, single.points.indexOfFirst { it.value != null })
+        assertEquals(1.0, single.points.last().value)
     }
 }

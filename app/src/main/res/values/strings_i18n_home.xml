@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="i18n_home_abandonment_rate">"Abandonment rate: %1$s"</string>
+    <string name="i18n_home_abandonment_rate">"Cancellation share %1$s"</string>
     <string name="i18n_home_about">"About"</string>
     <string name="i18n_home_accessibility">"Accessibility"</string>
     <string name="i18n_home_accessibility_off">"Accessibility off"</string>
@@ -12,7 +12,7 @@
     <string name="i18n_home_active_subscriptions">"Active subscriptions: %1$s · %2$s"</string>
     <string name="i18n_home_activity_by_period">"Activity by period"</string>
     <string name="i18n_home_activity_trends">"Activity trends"</string>
-    <string name="i18n_home_actual_use">"Actual use: %1$s"</string>
+    <string name="i18n_home_actual_use">"Total authorized time: %1$s"</string>
     <string name="i18n_home_add_app_rule">"Add app rule"</string>
     <string name="i18n_home_add_global_rule">"Add global rule"</string>
     <string name="i18n_home_add_record">"Add record"</string>
@@ -50,16 +50,16 @@
     <string name="i18n_home_bedtime_date">"Bedtime date"</string>
     <string name="i18n_home_before_you_enable_this">"Before you enable this"</string>
     <string name="i18n_home_blocks">"Blocks"</string>
-    <string name="i18n_home_blocks_alt">"Blocks"</string>
+    <string name="i18n_home_blocks_alt">"Blocks shown"</string>
     <string name="i18n_home_blocks_requests">"%1$s  Blocks: %2$s · Requests: %3$s"</string>
-    <string name="i18n_home_blocks_today">"Blocks today"</string>
+    <string name="i18n_home_blocks_today">"Blocks shown today"</string>
     <string name="i18n_home_blocks_usage_requests">"%1$s: blocks: %2$s; usage requests: %3$s"</string>
     <string name="i18n_home_both_periods_use_the_same_calculation">"Both periods use the same calculation"</string>
     <string name="i18n_home_breakdown">"Breakdown"</string>
     <string name="i18n_home_cancel">"Cancel"</string>
     <string name="i18n_home_cannot_turn_off_accessibility_here">"Cannot turn off accessibility here"</string>
     <string name="i18n_home_change">"Change"</string>
-    <string name="i18n_home_chose_not_to_open_the_app">"Chose not to open the app"</string>
+    <string name="i18n_home_chose_not_to_open_the_app">"Cancellation share —"</string>
     <string name="i18n_home_clear_manual_edit">"Clear manual edit"</string>
     <string name="i18n_home_clear_selection">"Clear selection"</string>
     <string name="i18n_home_clearing_your_edit_restores_the_automatic_estimate">"Clearing your edit restores the automatic estimate if available. Otherwise, the day will show no record."</string>
@@ -89,7 +89,7 @@
     <string name="i18n_home_digital_self_control">"Digital self-control"</string>
     <string name="i18n_home_disabled">" disabled"</string>
     <string name="i18n_home_dynamic_colors">"Dynamic colors"</string>
-    <string name="i18n_home_early_finish_rate">"Early finish rate"</string>
+    <string name="i18n_home_early_finish_rate">"End reasons"</string>
     <string name="i18n_home_edit">"Edit"</string>
     <string name="i18n_home_edit_allowlist">"Edit allowlist"</string>
     <string name="i18n_home_edit_alt">"Edit"</string>
@@ -133,7 +133,7 @@
     <string name="i18n_home_last_phone_use">"Last phone use"</string>
     <string name="i18n_home_last_trigger">"Last trigger: "</string>
     <string name="i18n_home_locks_and_protection">"Locks and protection"</string>
-    <string name="i18n_home_longest_break">"Longest break: %1$s"</string>
+    <string name="i18n_home_longest_break">"Longest gap %1$s"</string>
     <string name="i18n_home_low">"Low: %1$s"</string>
     <string name="i18n_home_manually_edited">"Manually edited"</string>
     <string name="i18n_home_mean_of_samples">" (mean of %1$s samples)"</string>
@@ -142,7 +142,7 @@
     <string name="i18n_home_n_nnote_local_subscriptions_are_excluded">"%1$s\n\nNote: local subscriptions are excluded."</string>
     <string name="i18n_home_no_blocks_recorded">"%1$s: no blocks recorded"</string>
     <string name="i18n_home_no_complete_records">"No complete records"</string>
-    <string name="i18n_home_no_frequent_apps_recorded">"%1$s: no frequent apps recorded"</string>
+    <string name="i18n_home_no_frequent_apps_recorded">"%1$s: no requested apps recorded"</string>
     <string name="i18n_home_no_local_records_for_this_range_yet">"No local records for this range yet. Blocks and usage requests will appear here."</string>
     <string name="i18n_home_no_record">"No record"</string>
     <string name="i18n_home_no_records_yet">"No records yet."</string>
@@ -227,7 +227,7 @@
     <string name="i18n_home_screen_history">"Screen history"</string>
     <string name="i18n_home_search_apps">"Search apps"</string>
     <string name="i18n_home_search_by_app_name_or_id">"Search by app name or ID"</string>
-    <string name="i18n_home_see_shares_by_source_frequently_used_app">"See shares by source, frequently used app, or request tag"</string>
+    <string name="i18n_home_see_shares_by_source_frequently_used_app">"Shares use the total for the selected category"</string>
     <string name="i18n_home_select_a_time">"Select a time"</string>
     <string name="i18n_home_select_all">"Select all"</string>
     <string name="i18n_home_select_subscriptions">"Select subscriptions"</string>
@@ -239,7 +239,7 @@
     <string name="i18n_home_set_battery_usage_to_unrestricted">"Set battery usage to unrestricted"</string>
     <string name="i18n_home_settings">"Settings"</string>
     <string name="i18n_home_share_backup_file">"Share backup file"</string>
-    <string name="i18n_home_share_of_attempts_abandoned">"Share of attempts abandoned: %1$s"</string>
+    <string name="i18n_home_share_of_attempts_abandoned">"Cancellation share %1$s"</string>
     <string name="i18n_home_share_with_another_app">"Share with another app"</string>
     <string name="i18n_home_shizuku_permission">"Shizuku permission"</string>
     <string name="i18n_home_show_bar_chart_details">"Show bar chart details"</string>
@@ -254,7 +254,7 @@
     <string name="i18n_home_slow_rules">"Slow rules"</string>
     <string name="i18n_home_sort">"Sort"</string>
     <string name="i18n_home_sort_and_filter">"Sort and filter"</string>
-    <string name="i18n_home_statistics_stay_on_this_device_this_review">"Statistics stay on this device. This review shows patterns, not scores."</string>
+    <string name="i18n_home_statistics_stay_on_this_device_this_review">"Statistics stay on this device. This review summarizes recorded requests and blocks, not scores or full-device usage."</string>
     <string name="i18n_home_subscription_settings">"Subscription settings"</string>
     <string name="i18n_home_subscriptions">"Subscriptions"</string>
     <string name="i18n_home_subtitle">"Subtitle"</string>
@@ -264,11 +264,11 @@
     <string name="i18n_home_template_variables">"Template variables"</string>
     <string name="i18n_home_the_service_may_occasionally_fail_to_work">"The service may occasionally fail to work immediately after restarting. If this happens often, leave this option off."</string>
     <string name="i18n_home_time_between_blocks">"Time between blocks"</string>
-    <string name="i18n_home_time_between_consecutive_requests">"Time between consecutive requests"</string>
+    <string name="i18n_home_time_between_consecutive_requests">"From last end to next request for the same app"</string>
     <string name="i18n_home_time_without_use">"Time without use"</string>
-    <string name="i18n_home_time_without_use_duration">"Time without use ÷ duration"</string>
+    <string name="i18n_home_time_without_use_duration">"Time without use ÷ requested time"</string>
     <string name="i18n_home_time_without_use_requested_time">"Time without use ÷ requested time"</string>
-    <string name="i18n_home_times_you_stepped_away">"Times you stepped away"</string>
+    <string name="i18n_home_times_you_stepped_away">"Cancelled requests"</string>
     <string name="i18n_home_title">"Title"</string>
     <string name="i18n_home_to_prevent_accidental_changes_use_android_accessibility">"To prevent accidental changes, use Android accessibility settings to turn off the service."</string>
     <string name="i18n_home_today">"Today"</string>
@@ -305,4 +305,17 @@
     <string name="pause_configure_lock_for">Configure lock for %1$s</string>
     <string name="pause_protected_subscriptions_kept">Local or locked subscriptions were kept.</string>
     <string name="pause_cannot_turn_off">This subscription cannot be turned off right now.</string>
+    <string name="i18n_home_average_change_summary">"Period average comparison"</string>
+    <string name="i18n_home_totals_not_compared_note">"Current period is in progress; event totals are not compared as increases or decreases against a completed previous period."</string>
+    <string name="i18n_home_no_comparable_previous_sample">"No comparable samples across periods"</string>
+    <string name="i18n_home_previous_and_change">"Prev %1$s · Change %2$s"</string>
+    <string name="i18n_home_breakdown_denominator">"Denominator: %1$s (%2$s total)"</string>
+    <string name="i18n_home_view_period_requests">"View requests (%1$s)"</string>
+    <string name="i18n_home_view_period_blocks">"View blocks (%1$s)"</string>
+    <string name="i18n_home_stats_unavailable_title">"Statistics unavailable"</string>
+    <string name="i18n_home_stats_unavailable_body">"Could not load statistics for this range. Protection rules and sleep records remain available."</string>
+    <string name="i18n_home_loading_body">"Aggregating local records on this device…"</string>
+    <string name="i18n_home_open_matching_records_for">"View matching records: %1$s"</string>
+    <string name="i18n_home_optional_data_unavailable">"Unavailable"</string>
+    <string name="i18n_home_ended_active_summary">"Ended %1$s · In progress %2$s"</string>
 </resources>

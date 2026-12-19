@@ -4,11 +4,23 @@
 
 Start with one change you actually want: for example, keep messaging but stop yourself from entering an endless feed. Enable only the relevant rule, and test a page where it should **not** trigger as well.
 
+<a name="analytics"></a>
+
+## Analytics and review
+
+Choose today, seven days or thirty days. The current period includes today so far. The previous period covers the same number of complete calendar days. Compare sample counts before interpreting averages. Dates without valid averages leave gaps. For small samples today, horizontal spacing represents event order.
+
+- The cancellation share is cancellations divided by successful and cancelled requests combined. Three successes and one cancellation yield 25%. Blocks count displays. Automatic actions are separate.
+- Authorized time belongs to the request date and includes time away. Overlapping grants count separately. A grant from 10:00 to 10:10 counts ten minutes even if you leave and return.
+- Each valid gap runs from the previous confirmed end for the same app to the next request. Divide each gap by its requested duration before averaging. Missing gaps remain unknown.
+- Select a time bucket or ranking to see up to ten matching records. Rankings group entries beyond the top five under Other. Tag shares use all tag occurrences, so one request can contribute several tags. End reasons cover completed grants only.
+- Retry a failed query in place. History remains available after rule deletion within the retention window. Opening settings does not change rules.
+
 <a name="accessibility"></a>
 
 ## Enable accessibility
 
-1. Tap the rocket on Home, open the working-mode settings and choose manual authorization. Select SwipeGap in Android's accessibility settings.
+1. Open runtime details on Home, go to the working-mode settings and choose manual authorization. Select SwipeGap in Android's accessibility settings.
 2. Check the app name and installation source first. Accessibility can read screen information and perform actions allowed by your enabled rules.
 3. If Android reports restricted settings, review the restriction in **Settings → Apps → SwipeGap**. Menus differ by device. On a managed device, contact your administrator rather than bypassing restrictions.
 4. Return to Home and check the service status. If it is running but a rule does not trigger, check the subscription, app and rule-group switches before granting permission again. Revoke access in Android's accessibility settings.
@@ -22,7 +34,9 @@ A subscription is an updatable rule collection. Its provider controls the rules 
 - **Add:** Open Subscriptions, tap Add and paste the provider's rule-file URL. Prefer HTTPS. An article or repository preview page is not a rule file.
 - **Enable:** Check the name, version and scope, then enable the groups you need. Start with one subscription to avoid overlapping actions.
 - **Update:** Confirm the URL still returns the rule file and does not duplicate or point to a different subscription. Changing a subscription's URL should not change its ID.
-- **Unexpected triggers:** Identify the subscription and group in the trigger history. Disable that group temporarily to compare. Report third-party rule errors to their provider. Never publish a URL containing credentials.
+- **Connected but no prompt** — Check overlay permission on Home and return after granting it. You can also open the current focus session. Manage the persistent notification in Settings. It must stay on while the accessibility guard is enabled.
+- **Today’s activity** — Tap the daily summary for requests, cancellations and displayed blocks in the local calendar day. Cancellations and automatic actions do not count as displayed blocks. Retry if loading fails. The Analytics tab keeps your selected range.
+- **Unexpected triggers:** Open runtime details on Home. Identify the subscription and group in the trigger history. Disable that group temporarily to compare. Report third-party rule errors to their provider. Never publish a URL containing credentials.
 
 <a name="selectors"></a>
 

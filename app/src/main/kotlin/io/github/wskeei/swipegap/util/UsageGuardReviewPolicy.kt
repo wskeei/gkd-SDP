@@ -51,7 +51,9 @@ object UsageGuardReviewPolicy {
             requestCount = effectiveRecords.size,
             totalRequestedMinutes = effectiveRecords.sumOf { it.requestedDurationMinutes },
             totalUsedSeconds = effectiveRecords.sumOf { effectiveUsedSeconds(it, now) },
-            topApps = rankByCount(effectiveRecords.map { it.appName.ifBlank { it.appId } }),
+            topApps = effectiveRecords.groupBy { it.appId }.map { (id, grants) ->
+                RankedItem(grants.minOf { it.appName.ifBlank { id } }, grants.size)
+            }.sortedWith(compareByDescending<RankedItem> { it.count }.thenBy { it.label }),
             topTags = rankByCount(effectiveRecords.flatMap { it.tagNames }),
             endReasonCounts = effectiveRecords.groupingBy { it.endReason }.eachCount(),
             riskPeriod = riskPeriod,
@@ -91,11 +93,13 @@ object UsageGuardReviewPolicy {
     }
 
     fun effectiveUsedSeconds(record: UsageGuardRecord, now: Long = System.currentTimeMillis()): Long {
-        val endAt = when {
-            record.endedAt > 0L -> record.endedAt
-            record.expiresAt > 0L -> minOf(now, record.expiresAt)
-            else -> now
-        }
+        // The expiry callback may run late after sleep. Count only the grant window,
+        // not the delay; historical rows with no positive expiry still use their end time.
+        val endAt = minOf(
+            now,
+            record.endedAt.takeIf { it > 0L } ?: now,
+            record.expiresAt.takeIf { it > 0L } ?: now,
+        )
         return ((endAt - record.grantedAt).coerceAtLeast(0L) / 1_000L)
     }
 

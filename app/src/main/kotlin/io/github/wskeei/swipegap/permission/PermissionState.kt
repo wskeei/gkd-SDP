@@ -195,6 +195,11 @@ val appOpsRestrictedFlow by lazy {
     }.stateIn(appScope, SharingStarted.Eagerly, false)
 }
 
+// Same OS notification-settings destination on pre-33 devices and devices with runtime permission.
+fun openNotificationPermissionSettings(context: android.content.Context) {
+    XXPermissions.startPermissionActivity(context, PermissionLists.getNotificationServicePermission())
+}
+
 val notificationState by lazy {
     val permission = PermissionLists.getNotificationServicePermission()
     PermissionState(
@@ -205,9 +210,7 @@ val notificationState by lazy {
         request = { asyncRequestPermission(it, permission) },
         reason = AuthReason(
             text = { localizedCoreText(R.string.i18n_core_this_action_requires_permission_to_send_notifications_grant_it) },
-            confirm = {
-                XXPermissions.startPermissionActivity(app, permission)
-            }
+            confirm = ::openNotificationPermissionSettings,
         ),
     )
 }

@@ -328,7 +328,7 @@ class MainActivity : ComponentActivity() {
                             entry<UrlBlockRoute> { UrlBlockPage() }
                             entry<AppBlockerRoute> { AppBlockerPage() }
                             entry<UsageGuardRoute> { UsageGuardPage() }
-                            entry<UsageGuardReviewRoute> { UsageGuardReviewPage() }
+                            entry<UsageGuardReviewRoute> { UsageGuardReviewPage(it) }
                             entry<SleepEstimateRoute> { SleepEstimatePage() }
                             entry<AppInstallMonitorRoute> { AppInstallMonitorPage() }
                         },

@@ -1,6 +1,7 @@
 package io.github.wskeei.swipegap.ui.component
 
 import io.github.wskeei.swipegap.R
+import io.github.wskeei.swipegap.ui.home.HomePhrase
 import io.github.wskeei.swipegap.util.coreText
 
 import io.github.wskeei.swipegap.util.DigitalSelfDisciplineReviewPolicy
@@ -11,6 +12,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** Pure text and chart data for the digital self-discipline review page. */
 object DigitalSelfDisciplineReviewPresentation {
@@ -29,7 +31,7 @@ object DigitalSelfDisciplineReviewPresentation {
 
     data class TrendPoint(
         val label: String,
-        val value: Double,
+        val value: Double?,
         val sampleCount: Int,
         val occurredAt: Long,
     )
@@ -82,7 +84,7 @@ object DigitalSelfDisciplineReviewPresentation {
     fun trend(
         summary: DigitalSelfDisciplineReviewPolicy.ReviewSummary,
         metric: DigitalSelfDisciplineReviewPolicy.ReviewMetric = defaultMetric(summary.reviewType),
-        zoneId: ZoneId = ZoneId.systemDefault(),
+        zoneId: ZoneId = summary.bounds.zoneId,
     ): TrendPresentation {
         val safeMetric = when {
             summary.reviewType == DigitalSelfDisciplineReviewPolicy.ReviewType.InterceptAttempt ->
@@ -95,7 +97,6 @@ object DigitalSelfDisciplineReviewPresentation {
             valueFor(item, safeMetric)?.let { item to it }
         }
         val points = when {
-            rows.isEmpty() -> emptyList()
             summary.range == DigitalSelfDisciplineReviewPolicy.Range.Today && rows.size <= 24 ->
                 rows.map { (item, value) ->
                     TrendPoint(
@@ -107,7 +108,15 @@ object DigitalSelfDisciplineReviewPresentation {
                 }
             summary.range == DigitalSelfDisciplineReviewPolicy.Range.Today ->
                 bucketByHour(rows, summary, zoneId)
-            else -> bucketByDate(rows, zoneId)
+            else -> summary.dailyBuckets.map { day ->
+                val ratio = safeMetric == DigitalSelfDisciplineReviewPolicy.ReviewMetric.USAGE_RATIO
+                TrendPoint(
+                    label = day.date.format(DateTimeFormatter.ofPattern("MM-dd", Locale.ROOT)),
+                    value = if (ratio) day.ratioAverage else day.averageMs?.toDouble(),
+                    sampleCount = if (ratio) day.validRatioCount else day.validIntervalCount,
+                    occurredAt = day.date.atStartOfDay(zoneId).toInstant().toEpochMilli(),
+                )
+            }
         }
         val average = metricValue(summary, safeMetric)
         val previous = when (safeMetric) {
@@ -128,7 +137,7 @@ object DigitalSelfDisciplineReviewPresentation {
         val previousText = formatMetricValue(previous, safeMetric)
         val deltaText = when {
             delta == null -> "—"
-            delta == 0.0 -> "0.0"
+            delta == 0.0 -> HomePhrase.NO_CHANGE.text()
             delta > 0.0 -> "+${formatMetricValue(delta, safeMetric)}"
             else -> "-${formatMetricValue(abs(delta), safeMetric)}"
         }
@@ -138,35 +147,60 @@ object DigitalSelfDisciplineReviewPresentation {
             DigitalSelfDisciplineReviewPolicy.ReviewMetric.USAGE_GAP,
             DigitalSelfDisciplineReviewPolicy.ReviewMetric.INTERCEPT_INTERVAL -> summary.coverage.excludedIntervalCount
         }
-        val coverageText = coreText(R.string.i18n_pages_valid_samples_total_points, "有效样本 %1\$s 条 / 总记录 %2\$s 条 · 图形点 %3\$s 个", validCount, summary.coverage.eventCount, points.size) +
+        val coverageText = coreText(R.string.i18n_pages_valid_samples_total_points, "有效样本 %1\$s 条 / 总记录 %2\$s 条 · 图形点 %3\$s 个", validCount, summary.coverage.eventCount, points.count { it.value != null }) +
             if (excludedCount > 0) {
                 coreText(R.string.i18n_pages_excluded, " · 未纳入 %1\$s 条", excludedCount)
             } else {
                 ""
             }
+        val dates = summary.bounds
+        val axis = when {
+            summary.range != DigitalSelfDisciplineReviewPolicy.Range.Today -> ""
+            rows.size <= 24 -> HomePhrase.ORDER.text()
+            else -> HomePhrase.HOURLY.text()
+        }
+        val context = listOf(
+            axis,
+            "${HomePhrase.CURRENT.text()} · ${dates.startDate} – ${dates.endDateExclusive.minusDays(1)}",
+            "${HomePhrase.PREVIOUS.text()} · ${dates.previousStartDate} – ${dates.startDate.minusDays(1)}",
+        ).filter { it.isNotBlank() }.joinToString("\n")
         val textRows = points.map { point ->
-            "${point.label}: ${formatMetricValue(point.value, safeMetric)}" +
+            "${point.label}: ${formatTrendValue(point.value, safeMetric)}" +
                 if (point.sampleCount > 1) coreText(R.string.i18n_pages_average, "，平均 %1\$s 条", point.sampleCount) else ""
         }
         val semantic = coreText(R.string.i18n_pages_trend_current_average_previous_change, "%1\$s%2\$s趋势；本期平均 %3\$s；上一周期 %4\$s；差值 %5\$s；%6\$s。", summary.range.label, metricLabel(safeMetric), currentText, previousText, deltaText, coverageText)
+        val missingSlots = points.count { it.value == null }
+        val missingNote = if (missingSlots > 0 && points.isNotEmpty()) {
+            coreText(
+                R.string.i18n_pages_missing_slots_note,
+                "共 %2\$s 个时段，其中 %1\$s 个无有效样本，折线在缺口处断开。",
+                missingSlots,
+                points.size,
+            )
+        } else {
+            ""
+        }
+        val semanticSummary = listOf(semantic, missingNote, context)
+            .filter { it.isNotBlank() }
+            .joinToString("\n")
         return TrendPresentation(
             metric = safeMetric,
             metricLabel = metricLabel(safeMetric),
             currentAverageText = currentText,
             previousAverageText = previousText,
             deltaText = deltaText,
-            coverageText = coverageText,
+            coverageText = "$coverageText\n$context",
             points = points,
             textRows = textRows,
-            semanticSummary = semantic,
-            empty = points.isEmpty(),
+            semanticSummary = semanticSummary,
+            empty = rows.isEmpty(),
         )
     }
 
     fun page(
         summary: DigitalSelfDisciplineReviewPolicy.ReviewSummary,
         metric: DigitalSelfDisciplineReviewPolicy.ReviewMetric = defaultMetric(summary.reviewType),
-        zoneId: ZoneId = ZoneId.systemDefault(),
+        zoneId: ZoneId = summary.bounds.zoneId,
     ): PagePresentation {
         val trend = trend(summary, metric, zoneId)
         val overview = if (summary.reviewType == DigitalSelfDisciplineReviewPolicy.ReviewType.UsageRequest) {
@@ -188,8 +222,7 @@ object DigitalSelfDisciplineReviewPresentation {
             listOf(
                 coreText(R.string.i18n_pages_by_app, "应用分布") to rankedBars(details.appBreakdown),
                 coreText(R.string.i18n_pages_by_tag, "标签分布") to rankedBars(details.tagBreakdown),
-                coreText(R.string.i18n_pages_end_status, "结束状态") to rankedBars(details.endReasonBreakdown),
-                coreText(R.string.i18n_pages_peak_times, "集中时段") to listOfNotNull(details.busiestPeriod).map { rankedBars(listOf(it)).first() },
+                HomePhrase.ENDED.text() to rankedBars(details.endReasonBreakdown),
             )
         } ?: listOf(coreText(R.string.i18n_pages_most_blocked_targets, "高频拦截目标") to rankedBars(summary.rankedTargets))
         val recentRows = summary.recentIntervals.map { item ->
@@ -217,12 +250,12 @@ object DigitalSelfDisciplineReviewPresentation {
     }
 
     fun chartPoints(summary: DigitalSelfDisciplineReviewPolicy.ReviewSummary): List<ChartPoint> =
-        trend(summary).points.map { ChartPoint(it.label, it.value.toLong()) }
+        trend(summary).points.mapNotNull { point -> point.value?.let { ChartPoint(point.label, it.toLong()) } }
 
     fun formatTrendValue(
-        value: Double,
+        value: Double?,
         metric: DigitalSelfDisciplineReviewPolicy.ReviewMetric,
-    ): String = formatMetricValue(value, metric)
+    ): String = if (value == null) HomePhrase.NO_SAMPLE.text() else formatMetricValue(value, metric)
 
     fun axisUnitLabel(metric: DigitalSelfDisciplineReviewPolicy.ReviewMetric): String =
         if (metric == DigitalSelfDisciplineReviewPolicy.ReviewMetric.USAGE_RATIO) "×" else coreText(R.string.i18n_pages_adaptive_time_scale, "自适应时间")
@@ -233,7 +266,7 @@ object DigitalSelfDisciplineReviewPresentation {
         if (count == points.size) return points.map { it.label }
         val step = (points.lastIndex.toDouble() / (count - 1)).coerceAtLeast(1.0)
         return (0 until count).map { index ->
-            points[(index * step).toInt().coerceAtMost(points.lastIndex)].label
+            points[(index * step).roundToInt().coerceIn(0, points.lastIndex)].label
         }.distinct()
     }
 
@@ -248,33 +281,17 @@ object DigitalSelfDisciplineReviewPresentation {
         summary: DigitalSelfDisciplineReviewPolicy.ReviewSummary,
         zoneId: ZoneId,
     ): List<TrendPoint> {
-        val start = summary.dailyBuckets.firstOrNull()?.date?.atStartOfDay(zoneId)?.toInstant()?.toEpochMilli()
-            ?: rows.first().first.occurredAt
-        return rows.groupBy { ((it.first.occurredAt - start).coerceAtLeast(0L) / 3_600_000L) }
-            .toSortedMap()
-            .map { (bucket, bucketRows) ->
-                val at = start + bucket * 3_600_000L
-                TrendPoint(
-                    label = formatTime(at, zoneId),
-                    value = bucketRows.map { it.second }.average(),
-                    sampleCount = bucketRows.size,
-                    occurredAt = at,
-                )
-            }
-    }
-
-    private fun bucketByDate(
-        rows: List<Pair<DigitalSelfDisciplineReviewPolicy.RecentIntervalItem, Double>>,
-        zoneId: ZoneId,
-    ): List<TrendPoint> = rows.groupBy {
-        Instant.ofEpochMilli(it.first.occurredAt).atZone(zoneId).toLocalDate()
-    }.toSortedMap().map { (date, dateRows) ->
-        TrendPoint(
-            label = date.format(DateTimeFormatter.ofPattern("MM-dd", Locale.ROOT)),
-            value = dateRows.map { it.second }.average(),
-            sampleCount = dateRows.size,
-            occurredAt = date.atStartOfDay(zoneId).toInstant().toEpochMilli(),
-        )
+        val bounds = summary.bounds
+        val hours = rows.groupBy { (it.first.occurredAt - bounds.startAt) / 3_600_000L }
+        return (bounds.startAt until bounds.endAt step 3_600_000L).mapIndexed { index, at ->
+            val bucket = hours[index.toLong()].orEmpty()
+            TrendPoint(
+                label = formatTime(at, zoneId),
+                value = bucket.takeIf { it.isNotEmpty() }?.map { it.second }?.average(),
+                sampleCount = bucket.size,
+                occurredAt = at,
+            )
+        }
     }
 
     private fun rankedBars(items: List<DigitalSelfDisciplineReviewPolicy.RankedShare>): List<RankedBar> {
