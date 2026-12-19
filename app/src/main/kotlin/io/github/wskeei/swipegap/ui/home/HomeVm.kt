@@ -11,7 +11,8 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
@@ -26,7 +27,6 @@ import io.github.wskeei.swipegap.util.EMPTY_RULE_TIP
 import io.github.wskeei.swipegap.util.appInfoMapFlow
 import io.github.wskeei.swipegap.util.getSubsStatus
 import io.github.wskeei.swipegap.util.ruleSummaryFlow
-import io.github.wskeei.swipegap.util.usedSubsEntriesFlow
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -74,8 +74,6 @@ class HomeVm : BaseViewModel() {
         }.stateInit(EMPTY_RULE_TIP)
     }
 
-    val usedSubsItemCountFlow = usedSubsEntriesFlow.mapNew { it.size }
-
     private val todayFlow = localDayState(viewModelScope)
     private val reviewRepository by lazy { SelfControlIntervalRepository.fromDb() }
 
@@ -95,33 +93,29 @@ class HomeVm : BaseViewModel() {
         dashboardBreakdownTabFlow.value = tab
     }
 
-    private val todayRetry = MutableStateFlow(0)
-    private val historyRetry = MutableStateFlow(0)
+    private val briefRetry = MutableStateFlow(0)
+    private val analyticsRetry = MutableStateFlow(0)
+
+    fun retryBrief() { briefRetry.value++ }
 
     fun retryDashboard(range: Range) {
-        val retry = if (range == Range.Today) todayRetry else historyRetry
-        retry.value++
+        if (range == dashboardRangeFlow.value) analyticsRetry.value++
     }
 
-    val todayDashboardSnapshotFlow = todayDashboardRefreshes(todayFlow, dashboardRangeFlow)
-        .combine(todayRetry) { clock, _ -> clock }
-        .flatMapLatest { clock ->
-            observeDashboardSnapshot(
-                range = DigitalSelfDisciplineReviewPolicy.Range.Today,
-                today = clock.date,
-                zoneId = clock.zoneId,
-            )
-        }.stateInit(DashboardState.Loading)
+    // Only the selected tab composes its content. Drop cached results on exit so
+    // a new collector never starts with an old date, time zone or range.
+    private val whileVisible = SharingStarted.WhileSubscribed(replayExpirationMillis = 0)
 
-    val dashboardSnapshotFlow = dashboardRangeFlow.flatMapLatest { range ->
-        if (range == DigitalSelfDisciplineReviewPolicy.Range.Today) {
-            todayDashboardSnapshotFlow
-        } else {
-            todayFlow.combine(historyRetry) { clock, _ -> clock }.flatMapLatest { clock ->
-                observeDashboardSnapshot(range, clock.date, clock.zoneId)
-            }
-        }
-    }.stateInit(todayDashboardSnapshotFlow.value)
+    internal val briefFlow = homeBriefs(
+        days = todayDashboardRefreshes(todayFlow, dashboardRangeFlow),
+        retry = briefRetry,
+        requests = { start, end -> DbSet.usageGuardRecordDao.countRequests(start, end) },
+        eventKinds = { start, end -> DbSet.selfControlAttemptDao.eventKinds(start, end) },
+    ).flowOn(Dispatchers.Default).stateIn(viewModelScope, whileVisible, HomeBrief.Loading)
+
+    val dashboardSnapshotFlow = analyticsStates(todayFlow, dashboardRangeFlow, analyticsRetry) { range, day ->
+        observeDashboardSnapshot(range, day.date, day.zoneId)
+    }.stateIn(viewModelScope, whileVisible, DashboardState.Loading)
 
     private fun observeDashboardSnapshot(
         range: DigitalSelfDisciplineReviewPolicy.Range,
