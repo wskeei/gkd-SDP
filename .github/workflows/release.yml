@@ -260,16 +260,7 @@ jobs:
 
       - name: Extract release notes
         if: ${{ steps.context.outputs.release_tag != '' }}
-        env:
-          VERSION_NAME: ${{ steps.assets.outputs.version_name }}
-        run: |
-          set -euo pipefail
-          awk -v version="$VERSION_NAME" '
-            $0 ~ "^## \\[" version "\\] - " { in_section = 1; next }
-            in_section && /^## / { exit }
-            in_section { print }
-          ' CHANGELOG.md > release/release-notes.md
-          grep -Eq '[^[:space:]]' release/release-notes.md
+        run: jq -er '.changelog' release/swipegap-update.json > release/release-notes.md
 
       - name: Create APK provenance attestation
         if: ${{ steps.context.outputs.release_tag != '' }}

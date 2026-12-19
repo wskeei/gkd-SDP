@@ -87,6 +87,10 @@ Release signing secrets 只放在 GitHub `release` Environment：`GKD_STORE_FILE
 
 `CHANGELOG.md` 使用 Keep a Changelog，保持 `[Unreleased]` 和每个版本段。每个 Release body 只提取对应版本段；GitHub generated notes 仅作为 PR 分类补充，不把整份历史 changelog 重复粘贴到每个版本。
 
+从 3.3.0 之后的首次发版开始，每个新版本段必须包含 `### 中文`、`### English`，两段分别填写相同变更的实际说明。格式参见 CHANGELOG 的 Unreleased 示例；发布 CI 会拒绝遗漏、重复或空的语言段。已发布历史不回填。
+
+GitHub Release 是静态正文，同时展示两段。更新清单保留双语 `changelog` 供旧版使用，并提供 `localizedChangelog`；支持此功能的客户端按当前应用有效语言选择，所有中文地区使用中文，其他语言回退英文。没有新字段的旧清单仍按原样展示。
+
 更新说明应告诉用户新增、改变、修复、安全影响、权限影响和已知限制，不要写未经验证的承诺。
 
 ## Failure and recovery

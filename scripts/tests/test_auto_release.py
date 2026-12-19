@@ -17,8 +17,8 @@ class AutoReleaseTest(unittest.TestCase):
         self.git("config", "user.name", "Release Test")
         (self.repo / "gradle").mkdir()
         (self.repo / "scripts").mkdir()
-        src = ROOT / "scripts/verify-release-metadata.sh"
-        (self.repo / "scripts" / src.name).write_bytes(src.read_bytes())
+        for name in ("verify-release-metadata.sh", "release-notes.py"):
+            (self.repo / "scripts" / name).write_bytes((ROOT / "scripts" / name).read_bytes())
         self.base = self.commit_version("3.0.0", 106)
         self.git("tag", "-a", "v3.0.0", "-m", "Release 3.0.0")
 

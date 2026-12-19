@@ -6,6 +6,14 @@ All notable SwipeGap changes are documented here. The format follows
 
 ## [Unreleased]
 
+### 中文
+
+- 应用内更新说明随语言显示中文或英文；GitHub 发布页保留两种语言。
+
+### English
+
+- Show update notes in Chinese or English according to the app locale. GitHub releases include both languages.
+
 ## [3.3.0] - 2026-12-19
 
 ### Added
