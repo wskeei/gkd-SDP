@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.service
 
+import io.github.wskeei.swipegap.app
+import io.github.wskeei.swipegap.R
 import android.content.Intent
 import android.graphics.PixelFormat
 import android.view.WindowManager
@@ -293,7 +295,7 @@ class UsageGuardRequestOverlayService : LifecycleService(), SavedStateRegistryOw
                                             stopSelf()
                                         }.onFailure {
                                             isSubmitting = false
-                                            submitError = "暂时无法保存本次申请，请稍后重试"
+                                            submitError = app.getString(R.string.i18n_overlay_could_not_save_this_request_try_again_later)
                                         }
                                     }
                                 }
@@ -503,14 +505,14 @@ private fun UsageGuardRequestContent(
                 ) {
                     // Header: App Identity + Grant Mode Badge
                     OverlayAppIdentityHeader(
-                        title = appName.ifBlank { "受保护应用" },
-                        badgeText = if (isStrictMode) "严格模式" else "普通模式",
+                        title = appName.ifBlank { app.getString(R.string.i18n_overlay_protected_app) },
+                        badgeText = if (isStrictMode) app.getString(R.string.i18n_overlay_strict_mode) else app.getString(R.string.i18n_overlay_normal_mode),
                         appId = appId.takeIf { it.isNotBlank() },
                         fallbackIcon = PerfIcon.Mindful,
                         subtitle = if (isStrictMode) {
-                            "使用申请 · 离开应用后需重新申请"
+                            app.getString(R.string.i18n_overlay_usage_request_request_again_after_leaving)
                         } else {
-                            "使用申请 · 到时前可继续回到应用"
+                            app.getString(R.string.i18n_overlay_usage_request_you_can_return_before_time_expires)
                         },
                         badgeContainerColor = modeBadgeBg,
                         badgeContentColor = modeBadgeFg,
@@ -547,9 +549,9 @@ private fun UsageGuardRequestContent(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text("选择标签", style = MaterialTheme.typography.titleSmall)
+                                Text(app.getString(R.string.i18n_overlay_choose_tags), style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    text = if (selectedTags.isEmpty()) "必选" else "已选 ${selectedTags.size} 个",
+                                    text = if (selectedTags.isEmpty()) app.getString(R.string.i18n_overlay_required) else app.getString(R.string.i18n_overlay_selected, selectedTags.size.toString()),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = if (selectedTags.isEmpty()) cs.onSurfaceVariant else cs.primary,
                                 )
@@ -561,7 +563,7 @@ private fun UsageGuardRequestContent(
                             ) {
                                 tags.forEach { tag ->
                                     LiquidGlassChip(
-                                        label = tag.name,
+                                        label = tag.displayName,
                                         selected = selectedTags.contains(tag.name),
                                         enabled = !isSubmitting,
                                         onClick = {
@@ -575,7 +577,7 @@ private fun UsageGuardRequestContent(
                                     )
                                 }
                                 LiquidGlassChip(
-                                    label = if (showAddTagEditor) "收起" else "新标签",
+                                    label = if (showAddTagEditor) app.getString(R.string.i18n_overlay_collapse) else app.getString(R.string.i18n_overlay_new_tag),
                                     selected = showAddTagEditor,
                                     enabled = !isSubmitting,
                                     leadingIcon = {
@@ -601,7 +603,7 @@ private fun UsageGuardRequestContent(
                                         modifier = Modifier
                                             .weight(1f)
                                             .then(newTagInputModifier),
-                                        label = { Text("添加标签") },
+                                        label = { Text(app.getString(R.string.i18n_overlay_add_tag)) },
                                         singleLine = true,
                                         enabled = !isSubmitting,
                                     )
@@ -620,7 +622,7 @@ private fun UsageGuardRequestContent(
                                             showAddTagEditor = false
                                         },
                                     ) {
-                                        Text("加入")
+                                        Text(app.getString(R.string.i18n_overlay_add))
                                     }
                                 }
                             }
@@ -649,7 +651,7 @@ private fun UsageGuardRequestContent(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text("为什么打开它？", style = MaterialTheme.typography.titleSmall)
+                                Text(app.getString(R.string.i18n_overlay_why_open_this_app), style = MaterialTheme.typography.titleSmall)
                                 val (statusBg, statusFg) = if (reasonProgress.satisfied) {
                                     overlaySemanticPositiveContainer()
                                 } else {
@@ -657,9 +659,9 @@ private fun UsageGuardRequestContent(
                                 }
                                 OverlayStatusPill(
                                     text = if (reasonProgress.satisfied) {
-                                        "${reasonProgress.trimmedLength} 字 · 已满足"
+                                        app.getString(R.string.i18n_overlay_characters_requirement_met, reasonProgress.trimmedLength.toString())
                                     } else {
-                                        "还差 ${reasonProgress.remaining} 字"
+                                        app.getString(R.string.i18n_overlay_characters_still_needed, reasonProgress.remaining.toString())
                                     },
                                     containerColor = statusBg,
                                     contentColor = statusFg,
@@ -676,8 +678,8 @@ private fun UsageGuardRequestContent(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .then(reasonInputModifier),
-                                label = { Text("申请理由") },
-                                placeholder = { Text("写下这次打算完成的具体事项…") },
+                                label = { Text(app.getString(R.string.i18n_overlay_request_reason)) },
+                                placeholder = { Text(app.getString(R.string.i18n_overlay_describe_what_you_want_to_do)) },
                                 isError = reasonError != null,
                                 singleLine = false,
                                 minLines = 3,
@@ -726,10 +728,10 @@ private fun UsageGuardRequestContent(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text("申请时长", style = MaterialTheme.typography.titleSmall)
+                                Text(app.getString(R.string.i18n_overlay_requested_time), style = MaterialTheme.typography.titleSmall)
                                 effectiveRequestedDurationMinutes?.let { minutes ->
                                     Text(
-                                        text = "${minutes} 分钟",
+                                        text = app.getString(R.string.i18n_overlay_min, minutes.toString()),
                                         style = MaterialTheme.typography.labelLarge.copy(
                                             fontWeight = FontWeight.SemiBold,
                                             fontFeatureSettings = "tnum",
@@ -745,7 +747,7 @@ private fun UsageGuardRequestContent(
                             ) {
                                 durationOptions.forEach { minutes ->
                                     LiquidGlassChip(
-                                        label = "${minutes}分钟",
+                                        label = app.getString(R.string.i18n_overlay_duration_minutes_compact, minutes.toString()),
                                         selected = selectedDuration == minutes && !showCustomDuration,
                                         enabled = !isSubmitting,
                                         onClick = {
@@ -757,7 +759,7 @@ private fun UsageGuardRequestContent(
                                     )
                                 }
                                 LiquidGlassChip(
-                                    label = "自定义",
+                                    label = app.getString(R.string.i18n_overlay_custom),
                                     selected = showCustomDuration,
                                     enabled = !isSubmitting,
                                     leadingIcon = {
@@ -784,8 +786,8 @@ private fun UsageGuardRequestContent(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .then(customDurationInputModifier),
-                                    label = { Text("自定义分钟数") },
-                                    placeholder = { Text("例如 15") },
+                                    label = { Text(app.getString(R.string.i18n_overlay_custom_duration_minutes)) },
+                                    placeholder = { Text(app.getString(R.string.i18n_overlay_for_example_15)) },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     singleLine = true,
                                     isError = durationError != null,
@@ -858,9 +860,9 @@ private fun UsageGuardRequestContent(
                                 .height(50.dp),
                         ) {
                             if (isSubmitting) {
-                                Text("正在保存…")
+                                Text(app.getString(R.string.i18n_overlay_saving))
                             } else {
-                                Text("开始使用")
+                                Text(app.getString(R.string.i18n_overlay_start_using_app))
                             }
                         }
 
@@ -871,7 +873,7 @@ private fun UsageGuardRequestContent(
                                 .fillMaxWidth()
                                 .height(46.dp),
                         ) {
-                            Text("取消")
+                            Text(app.getString(R.string.i18n_overlay_cancel))
                         }
                     }
                 }

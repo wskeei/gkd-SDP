@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui.icon
 
+import io.github.wskeei.swipegap.R
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.tween
@@ -34,7 +36,7 @@ private fun Animatable<Float, AnimationVector1D>.calc(start: Float, end: Float):
 fun BackCloseIcon(
     backOrClose: Boolean,
     modifier: Modifier = Modifier,
-    contentDescription: String = if (backOrClose) "返回" else "关闭",
+    contentDescription: String = if (backOrClose) androidx.compose.ui.res.stringResource(R.string.i18n_pages_back) else androidx.compose.ui.res.stringResource(R.string.i18n_pages_close),
     tint: Color = LocalContentColor.current
 ) = TooltipIconButtonBox(
     contentDescription = contentDescription,

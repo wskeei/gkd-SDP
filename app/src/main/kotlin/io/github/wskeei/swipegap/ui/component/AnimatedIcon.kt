@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui.component
 
+import io.github.wskeei.swipegap.ui.pagesText
+
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
@@ -76,6 +78,6 @@ fun AnimatedIconButton(
 }
 
 private fun getIconDesc(@DrawableRes id: Int, atEnd: Boolean): String? = when (id) {
-    R.drawable.ic_anim_search_close -> if (atEnd) "关闭搜索" else "打开搜索"
+    R.drawable.ic_anim_search_close -> if (atEnd) pagesText(R.string.i18n_pages_close_search) else pagesText(R.string.i18n_pages_open_search)
     else -> null
 }

@@ -1,5 +1,6 @@
 package io.github.wskeei.swipegap.service
 
+import io.github.wskeei.swipegap.R
 import android.content.Intent
 import android.graphics.PixelFormat
 import android.view.WindowManager
@@ -103,7 +104,7 @@ class FocusOverlayService : LifecycleService(), SavedStateRegistryOwner {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
-        val message = intent?.getStringExtra("message") ?: "专注当下"
+        val message = intent?.getStringExtra("message") ?: app.getString(R.string.i18n_overlay_stay_focused)
         val whitelistJson = intent?.getStringExtra("whitelist") ?: "[]"
         val blockedApp = intent?.getStringExtra("blockedApp") ?: ""
         val isLocked = intent?.getBooleanExtra("isLocked", false) ?: false
@@ -200,11 +201,11 @@ class FocusOverlayService : LifecycleService(), SavedStateRegistryOwner {
                                     }
                                 } else {
                                     launchInProgress.set(false)
-                                    Toast.makeText(this@FocusOverlayService, "无法启动该应用", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(this@FocusOverlayService, app.getString(R.string.i18n_overlay_unable_to_open_this_app), Toast.LENGTH_SHORT).show()
                                 }
                             } catch (e: Exception) {
                                 launchInProgress.set(false)
-                                Toast.makeText(this@FocusOverlayService, "启动失败：${e.message}", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(this@FocusOverlayService, app.getString(R.string.i18n_overlay_could_not_launch, e.message), Toast.LENGTH_SHORT).show()
                             }
                         },
                     )
@@ -320,7 +321,7 @@ private fun MainInterceptContent(
     }
 
     val remainingText = FocusTimeFormatter.formatRemainingText(endTime = endTime, now = now)
-    val displayApp = subjectLabel.ifBlank { blockedApp.ifBlank { "专注拦截" } }
+    val displayApp = subjectLabel.ifBlank { blockedApp.ifBlank { app.getString(R.string.i18n_overlay_focus_block) } }
     val cs = MaterialTheme.colorScheme
 
     Column(
@@ -341,10 +342,10 @@ private fun MainInterceptContent(
             ) {
                 OverlayAppIdentityHeader(
                     title = displayApp,
-                    badgeText = "专注模式",
+                    badgeText = app.getString(R.string.i18n_overlay_focus_mode),
                     appId = blockedApp.takeIf { it.isNotBlank() },
                     fallbackIcon = PerfIcon.CenterFocusWeak,
-                    subtitle = "当前应用不在专注白名单中",
+                    subtitle = app.getString(R.string.i18n_overlay_this_app_is_not_on_your_focus_allowlist),
                     badgeContainerColor = cs.primaryContainer,
                     badgeContentColor = cs.onPrimaryContainer,
                     badgeIcon = PerfIcon.CenterFocusWeak,
@@ -367,12 +368,12 @@ private fun MainInterceptContent(
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
-                                    text = "专注进度",
+                                    text = app.getString(R.string.i18n_overlay_focus_progress),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = cs.onSurfaceVariant,
                                 )
                                 Text(
-                                    text = remainingText ?: "专注进行中",
+                                    text = remainingText ?: app.getString(R.string.i18n_overlay_focus_session_in_progress),
                                     style = MaterialTheme.typography.titleLarge.copy(
                                         fontWeight = FontWeight.Bold,
                                         fontFeatureSettings = "tnum",
@@ -382,7 +383,7 @@ private fun MainInterceptContent(
                             }
                             if (isLocked) {
                                 OverlayStatusPill(
-                                    text = "已锁定",
+                                    text = app.getString(R.string.i18n_overlay_locked),
                                     containerColor = cs.errorContainer,
                                     contentColor = cs.onErrorContainer,
                                     leadingIcon = PerfIcon.Lock,
@@ -391,7 +392,7 @@ private fun MainInterceptContent(
                         }
                         if (isLocked) {
                             Text(
-                                text = "专注锁定已生效，结束前无法提前退出",
+                                text = app.getString(R.string.i18n_overlay_focus_is_locked_this_session_cannot_end_early),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = cs.onSurfaceVariant,
                                 modifier = Modifier.padding(top = 6.dp),
@@ -411,7 +412,7 @@ private fun MainInterceptContent(
                                 .fillMaxWidth()
                                 .height(50.dp),
                         ) {
-                            Text("打开白名单应用 (${whitelist.size})")
+                            Text(app.getString(R.string.i18n_overlay_open_an_allowed_app, whitelist.size.toString()))
                         }
                         LiquidGlassTonalButton(
                             onClick = { homeRejected = !onGoHome() },
@@ -419,7 +420,7 @@ private fun MainInterceptContent(
                                 .fillMaxWidth()
                                 .height(46.dp),
                         ) {
-                            Text(if (homeRejected) "返回桌面失败，点此重试" else "返回桌面")
+                            Text(if (homeRejected) app.getString(R.string.i18n_overlay_could_not_go_home_tap_to_retry) else app.getString(R.string.i18n_overlay_go_home))
                         }
                     } else {
                         LiquidGlassButton(
@@ -428,10 +429,10 @@ private fun MainInterceptContent(
                                 .fillMaxWidth()
                                 .height(50.dp),
                         ) {
-                            Text(if (homeRejected) "返回桌面失败，点此重试" else "返回桌面")
+                            Text(if (homeRejected) app.getString(R.string.i18n_overlay_could_not_go_home_tap_to_retry) else app.getString(R.string.i18n_overlay_go_home))
                         }
                         Text(
-                            text = "当前专注未设置白名单应用",
+                            text = app.getString(R.string.i18n_overlay_no_apps_are_allowed_during_this_session),
                             style = MaterialTheme.typography.bodySmall,
                             color = cs.onSurfaceVariant,
                             textAlign = TextAlign.Center,
@@ -477,21 +478,21 @@ private fun WhitelistPickerContent(
                     LiquidGlassPillButton(
                         onClick = onBack,
                         size = 40.dp,
-                        onClickLabel = "返回",
+                        onClickLabel = app.getString(R.string.i18n_overlay_back),
                     ) {
                         PerfIcon(
                             imageVector = PerfIcon.ArrowBack,
-                            contentDescription = "返回",
+                            contentDescription = app.getString(R.string.i18n_overlay_back),
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "选择白名单应用",
+                            text = app.getString(R.string.i18n_overlay_choose_an_allowed_app),
                             style = MaterialTheme.typography.titleLarge,
                             color = cs.onSurface,
                         )
                         Text(
-                            text = "共 ${whitelist.size} 个可用应用",
+                            text = app.getString(R.string.i18n_overlay_available_apps, whitelist.size.toString()),
                             style = MaterialTheme.typography.bodySmall,
                             color = cs.onSurfaceVariant,
                         )
@@ -501,7 +502,7 @@ private fun WhitelistPickerContent(
                 if (whitelist.isEmpty()) {
                     OverlayInsetPanel(padding = 20.dp) {
                         Text(
-                            text = "暂无白名单应用",
+                            text = app.getString(R.string.i18n_overlay_no_allowed_apps),
                             style = MaterialTheme.typography.bodyMedium,
                             color = cs.onSurfaceVariant,
                         )
@@ -568,7 +569,7 @@ private fun WhitelistAppItem(
                 )
                 if (appName != packageName) {
                     Text(
-                        text = "点击立即打开",
+                        text = app.getString(R.string.i18n_overlay_tap_to_open_now),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,

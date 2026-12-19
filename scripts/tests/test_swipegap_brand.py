@@ -52,7 +52,7 @@ class SwipeGapBrandTest(unittest.TestCase):
         self.assertEqual("@string/app_name", app.get(ANDROID + "label"))
         description = ET.parse(RES / "xml/ab_desc.xml").getroot().get(ANDROID + "description")
         self.assertEqual("@string/a11y_desc", description)
-        for directory in ("values", "values-en"):
+        for directory in ("values", "values-zh"):
             with self.subTest(directory=directory):
                 strings = ET.parse(RES / directory / "strings.xml")
                 self.assertEqual("SwipeGap", strings.find("string[@name='app_name']").text)

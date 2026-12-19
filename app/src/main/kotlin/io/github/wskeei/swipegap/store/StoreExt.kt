@@ -1,5 +1,8 @@
 package io.github.wskeei.swipegap.store
 
+import io.github.wskeei.swipegap.R
+import io.github.wskeei.swipegap.util.localizedCoreText
+
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
 import io.github.wskeei.swipegap.appScope
@@ -86,9 +89,9 @@ fun initStore() = appScope.launchTry(Dispatchers.IO) {
 
 fun switchStoreEnableMatch() {
     if (storeFlow.value.enableMatch) {
-        toast("暂停规则匹配")
+        toast(localizedCoreText(R.string.i18n_core_pause_rule_matching))
     } else {
-        toast("开启规则匹配")
+        toast(localizedCoreText(R.string.i18n_core_resume_rule_matching))
     }
     storeFlow.update { it.copy(enableMatch = !it.enableMatch) }
 }

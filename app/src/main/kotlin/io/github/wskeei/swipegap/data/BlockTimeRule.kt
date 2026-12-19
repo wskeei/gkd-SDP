@@ -1,5 +1,8 @@
 package io.github.wskeei.swipegap.data
 
+import io.github.wskeei.swipegap.R
+import io.github.wskeei.swipegap.util.localizedCoreText
+
 import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Delete
@@ -67,7 +70,7 @@ data class BlockTimeRule(
      * 获取模式描述
      */
     fun formatModeDescription(): String {
-        return if (isAllowMode) "允许时间段" else "禁止时间段"
+        return if (isAllowMode) localizedCoreText(R.string.i18n_core_allowed_time) else localizedCoreText(R.string.i18n_core_blocked_time)
     }
 
     /**

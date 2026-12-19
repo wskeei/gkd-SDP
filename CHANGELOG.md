@@ -6,6 +6,16 @@ All notable SwipeGap changes are documented here. The format follows
 
 ## [Unreleased]
 
+### 中文
+
+- 应用界面、拦截浮层、权限提示、通知、小组件和使用文档提供中文与英文；从系统选择语言，非中文环境默认英文。
+- 新增中英文资源一致性检查与双语启动验证。
+
+### English
+
+- Localize the app, overlays, permission guidance, notifications, widgets, and user documentation. Follow Android language settings and default to English for other languages.
+- Require translation parity checks and bilingual Android startup smoke tests.
+
 ## [3.4.0] - 2026-12-19
 
 ### 中文

@@ -1,5 +1,8 @@
 package io.github.wskeei.swipegap.ui.component
 
+import io.github.wskeei.swipegap.R
+import io.github.wskeei.swipegap.ui.pagesText
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
@@ -207,7 +210,7 @@ fun PerfSwitch(
     Box(
         modifier = interactiveModifier
             .semantics {
-                stateDescription = if (checked) "已开启" else "已关闭"
+                stateDescription = if (checked) pagesText(R.string.i18n_pages_on) else pagesText(R.string.i18n_pages_off_f62876)
             }
             .size(width = SwitchTrackWidth, height = SwitchTrackHeight)
             .clip(CircleShape)

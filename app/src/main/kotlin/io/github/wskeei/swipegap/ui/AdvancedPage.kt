@@ -95,6 +95,7 @@ data object AdvancedPageRoute : NavKey
 
 @Composable
 fun AdvancedPage() {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val context = LocalActivity.current as MainActivity
     val mainVm = LocalMainViewModel.current
     val vm = viewModel<AdvancedVm>()
@@ -103,13 +104,13 @@ fun AdvancedPage() {
     var showEditPortDlg by vm.showEditPortDlgFlow.asMutableState()
     if (showEditPortDlg) {
         val portRange = remember { 1000 to 65535 }
-        val placeholderText = remember { "请输入 ${portRange.first}-${portRange.second} 的整数" }
+        val placeholderText = remember { pageResources.getString(R.string.i18n_pages_enter_a_whole_number_from_to, portRange.first.toString(), portRange.second.toString()) }
         var value by remember {
             mutableStateOf(store.httpServerPort.toString())
         }
         LiquidGlassAlertDialog(
             properties = DialogProperties(dismissOnClickOutside = false),
-            title = { Text(text = "服务端口") },
+            title = { Text(text = pageResources.getString(R.string.i18n_pages_server_port)) },
             text = {
                 LiquidGlassTextField(
                     value = value,
@@ -150,19 +151,19 @@ fun AdvancedPage() {
                             storeFlow.value = store.copy(
                                 httpServerPort = newPort
                             )
-                            toast("更新成功")
+                            toast(pageResources.getString(R.string.i18n_pages_updated))
                         }
                     }
                 ) {
                     Text(
-                        text = "确认", modifier = Modifier
+                        text = pageResources.getString(R.string.i18n_pages_confirm), modifier = Modifier
                     )
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showEditPortDlg = false }) {
                     Text(
-                        text = "取消"
+                        text = pageResources.getString(R.string.i18n_pages_cancel)
                     )
                 }
             }
@@ -173,7 +174,7 @@ fun AdvancedPage() {
     if (showShizukuState) {
         val onDismissRequest = { showShizukuState = false }
         LiquidGlassAlertDialog(
-            title = { Text(text = "授权状态") },
+            title = { Text(text = pageResources.getString(R.string.i18n_pages_authorization_status)) },
             text = {
                 val states = shizukuContextFlow.collectAsState().value.states
                 Column {
@@ -188,7 +189,7 @@ fun AdvancedPage() {
             onDismissRequest = onDismissRequest,
             confirmButton = {
                 TextButton(onClick = onDismissRequest) {
-                    Text(text = "我知道了")
+                    Text(text = pageResources.getString(R.string.i18n_pages_got_it))
                 }
             },
         )
@@ -206,7 +207,7 @@ fun AdvancedPage() {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(text = "截屏快照")
+                    Text(text = pageResources.getString(R.string.i18n_pages_screenshot_snapshot))
                     PerfIconButton(
                         imageVector = PerfIcon.HelpOutline,
                         onClick = throttle {
@@ -221,9 +222,9 @@ fun AdvancedPage() {
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     CustomOutlinedTextField(
-                        label = { Text("应用ID") },
+                        label = { Text(pageResources.getString(R.string.i18n_pages_app_id)) },
                         value = appIdValue,
-                        placeholder = { Text(text = "请输入目标应用ID") },
+                        placeholder = { Text(text = pageResources.getString(R.string.i18n_pages_enter_the_target_app_id)) },
                         onValueChange = {
                             appIdValue = it
                         },
@@ -232,9 +233,9 @@ fun AdvancedPage() {
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     CustomOutlinedTextField(
-                        label = { Text("特征事件选择器") },
+                        label = { Text(pageResources.getString(R.string.i18n_pages_event_selector_a08049)) },
                         value = eventSelectorValue,
-                        placeholder = { Text(text = "请输入特征事件选择器") },
+                        placeholder = { Text(text = pageResources.getString(R.string.i18n_pages_enter_the_event_selector)) },
                         onValueChange = {
                             eventSelectorValue = it
                         },
@@ -255,13 +256,13 @@ fun AdvancedPage() {
                         return@throttle
                     }
                     if (appIdValue.isNotEmpty() && !appInfoMapFlow.value.contains(appIdValue)) {
-                        toast("无效应用ID")
+                        toast(pageResources.getString(R.string.i18n_pages_invalid_app_id))
                         return@throttle
                     }
                     if (eventSelectorValue.isNotEmpty()) {
                         val s = Selector.parseOrNull(eventSelectorValue)
                         if (s == null) {
-                            toast("无效事件选择器")
+                            toast(pageResources.getString(R.string.i18n_pages_invalid_event_selector))
                             return@throttle
                         }
                     }
@@ -271,18 +272,18 @@ fun AdvancedPage() {
                             screenshotEventSelector = eventSelectorValue,
                         )
                     }
-                    toast("更新成功")
+                    toast(pageResources.getString(R.string.i18n_pages_updated))
                     showCaptureScreenshotDlg = false
                 }) {
                     Text(
-                        text = "确认",
+                        text = pageResources.getString(R.string.i18n_pages_confirm),
                     )
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showCaptureScreenshotDlg = false }) {
                     Text(
-                        text = "取消",
+                        text = pageResources.getString(R.string.i18n_pages_cancel),
                     )
                 }
             })
@@ -300,7 +301,7 @@ fun AdvancedPage() {
                         mainVm.popPage()
                     })
                 },
-                title = { Text(text = "高级设置") },
+                title = { Text(text = pageResources.getString(R.string.i18n_pages_advanced_settings)) },
             )
         }
     ) { contentPadding ->
@@ -318,36 +319,36 @@ fun AdvancedPage() {
             ) {
                 Text(
                     modifier = Modifier,
-                    text = "Shizuku",
+                    text = pageResources.getString(R.string.i18n_pages_shizuku_brand),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary,
                 )
                 PerfIcon(
                     modifier = Modifier
                         .clip(MaterialTheme.shapes.extraSmall)
-                        .clickable(onClickLabel = "打开 Shizuku 状态弹窗", onClick = throttle {
+                        .clickable(onClickLabel = pageResources.getString(R.string.i18n_pages_open_shizuku_status), onClick = throttle {
                             showShizukuState = true
                         })
                         .iconTextSize(textStyle = MaterialTheme.typography.titleSmall),
                     imageVector = PerfIcon.Api,
                     tint = MaterialTheme.colorScheme.primary,
-                    contentDescription = "Shizuku 状态",
+                    contentDescription = pageResources.getString(R.string.i18n_pages_shizuku_status),
                 )
             }
             val shizukuGranted by shizukuGrantedState.stateFlow.collectAsState()
             AnimatedVisibility(store.enableShizuku && !shizukuGranted) {
                 AuthCard(
-                    title = "未授权",
-                    subtitle = "点击授权以优化体验",
+                    title = pageResources.getString(R.string.i18n_pages_not_authorized),
+                    subtitle = pageResources.getString(R.string.i18n_pages_tap_to_grant_access),
                     onAuthClick = {
                         mainVm.requestShizuku()
                     }
                 )
             }
             TextSwitch(
-                title = "启用优化",
-                subtitle = "提升权限优化体验",
-                suffix = "了解更多",
+                title = pageResources.getString(R.string.i18n_pages_enable_optimizations),
+                subtitle = pageResources.getString(R.string.i18n_pages_grant_additional_permissions_to_enable_optimizations),
+                suffix = pageResources.getString(R.string.i18n_pages_learn_more),
                 suffixUnderline = true,
                 onSuffixClick = { mainVm.openUrl(ProjectLinks.SHIZUKU) },
                 checked = store.enableShizuku,
@@ -370,22 +371,22 @@ fun AdvancedPage() {
             val localNetworkIps by HttpService.localNetworkIpsFlow.collectAsState()
 
             Text(
-                text = "HTTP",
+                text = pageResources.getString(R.string.i18n_pages_http_protocol),
                 modifier = Modifier.titleItemPadding(),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.primary,
             )
             TextSwitch(
-                title = "HTTP服务",
-                subtitle = "在浏览器下连接调试",
+                title = pageResources.getString(R.string.i18n_pages_http_service),
+                subtitle = pageResources.getString(R.string.i18n_pages_connect_from_a_browser_for_debugging),
                 suffixIcon = {
                     PerfCustomIconButton(
                         size = 32.dp,
                         iconSize = 20.dp,
-                        onClickLabel = "打开HTTP设置弹窗",
+                        onClickLabel = pageResources.getString(R.string.i18n_pages_open_http_settings),
                         onClick = { showHttpSettingDlg = !showHttpSettingDlg },
                         id = R.drawable.ic_page_info,
-                        contentDescription = "HTTP设置",
+                        contentDescription = pageResources.getString(R.string.i18n_pages_http_settings),
                         tint = if (showHttpSettingDlg) MaterialTheme.colorScheme.primary else LocalContentColor.current,
                     )
                 },
@@ -407,7 +408,7 @@ fun AdvancedPage() {
                     Column(
                         modifier = Modifier.itemPadding()
                     ) {
-                        Text(text = "点击下方链接即可连接")
+                        Text(text = pageResources.getString(R.string.i18n_pages_select_the_link_below_to_connect))
                         Row {
                             val localUrl = "http://127.0.0.1:${store.httpServerPort}"
                             Text(
@@ -419,7 +420,7 @@ fun AdvancedPage() {
                                 }),
                             )
                             Spacer(modifier = Modifier.width(2.dp))
-                            Text(text = "仅本设备访问")
+                            Text(text = pageResources.getString(R.string.i18n_pages_this_device_only))
                         }
                         localNetworkIps.forEach { host ->
                             val lanUrl = "http://${host}:${store.httpServerPort}"
@@ -438,18 +439,18 @@ fun AdvancedPage() {
             AnimatedVisibility(visible = showHttpSettingDlg) {
                 Column {
                     SettingItem(
-                        title = "服务端口",
+                        title = pageResources.getString(R.string.i18n_pages_server_port),
                         subtitle = store.httpServerPort.toString(),
                         imageVector = PerfIcon.Edit,
-                        onClickLabel = "编辑服务端口",
+                        onClickLabel = pageResources.getString(R.string.i18n_pages_edit_server_port),
                         onClick = {
                             showHttpSettingDlg = false
                             showEditPortDlg = true
                         }
                     )
                     TextSwitch(
-                        title = "清除订阅",
-                        subtitle = "关闭服务时删除内存订阅",
+                        title = pageResources.getString(R.string.i18n_pages_clear_subscriptions),
+                        subtitle = pageResources.getString(R.string.i18n_pages_remove_in_memory_subscriptions_when_the),
                         checked = store.autoClearMemorySubs,
                         onCheckedChange = {
                             storeFlow.update {
@@ -461,15 +462,15 @@ fun AdvancedPage() {
             }
 
             Text(
-                text = "快照",
+                text = pageResources.getString(R.string.i18n_pages_snapshots),
                 modifier = Modifier.titleItemPadding(),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.primary,
             )
 
             SettingItem(
-                title = "快照记录",
-                subtitle = "应用界面节点信息及截图",
+                title = pageResources.getString(R.string.i18n_pages_saved_snapshots),
+                subtitle = pageResources.getString(R.string.i18n_pages_app_screen_hierarchy_and_screenshots),
                 onClick = {
                     mainVm.navigatePage(SnapshotPageRoute)
                 }
@@ -478,8 +479,8 @@ fun AdvancedPage() {
             if (!AndroidTarget.R) {
                 val screenshotRunning by ScreenshotService.isRunning.collectAsState()
                 TextSwitch(
-                    title = "截屏服务",
-                    subtitle = "生成快照需要获取屏幕截图",
+                    title = pageResources.getString(R.string.i18n_pages_screen_capture_service),
+                    subtitle = pageResources.getString(R.string.i18n_pages_snapshots_require_screen_capture),
                     checked = screenshotRunning,
                     onCheckedChange = vm.viewModelScope.launchAsFn<Boolean> {
                         if (it) {
@@ -499,8 +500,8 @@ fun AdvancedPage() {
             }
 
             TextSwitch(
-                title = "快照按钮",
-                subtitle = "显示按钮点击保存快照",
+                title = pageResources.getString(R.string.i18n_pages_snapshot_button),
+                subtitle = pageResources.getString(R.string.i18n_pages_show_a_button_to_save_a),
                 checked = ButtonService.isRunning.collectAsState().value,
                 onCheckedChange = vm.viewModelScope.launchAsFn<Boolean> {
                     if (it) {
@@ -515,8 +516,8 @@ fun AdvancedPage() {
             )
 
             TextSwitch(
-                title = "音量快照",
-                subtitle = "音量变化时保存快照",
+                title = pageResources.getString(R.string.i18n_pages_volume_triggered_snapshot),
+                subtitle = pageResources.getString(R.string.i18n_pages_save_a_snapshot_when_the_volume),
                 checked = store.captureVolumeChange,
                 onCheckedChange = {
                     storeFlow.value = store.copy(
@@ -526,19 +527,19 @@ fun AdvancedPage() {
             )
 
             TextSwitch(
-                title = "截屏快照",
-                subtitle = "截屏时保存快照",
+                title = pageResources.getString(R.string.i18n_pages_screenshot_snapshot),
+                subtitle = pageResources.getString(R.string.i18n_pages_save_a_snapshot_when_taking_a),
                 checked = store.captureScreenshot,
                 suffixIcon = {
                     PerfCustomIconButton(
                         size = 32.dp,
                         iconSize = 20.dp,
-                        onClickLabel = "打开配置截屏快照弹窗",
+                        onClickLabel = pageResources.getString(R.string.i18n_pages_configure_screenshot_triggered_snapshots),
                         onClick = throttle {
                             showCaptureScreenshotDlg = true
                         },
                         id = R.drawable.ic_page_info,
-                        contentDescription = "截屏快照设置",
+                        contentDescription = pageResources.getString(R.string.i18n_pages_screenshot_snapshot_settings),
                     )
                 },
                 onCheckedChange = {
@@ -546,14 +547,14 @@ fun AdvancedPage() {
                         captureScreenshot = it
                     )
                     if (it && store.screenshotTargetAppId.isEmpty() || store.screenshotEventSelector.isEmpty()) {
-                        toast("请配置目标应用和特征事件选择器")
+                        toast(pageResources.getString(R.string.i18n_pages_set_a_target_app_and_an))
                     }
                 }
             )
 
             TextSwitch(
-                title = "隐藏状态栏",
-                subtitle = "隐藏快照截图状态栏",
+                title = pageResources.getString(R.string.i18n_pages_hide_status_bar),
+                subtitle = pageResources.getString(R.string.i18n_pages_hide_the_status_bar_in_snapshot),
                 checked = store.hideSnapshotStatusBar,
                 onCheckedChange = {
                     storeFlow.value = store.copy(
@@ -563,8 +564,8 @@ fun AdvancedPage() {
             )
 
             TextSwitch(
-                title = "保存提示",
-                subtitle = "提示「正在保存快照」",
+                title = pageResources.getString(R.string.i18n_pages_save_apk),
+                subtitle = pageResources.getString(R.string.i18n_pages_show_saving_snapshot),
                 checked = store.showSaveSnapshotToast,
                 onCheckedChange = {
                     storeFlow.value = store.copy(
@@ -574,21 +575,21 @@ fun AdvancedPage() {
             )
 
             Text(
-                text = "日志",
+                text = pageResources.getString(R.string.i18n_pages_logs),
                 modifier = Modifier.titleItemPadding(),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.primary,
             )
             SettingItem(
-                title = "界面日志",
-                subtitle = "界面切换日志",
+                title = pageResources.getString(R.string.i18n_pages_screen_log),
+                subtitle = pageResources.getString(R.string.i18n_pages_screen_transition_log),
                 onClick = {
                     mainVm.navigatePage(ActivityLogRoute)
                 }
             )
             TextSwitch(
-                title = "界面服务",
-                subtitle = "显示当前界面信息",
+                title = pageResources.getString(R.string.i18n_pages_screen_information_service),
+                subtitle = pageResources.getString(R.string.i18n_pages_show_current_screen_information),
                 checked = ActivityService.isRunning.collectAsState().value,
                 onCheckedChange = vm.viewModelScope.launchAsFn<Boolean> {
                     if (it) {
@@ -602,15 +603,15 @@ fun AdvancedPage() {
                 }
             )
             SettingItem(
-                title = "事件日志",
-                subtitle = "无障碍事件日志",
+                title = pageResources.getString(R.string.i18n_pages_event_log),
+                subtitle = pageResources.getString(R.string.i18n_pages_accessibility_event_log),
                 onClick = {
                     mainVm.navigatePage(A11yEventLogRoute)
                 }
             )
             TextSwitch(
-                title = "事件服务",
-                subtitle = "显示无障碍事件",
+                title = pageResources.getString(R.string.i18n_pages_event_service),
+                subtitle = pageResources.getString(R.string.i18n_pages_show_accessibility_events),
                 checked = EventService.isRunning.collectAsState().value,
                 onCheckedChange = vm.viewModelScope.launchAsFn<Boolean> {
                     if (it) {

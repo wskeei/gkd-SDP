@@ -1,5 +1,8 @@
 package io.github.wskeei.swipegap.ui.component
 
+import io.github.wskeei.swipegap.R
+import io.github.wskeei.swipegap.ui.pagesText
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -34,8 +37,9 @@ fun TextSwitch(
     enabled: Boolean = true,
     onCheckedChange: ((Boolean) -> Unit)? = null,
     onClick: (() -> Unit)? = { onCheckedChange?.invoke(!checked) },
-    onClickLabel: String? = "切换${title}状态",
+    onClickLabel: String? = pagesText(R.string.i18n_pages_toggle, title),
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val topModifier = if (onClick != null) {
         modifier.clickable(onClick = onClick, onClickLabel = onClickLabel)
     } else {
@@ -91,7 +95,7 @@ fun TextSwitch(
             enabled = enabled,
             onCheckedChange = onCheckedChange?.let { throttle(fn = it) },
             modifier = Modifier.semantics {
-                this.stateDescription = title + if (checked) "已开启" else "已关闭"
+                this.stateDescription = title + if (checked) pageResources.getString(R.string.i18n_pages_on) else pageResources.getString(R.string.i18n_pages_off_f62876)
             }
         )
     }

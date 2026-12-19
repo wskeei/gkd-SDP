@@ -1,6 +1,8 @@
 package io.github.wskeei.swipegap.service
 
 
+import io.github.wskeei.swipegap.app
+import io.github.wskeei.swipegap.R
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.res.Configuration
@@ -91,7 +93,7 @@ private class ShareContext {
                         val newV = canDrawOverlaysState.updateAndGet()
                         canDrawOverlays = newV
                         if (!newV && oldV) {
-                            toast("当前界面拒绝显示悬浮窗")
+                            toast(app.getString(R.string.i18n_overlay_this_screen_does_not_allow_overlays))
                             break
                         }
                         delay(500)

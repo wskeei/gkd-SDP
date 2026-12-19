@@ -1,5 +1,7 @@
 # Support
 
+[English](SUPPORT.en.md) · 中文
+
 SwipeGap 是个人维护的开源项目，支持以公开、可复现和 best-effort 为原则，不提供付费技术支持，也没有固定响应时间承诺。
 
 ## 该去哪里提问

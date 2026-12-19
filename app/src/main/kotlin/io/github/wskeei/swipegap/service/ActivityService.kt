@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.service
 
+import io.github.wskeei.swipegap.app
+import io.github.wskeei.swipegap.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -66,7 +68,7 @@ class ActivityService : OverlayWindowService(
                 val topActivity by topActivityFlow.collectAsState()
                 val hasAuth by activityOkFlow.collectAsState()
                 ClosableTitle(
-                    title = if (hasAuth) "记录服务" else "记录服务(无权限)"
+                    title = if (hasAuth) app.getString(R.string.i18n_overlay_activity_logging) else app.getString(R.string.i18n_overlay_activity_logging_permission_required)
                 )
                 if (hasAuth) {
                     Box {
@@ -100,7 +102,7 @@ class ActivityService : OverlayWindowService(
     init {
         useLogLifecycle()
         useAliveFlow(isRunning)
-        useAliveToast("记录服务")
+        useAliveToast(app.getString(R.string.i18n_overlay_activity_logging))
         StopServiceReceiver.autoRegister()
         onCreated { recordNotif.notifyService() }
         onCreated {

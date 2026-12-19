@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.util
 
+import io.github.wskeei.swipegap.R
+
 import java.math.BigDecimal
 import java.math.RoundingMode
 
@@ -16,11 +18,13 @@ object UsageRequestRhythmPolicy {
 
     enum class FormulaUnit(
         val divisorMs: Long,
-        val label: String,
+        private val labelText: () -> String,
     ) {
-        SECONDS(1_000L, "秒"),
-        MINUTES(MINUTE_MS, "分钟"),
-        HOURS(HOUR_MS, "小时"),
+        SECONDS(1_000L, { localizedCoreText(R.string.i18n_core_s_2) }),
+        MINUTES(MINUTE_MS, { localizedCoreText(R.string.i18n_core_min_5) }),
+        HOURS(HOUR_MS, { localizedCoreText(R.string.i18n_core_h_2) });
+
+        val label: String get() = labelText()
     }
 
     data class Formula(

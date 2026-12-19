@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.util
 
+import io.github.wskeei.swipegap.R
+
 import androidx.compose.ui.graphics.vector.ImageVector
 import io.github.wskeei.swipegap.ui.component.PerfIcon
 
@@ -21,12 +23,13 @@ fun <V, T : Option<V>> Iterable<T>.findOption(value: V): T {
     return find { it.value == value } ?: first()
 }
 
-sealed class AppSortOption(override val value: Int, override val label: String) : Option<Int> {
+sealed class AppSortOption(override val value: Int, private val resolveLabel: () -> String) : Option<Int> {
+    override val label: String get() = resolveLabel()
     override val options get() = objects
 
-    data object ByAppName : AppSortOption(0, "按应用名称")
-    data object ByActionTime : AppSortOption(2, "按最近触发")
-    data object ByUsedTime : AppSortOption(3, "按最近使用")
+    data object ByAppName : AppSortOption(0, { localizedCoreText(R.string.i18n_core_app_name) })
+    data object ByActionTime : AppSortOption(2, { localizedCoreText(R.string.i18n_core_last_triggered) })
+    data object ByUsedTime : AppSortOption(3, { localizedCoreText(R.string.i18n_core_recently_used) })
 
     companion object {
         val objects by lazy { listOf(ByAppName, ByUsedTime, ByActionTime) }
@@ -35,14 +38,15 @@ sealed class AppSortOption(override val value: Int, override val label: String) 
 
 sealed class UpdateTimeOption(
     override val value: Long,
-    override val label: String
+    private val resolveLabel: () -> String
 ) : Option<Long> {
+    override val label: String get() = resolveLabel()
     override val options get() = objects
 
-    data object Pause : UpdateTimeOption(-1, "暂停")
-    data object Everyday : UpdateTimeOption(24 * 60 * 60_000, "每天")
-    data object Every3Days : UpdateTimeOption(24 * 60 * 60_000 * 3, "每3天")
-    data object Every7Days : UpdateTimeOption(24 * 60 * 60_000 * 7, "每7天")
+    data object Pause : UpdateTimeOption(-1, { localizedCoreText(R.string.i18n_core_paused) })
+    data object Everyday : UpdateTimeOption(24 * 60 * 60_000, { localizedCoreText(R.string.i18n_core_every_day) })
+    data object Every3Days : UpdateTimeOption(24 * 60 * 60_000 * 3, { localizedCoreText(R.string.i18n_core_every_3_days) })
+    data object Every7Days : UpdateTimeOption(24 * 60 * 60_000 * 7, { localizedCoreText(R.string.i18n_core_every_7_days) })
 
     companion object {
         val objects by lazy { listOf(Pause, Everyday, Every3Days, Every7Days) }
@@ -51,15 +55,17 @@ sealed class UpdateTimeOption(
 
 sealed class DarkThemeOption(
     override val value: Boolean?,
-    override val label: String,
-    override val menuLabel: String,
+    private val resolveLabel: () -> String,
+    private val resolveMenuLabel: () -> String,
     override val icon: ImageVector
 ) : Option<Boolean?>, OptionIcon, OptionMenuLabel {
+    override val menuLabel: String get() = resolveMenuLabel()
+    override val label: String get() = resolveLabel()
     override val options get() = objects
 
-    data object FollowSystem : DarkThemeOption(null, "自动", "自动", PerfIcon.AutoMode)
-    data object AlwaysEnable : DarkThemeOption(true, "启用", "深色", PerfIcon.DarkMode)
-    data object AlwaysDisable : DarkThemeOption(false, "关闭", "浅色", PerfIcon.LightMode)
+    data object FollowSystem : DarkThemeOption(null, { localizedCoreText(R.string.i18n_core_automatic) }, { localizedCoreText(R.string.i18n_core_automatic) }, PerfIcon.AutoMode)
+    data object AlwaysEnable : DarkThemeOption(true, { localizedCoreText(R.string.i18n_core_on) }, { localizedCoreText(R.string.i18n_core_dark) }, PerfIcon.DarkMode)
+    data object AlwaysDisable : DarkThemeOption(false, { localizedCoreText(R.string.i18n_core_off) }, { localizedCoreText(R.string.i18n_core_light) }, PerfIcon.LightMode)
 
     companion object {
         val objects by lazy { listOf(FollowSystem, AlwaysEnable, AlwaysDisable) }
@@ -68,25 +74,27 @@ sealed class DarkThemeOption(
 
 sealed class EnableGroupOption(
     override val value: Boolean?,
-    override val label: String
+    private val resolveLabel: () -> String
 ) : Option<Boolean?> {
+    override val label: String get() = resolveLabel()
     override val options get() = objects
 
-    data object FollowSubs : EnableGroupOption(null, "跟随订阅")
-    data object AllEnable : EnableGroupOption(true, "全部启用")
-    data object AllDisable : EnableGroupOption(false, "全部关闭")
+    data object FollowSubs : EnableGroupOption(null, { localizedCoreText(R.string.i18n_core_follow_subscription) })
+    data object AllEnable : EnableGroupOption(true, { localizedCoreText(R.string.i18n_core_enable_all) })
+    data object AllDisable : EnableGroupOption(false, { localizedCoreText(R.string.i18n_core_disable_all) })
 
     companion object {
         val objects by lazy { listOf(FollowSubs, AllEnable, AllDisable) }
     }
 }
 
-sealed class RuleSortOption(override val value: Int, override val label: String) : Option<Int> {
+sealed class RuleSortOption(override val value: Int, private val resolveLabel: () -> String) : Option<Int> {
+    override val label: String get() = resolveLabel()
     override val options get() = objects
 
-    data object ByDefault : RuleSortOption(0, "按默认顺序")
-    data object ByActionTime : RuleSortOption(1, "按最近触发")
-    data object ByRuleName : RuleSortOption(2, "按规则名称")
+    data object ByDefault : RuleSortOption(0, { localizedCoreText(R.string.i18n_core_default_order) })
+    data object ByActionTime : RuleSortOption(1, { localizedCoreText(R.string.i18n_core_last_triggered) })
+    data object ByRuleName : RuleSortOption(2, { localizedCoreText(R.string.i18n_core_rule_name) })
 
     companion object {
         val objects by lazy { listOf(ByDefault, ByActionTime, ByRuleName) }
@@ -95,18 +103,19 @@ sealed class RuleSortOption(override val value: Int, override val label: String)
 
 sealed class UpdateChannelOption(
     override val value: Int,
-    override val label: String,
+    private val resolveLabel: () -> String,
 ) : Option<Int> {
+    override val label: String get() = resolveLabel()
     override val options get() = objects
 
     data object Stable : UpdateChannelOption(
         0,
-        "稳定版",
+        { localizedCoreText(R.string.i18n_core_stable) },
     )
 
     data object Beta : UpdateChannelOption(
         1,
-        "测试版",
+        { localizedCoreText(R.string.i18n_core_beta) },
     )
 
     companion object {
@@ -128,13 +137,14 @@ sealed interface BinaryOption : Option<Int> {
 
 sealed class AppGroupOption(
     override val value: Int,
-    override val label: String
+    private val resolveLabel: () -> String
 ) : BinaryOption {
+    override val label: String get() = resolveLabel()
     override val options get() = allObjects
 
-    data object SystemGroup : AppGroupOption(1 shl 0, "系统应用")
-    data object UserGroup : AppGroupOption(1 shl 1, "用户应用")
-    data object UnInstalledGroup : AppGroupOption(1 shl 2, "未安装应用")
+    data object SystemGroup : AppGroupOption(1 shl 0, { localizedCoreText(R.string.i18n_core_system_apps) })
+    data object UserGroup : AppGroupOption(1 shl 1, { localizedCoreText(R.string.i18n_core_user_apps) })
+    data object UnInstalledGroup : AppGroupOption(1 shl 2, { localizedCoreText(R.string.i18n_core_not_installed) })
 
     companion object {
         val normalObjects by lazy { listOf(SystemGroup, UserGroup) }
@@ -144,12 +154,13 @@ sealed class AppGroupOption(
 
 sealed class AutomatorModeOption(
     override val value: Int,
-    override val label: String,
+    private val resolveLabel: () -> String,
 ) : Option<Int> {
+    override val label: String get() = resolveLabel()
     override val options get() = objects
 
-    data object A11yMode : AutomatorModeOption(1, "无障碍")
-    data object AutomationMode : AutomatorModeOption(2, "自动化")
+    data object A11yMode : AutomatorModeOption(1, { localizedCoreText(R.string.i18n_core_accessibility) })
+    data object AutomationMode : AutomatorModeOption(2, { localizedCoreText(R.string.i18n_core_automation) })
 
     companion object {
         val objects by lazy { listOf(A11yMode, AutomationMode) }

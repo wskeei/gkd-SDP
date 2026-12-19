@@ -1,5 +1,8 @@
 package io.github.wskeei.swipegap.data
 
+import io.github.wskeei.swipegap.R
+import io.github.wskeei.swipegap.util.localizedCoreText
+
 import io.github.wskeei.swipegap.util.LOCAL_SUBS_ID
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -12,20 +15,47 @@ enum class AppRulePreset(
     val key: Int,
     val groupName: String,
     val asset: String,
-    val subtitle: String,
+    private val subtitleText: () -> String,
 ) {
     Channels(
         WECHAT_APP_ID, "微信", 88080, "视频号-打开即退出", "wechat-channels.json",
-        "开启后添加到本地订阅，自动退出视频号并关闭直播",
+        { localizedCoreText(R.string.i18n_core_add_to_the_local_subscription_to_exit_wechat_channels_and_close) },
     ),
     Zhihu(
         WECHAT_APP_ID, "微信", 88081, "知乎小程序-打开即退出", "wechat-zhihu.json",
-        "加入本地订阅，打开知乎小程序时自动关闭。漏拦时可能短暂打开微信菜单核实身份",
+        { localizedCoreText(R.string.i18n_core_add_to_the_local_subscription_to_close_the_zhihu_mini_program_w) },
     ),
     XVideo(
         "com.twitter.android", "X", 88082, "X 视频-打开即退出", "x-video.json",
-        "加入本地订阅，打开可上下滑动的沉浸式视频时自动返回。时间线内嵌视频不受影响",
+        { localizedCoreText(R.string.i18n_core_add_to_the_local_subscription_to_exit_the_swipeable_video_feed) },
     );
+
+    val subtitle: String get() = subtitleText()
+
+    val displayAppName: String get() = if (appId == WECHAT_APP_ID) localizedCoreText(R.string.i18n_core_wechat) else appName
+
+    val displayGroupName: String get() = when (this) {
+        Channels -> localizedCoreText(R.string.i18n_core_exit_wechat_channels)
+        Zhihu -> localizedCoreText(R.string.i18n_core_exit_the_zhihu_mini_program)
+        XVideo -> localizedCoreText(R.string.i18n_core_exit_the_x_video_feed)
+    }
+
+    /** Preserve custom rules, even when their numeric key happens to match a bundled rule. */
+    fun displayRuleName(rule: RawSubscription.RawRuleProps): String? = when {
+        this == Channels && rule.key == 1 && rule.name == "视频号首页和视频播放页" -> localizedCoreText(R.string.i18n_core_channels_rule_1)
+        this == Channels && rule.key == 2 && rule.name == "关闭视频号直播" -> localizedCoreText(R.string.i18n_core_channels_rule_2)
+        this == Channels && rule.key == 3 && rule.name == "视频号作者主页" -> localizedCoreText(R.string.i18n_core_channels_rule_3)
+        this == Zhihu && rule.key == 1 && rule.name == "关闭已确认的知乎小程序窗口" -> localizedCoreText(R.string.i18n_core_zhihu_rule_1)
+        this == XVideo && rule.key == 1 && rule.name == "退出沉浸式视频" -> localizedCoreText(R.string.i18n_core_xvideo_rule_1)
+        else -> rule.name
+    }
+
+    fun displayDescription(original: String?): String? = when {
+        this == Channels && original == "自动退出视频号首页、播放页和作者主页，关闭直播" -> localizedCoreText(R.string.i18n_core_channels_desc)
+        this == Zhihu && original == "打开知乎小程序时自动关闭。漏拦时可能短暂打开微信菜单核实身份" -> localizedCoreText(R.string.i18n_core_zhihu_desc)
+        this == XVideo && original == "打开可上下滑动的沉浸式视频时自动返回，保留时间线内嵌视频" -> localizedCoreText(R.string.i18n_core_xvideo_desc)
+        else -> original
+    }
 
     companion object {
         fun forApp(appId: String) = entries.filter { it.appId == appId }
@@ -39,10 +69,10 @@ enum class AppRulePreset(
         val app = local.apps.find { it.id == appId } ?: RawSubscription.RawApp(appId, appName)
         if (app.groups.any(::isPreset)) return local
         check(app.groups.none { it.key == key || it.name == groupName }) {
-            "${appName}已有同名或同编号规则，请先检查本地订阅"
+            localizedCoreText(R.string.i18n_core_already_has_a_rule_with_this_name_or_id_check_the_local_subscri, displayAppName)
         }
         val group = RawSubscription.parseAppGroup(Json.parseToJsonElement(source).jsonObject)
-        check(isPreset(group) && group.valid) { "$groupName 预设无效" }
+        check(isPreset(group) && group.valid) { localizedCoreText(R.string.i18n_core_invalid_preset, displayGroupName) }
         val updated = app.copy(groups = app.groups + group)
         val apps = if (app in local.apps) {
             local.apps.map { if (it.id == appId) updated else it }

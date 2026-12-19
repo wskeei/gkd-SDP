@@ -1,5 +1,8 @@
 package io.github.wskeei.swipegap.data
 
+import io.github.wskeei.swipegap.R
+import io.github.wskeei.swipegap.util.localizedCoreText
+
 import io.github.wskeei.swipegap.data.RawSubscription.RawAppGroup
 import io.github.wskeei.swipegap.data.RawSubscription.RawGroupProps
 import kotlinx.serialization.json.JsonArray
@@ -22,7 +25,7 @@ internal fun JsonObject.fillRuleGroupKeys(defaultKey: Int): JsonObject {
     for (group in groups) {
         val key = ((group as? JsonObject)?.get("key") as? JsonPrimitive)?.intOrNull ?: continue
         // The subscription parser would silently drop a group with the same explicit key.
-        check(used.add(key)) { "规则编号重复：$key" }
+        check(used.add(key)) { localizedCoreText(R.string.i18n_core_duplicate_rule_id, key) }
     }
     var next = defaultKey
     val filled = groups.map { group ->
@@ -60,7 +63,7 @@ internal class RuleGroupKeys(existing: List<RawGroupProps> = emptyList()) {
 internal fun prepareAppGroupsForCopy(groups: List<Pair<Long, RawAppGroup>>): List<RawAppGroup> {
     val firstSource = groups.firstOrNull()?.first ?: return emptyList()
     val identities = groups.mapTo(mutableSetOf()) { (source, group) -> source to group.key }
-    check(identities.size == groups.size) { "同一订阅中存在重复规则编号" }
+    check(identities.size == groups.size) { localizedCoreText(R.string.i18n_core_duplicate_rule_ids_in_the_same_subscription) }
     if (groups.all { it.first == firstSource }) return groups.map { it.second }
 
     val keys = RuleGroupKeys()
@@ -85,10 +88,10 @@ internal fun prepareAppGroupsForAppend(
     val names = existing.mapTo(mutableSetOf()) { it.name }
     val keys = RuleGroupKeys(existing)
     val assigned = incoming.associate { group ->
-        check(names.add(group.name)) { "已存在同名「${group.name}」规则" }
+        check(names.add(group.name)) { localizedCoreText(R.string.i18n_core_a_rule_named_already_exists, group.name) }
         group.key to keys.assign(group.key)
     }
-    check(assigned.size == incoming.size) { "待添加的规则编号重复" }
+    check(assigned.size == incoming.size) { localizedCoreText(R.string.i18n_core_the_new_rules_contain_a_duplicate_id) }
     return incoming.map { group ->
         group.copy(
             key = assigned.getValue(group.key),

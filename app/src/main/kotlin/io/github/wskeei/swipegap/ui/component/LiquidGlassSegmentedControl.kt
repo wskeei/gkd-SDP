@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui.component
 
+import io.github.wskeei.swipegap.R
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
@@ -203,6 +205,7 @@ fun <T> LiquidGlassSegmentedControl(
     onSelect: (Int, T) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     if (items.isEmpty()) return
     val safeIndex = selectedIndex.coerceIn(0, items.lastIndex)
     val palette = LocalLiquidGlassPalette.current
@@ -299,7 +302,7 @@ fun <T> LiquidGlassSegmentedControl(
                         .clip(CircleShape)
                         .semantics {
                             selected = index == safeIndex
-                            stateDescription = if (index == safeIndex) "$label，已选择" else "$label，未选择"
+                            stateDescription = if (index == safeIndex) pageResources.getString(R.string.i18n_pages_selected, label) else pageResources.getString(R.string.i18n_pages_not_selected, label)
                         }
                         .clickable(
                             interactionSource = interactionSource,

@@ -1,5 +1,7 @@
 # SwipeGap
 
+[English](README.en.md) · 中文
+
 [![CI](https://github.com/wskeei/SwipeGap/actions/workflows/ci.yml/badge.svg)](https://github.com/wskeei/SwipeGap/actions/workflows/ci.yml)
 [![Nightly](https://github.com/wskeei/SwipeGap/actions/workflows/nightly.yml/badge.svg)](https://github.com/wskeei/SwipeGap/actions/workflows/nightly.yml)
 [![Latest release](https://img.shields.io/github/v/release/wskeei/SwipeGap?display_name=tag)](https://github.com/wskeei/SwipeGap/releases)

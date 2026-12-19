@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" debug_suffix="true">SwipeGap</string>
-    <string name="app_motto">刷下一条前，先停一下。</string>
-    <string name="channel_direct">直装版</string>
-    <string name="channel_play">Play 版</string>
-    <string name="a11y_desc">SwipeGap 使用系统无障碍 API 读取屏幕内容，识别当前应用和页面。根据你启用的规则，它可以拦截访问、返回上一页或点击控件。快照功能还可以截取屏幕。</string>
-    <string name="import_backup" debug_suffix="true">导入备份</string>
-    <string name="capture_snapshot" debug_suffix="true">捕获快照</string>
-    <string name="http_server" debug_suffix="true">HTTP服务</string>
-    <string name="snapshot_button" debug_suffix="true">快照按钮</string>
-    <string name="rule_match" debug_suffix="true">规则匹配</string>
-    <string name="record_activity" debug_suffix="true">界面服务</string>
-    <string name="record_a11y_event" debug_suffix="true">事件服务</string>
-    <string name="rule_category_follow_subscription" formatted="false">跟随订阅</string>
-    <string name="usage_guard_control_title" formatted="false">使用控制</string>
-    <string name="usage_guard_screenshot_explanation" formatted="false">隐藏悬浮条不会暂停本次使用；提前终止会将倒计时归零并立即回到桌面。</string>
-    <string name="usage_guard_hide_for_screenshot" formatted="false">隐藏 10 秒用于截图</string>
-    <string name="usage_guard_screenshot_restore" formatted="false">隐藏期间倒计时继续，之后自动恢复。</string>
-    <string name="usage_guard_back" formatted="false">返回</string>
-    <string name="usage_guard_terminate" formatted="false">终止使用</string>
+    <string name="app_name" debug_suffix="true" formatted="false">SwipeGap</string>
+    <string name="app_motto">Keep the apps. Break the scroll.</string>
+    <string name="channel_direct">Direct download</string>
+    <string name="channel_play">Play edition</string>
+    <string name="a11y_desc">SwipeGap uses the Android Accessibility API to read screen content and identify the current app and screen. Your enabled rules can block access, go back or tap controls. The snapshot tool can also capture the screen.</string>
+    <string name="import_backup" debug_suffix="true" formatted="false">Import backup</string>
+    <string name="capture_snapshot" debug_suffix="true" formatted="false">Capture snapshot</string>
+    <string name="http_server" debug_suffix="true" formatted="false">HTTP server</string>
+    <string name="snapshot_button" debug_suffix="true" formatted="false">Snapshot button</string>
+    <string name="rule_match" debug_suffix="true" formatted="false">Rule match</string>
+    <string name="record_activity" debug_suffix="true" formatted="false">Activity service</string>
+    <string name="record_a11y_event" debug_suffix="true" formatted="false">Event service</string>
+    <string name="rule_category_follow_subscription" formatted="false">Follow subscription</string>
+    <string name="usage_guard_control_title" formatted="false">Usage control</string>
+    <string name="usage_guard_screenshot_explanation" formatted="false">Hiding the countdown does not pause this session; ending it early resets the countdown and returns to the home screen.</string>
+    <string name="usage_guard_hide_for_screenshot" formatted="false">Hide for 10 seconds to take a screenshot</string>
+    <string name="usage_guard_screenshot_restore" formatted="false">The countdown continues while hidden and the bar restores automatically.</string>
+    <string name="usage_guard_back" formatted="false">Back</string>
+    <string name="usage_guard_terminate" formatted="false">End session</string>
 </resources>

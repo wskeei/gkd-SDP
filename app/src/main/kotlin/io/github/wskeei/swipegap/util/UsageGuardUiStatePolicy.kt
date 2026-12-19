@@ -1,12 +1,14 @@
 package io.github.wskeei.swipegap.util
 
+import io.github.wskeei.swipegap.R
+
 import io.github.wskeei.swipegap.data.UsageGuardAppProfile
 
 object UsageGuardUiStatePolicy {
     val defaultDurationOptions = listOf(10, 15, 30, 60)
 
     fun protectionStatusAutoReenableMessage(): String {
-        return "自动重开保护会恢复使用申请总开关，不会改动范围、默认授权模式或时长选项。"
+        return localizedCoreText(R.string.i18n_core_auto_reenable_restores_the_main_usage_request_switch_without_ch)
     }
 
     data class SelectedAppSections(

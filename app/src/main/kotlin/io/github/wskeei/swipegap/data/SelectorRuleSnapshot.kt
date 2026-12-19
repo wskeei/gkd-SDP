@@ -1,5 +1,8 @@
 package io.github.wskeei.swipegap.data
 
+import io.github.wskeei.swipegap.R
+import io.github.wskeei.swipegap.util.localizedCoreText
+
 /**
  * A privacy-safe, exact attribution snapshot captured at the moment a selector rule matches.
  *
@@ -29,8 +32,8 @@ data class SelectorRuleSnapshot(
 
     fun displayRuleIdentity(): String {
         normalizeLabel(ruleName)?.let { return it }
-        ruleKey?.let { return "规则 key=$it" }
-        return "规则 #${ruleIndex.coerceAtLeast(0) + 1}"
+        ruleKey?.let { return localizedCoreText(R.string.i18n_core_rule_key, it) }
+        return localizedCoreText(R.string.i18n_core_rule, ruleIndex.coerceAtLeast(0) + 1)
     }
 
     fun toActionLog(

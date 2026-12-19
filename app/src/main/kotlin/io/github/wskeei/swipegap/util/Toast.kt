@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.util
 
+import io.github.wskeei.swipegap.R
+
 import android.content.ClipData
 import android.content.Context
 import android.content.res.Configuration
@@ -193,7 +195,7 @@ private fun showA11yToast(message: CharSequence) {
 
 fun copyText(text: String) {
     app.clipboardManager.setPrimaryClip(ClipData.newPlainText(app.packageName, text))
-    toast("复制成功")
+    toast(localizedCoreText(R.string.i18n_core_copied))
 }
 
 fun initToast() {

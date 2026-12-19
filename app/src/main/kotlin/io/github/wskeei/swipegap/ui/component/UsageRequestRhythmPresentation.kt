@@ -1,5 +1,8 @@
 package io.github.wskeei.swipegap.ui.component
 
+import io.github.wskeei.swipegap.app
+import io.github.wskeei.swipegap.util.coreText
+import io.github.wskeei.swipegap.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -112,27 +115,27 @@ data class UsageRequestRhythmPresentation(
             } ?: "—"
             val equationText = currentFormula?.let(::formatEquation)
             val gapText = currentGap?.let(SelfControlIntervalPolicy::formatDurationCompact) ?: "—"
-            val durationText = requestedDurationMinutes.takeIf { it > 0 }?.let { "$it 分钟" } ?: "—"
+            val durationText = requestedDurationMinutes.takeIf { it > 0 }?.let { coreText(R.string.i18n_overlay_min, "%1\$s 分钟", it) } ?: "—"
             val baseline = averages[selectedWindow]
             val comparison = if (currentRatio != null && baseline != null) {
                 val delta = currentRatio - baseline
                 when {
-                    delta > 0.0 -> "本次比${selectedWindow.label}平均高 ${formatRatioDelta(delta)}"
-                    delta < 0.0 -> "本次比${selectedWindow.label}平均低 ${formatRatioDelta(-delta)}"
-                    else -> "本次与${selectedWindow.label}平均相同"
+                    delta > 0.0 -> coreText(R.string.i18n_overlay_above_the_mean_by, "本次比%1\$s平均高 %2\$s", selectedWindow.label, formatRatioDelta(delta))
+                    delta < 0.0 -> coreText(R.string.i18n_overlay_below_the_mean_by, "本次比%1\$s平均低 %2\$s", selectedWindow.label, formatRatioDelta(-delta))
+                    else -> coreText(R.string.i18n_overlay_matches_the_mean, "本次与%1\$s平均相同", selectedWindow.label)
                 }
             } else {
                 null
             }
             val statusText = when (status) {
-                Status.FIRST -> "此前没有成功的使用申请"
+                Status.FIRST -> coreText(R.string.i18n_overlay_no_previous_successful_usage_requests, "此前没有成功的使用申请")
                 Status.AVAILABLE -> if (data?.samples.orEmpty().none { it.gapMs != null }) {
-                    "间用比新口径从本版本开始积累"
+                    coreText(R.string.i18n_overlay_gap_to_use_ratios_are_recorded_starting_with_this_version, "间用比新口径从本版本开始积累")
                 } else {
-                    "未使用间隔从上次结束使用开始计算"
+                    coreText(R.string.i18n_overlay_the_gap_starts_at_the_end_of_the_previous_session, "未使用间隔从上次结束使用开始计算")
                 }
-                Status.MISSING_ACTUAL_END -> "暂无可确认的上次结束时间"
-                Status.UNAVAILABLE -> "暂时无法读取上次结束时间"
+                Status.MISSING_ACTUAL_END -> coreText(R.string.i18n_overlay_previous_end_time_unknown, "暂无可确认的上次结束时间")
+                Status.UNAVAILABLE -> coreText(R.string.i18n_overlay_could_not_load_the_previous_end_time, "暂时无法读取上次结束时间")
             }
             return UsageRequestRhythmPresentation(
                 status = status,
@@ -154,10 +157,10 @@ data class UsageRequestRhythmPresentation(
         }
 
         private fun formatRatioDelta(value: Double): String =
-            "${UsageRequestRhythmPolicy.formatRatio(value) ?: "暂无"}×"
+            "${UsageRequestRhythmPolicy.formatRatio(value) ?: coreText(R.string.i18n_overlay_not_available, "暂无")}×"
 
         fun formatFormula(formula: UsageRequestRhythmPolicy.Formula?): String {
-            return "公式：${formatEquation(formula)}"
+            return coreText(R.string.i18n_overlay_formula, "公式：%1\$s", formatEquation(formula))
         }
 
         private fun formatEquation(formula: UsageRequestRhythmPolicy.Formula?): String {
@@ -216,7 +219,7 @@ fun UsageDurationRatioFeedback(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = "本次间用比",
+                        text = app.getString(R.string.i18n_overlay_current_gap_to_use_ratio),
                         style = MaterialTheme.typography.labelMedium,
                         color = cs.onSurfaceVariant,
                     )
@@ -235,15 +238,17 @@ fun UsageDurationRatioFeedback(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
-                        text = "${presentation.selectedWindow.label}平均 ${presentation.selectedWindowAverageText}",
+                        text = app.getString(R.string.i18n_overlay_window_mean_value, presentation.selectedWindow.label, presentation.selectedWindowAverageText),
                         style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                         color = cs.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     presentation.comparisonText?.let { comparison ->
-                        val isHigher = comparison.contains("高")
-                        val isLower = comparison.contains("低")
+                        val baseline = presentation.averageRatioByWindow[presentation.selectedWindow]
+                        val direction = presentation.currentRatio?.let { value -> baseline?.let { value.compareTo(it) } } ?: 0
+                        val isHigher = direction > 0
+                        val isLower = direction < 0
                         val (bg, fg) = when {
                             isHigher -> overlaySemanticPositiveContainer()
                             isLower -> overlaySemanticWarningContainer()
@@ -286,12 +291,12 @@ fun UsageDurationRatioFeedback(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
-                            text = "间隔 ${presentation.gapText}",
+                            text = app.getString(R.string.i18n_overlay_gap, presentation.gapText),
                             style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                             color = cs.onSurfaceVariant,
                         )
                         Text(
-                            text = "申请 ${presentation.durationText}",
+                            text = app.getString(R.string.i18n_overlay_request, presentation.durationText),
                             style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                             color = cs.onSurfaceVariant,
                         )
@@ -303,12 +308,12 @@ fun UsageDurationRatioFeedback(
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     Text(
-                        text = "未使用间隔 ${presentation.gapText}",
+                        text = app.getString(R.string.i18n_overlay_time_since_last_use, presentation.gapText),
                         style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                         color = cs.onSurfaceVariant,
                     )
                     Text(
-                        text = "申请时长 ${presentation.durationText}",
+                        text = app.getString(R.string.i18n_overlay_requested_time_with_value, presentation.durationText),
                         style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                         color = cs.onSurfaceVariant,
                     )

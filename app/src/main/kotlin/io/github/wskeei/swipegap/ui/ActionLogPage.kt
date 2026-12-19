@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui
 
+import io.github.wskeei.swipegap.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -107,6 +109,7 @@ data class ActionLogRoute(
 
 @Composable
 fun ActionLogPage(route: ActionLogRoute) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val subsId = route.subsId
     val appId = route.appId
     val mainVm = LocalMainViewModel.current
@@ -130,14 +133,14 @@ fun ActionLogPage(route: ActionLogRoute) {
                 )
             },
             title = {
-                val title = "触发记录"
+                val title = pageResources.getString(R.string.i18n_pages_rule_activity)
                 val titleModifier = Modifier.noRippleClickable {
                     resetKey.intValue++
                 }
                 if (subsId != null) {
                     TowLineText(
                         title = title,
-                        subtitle = useSubs(subsId)?.name ?: subsId.toString(),
+                        subtitle = useSubs(subsId)?.displayName ?: subsId.toString(),
                         modifier = titleModifier,
                     )
                 } else if (appId != null) {
@@ -160,14 +163,14 @@ fun ActionLogPage(route: ActionLogRoute) {
                         imageVector = PerfIcon.Delete,
                         onClick = throttle(fn = mainVm.viewModelScope.launchAsFn {
                             val text = if (subsId != null) {
-                                "确定删除当前订阅所有触发记录?"
+                                pageResources.getString(R.string.i18n_pages_delete_all_rule_activity_for_this)
                             } else if (appId != null) {
-                                "确定删除当前应用所有触发记录?"
+                                pageResources.getString(R.string.i18n_pages_delete_all_rule_activity_for_this_c3a7a4)
                             } else {
-                                "确定删除所有触发记录?"
+                                pageResources.getString(R.string.i18n_pages_delete_all_rule_activity)
                             }
                             mainVm.dialogFlow.waitResult(
-                                title = "删除记录",
+                                title = pageResources.getString(R.string.i18n_pages_delete_activity),
                                 text = text,
                                 error = true,
                             )
@@ -178,7 +181,7 @@ fun ActionLogPage(route: ActionLogRoute) {
                             } else {
                                 DbSet.actionLogDao.deleteAll()
                             }
-                            toast("删除成功")
+                            toast(pageResources.getString(R.string.i18n_pages_deleted))
                         })
                     )
                 }
@@ -195,12 +198,12 @@ fun ActionLogPage(route: ActionLogRoute) {
                 Tab(
                     selected = selectedTab == 0,
                     onClick = { vm.selectedTabIndex.value = 0 },
-                    text = { Text("记录列表") }
+                    text = { Text(pageResources.getString(R.string.i18n_pages_activity_list)) }
                 )
                 Tab(
                     selected = selectedTab == 1,
                     onClick = { vm.selectedTabIndex.value = 1 },
-                    text = { Text("统计图表") }
+                    text = { Text(pageResources.getString(R.string.i18n_pages_charts)) }
                 )
             }
 
@@ -233,7 +236,7 @@ fun ActionLogPage(route: ActionLogRoute) {
                         item(ListPlaceholder.KEY, ListPlaceholder.TYPE) {
                             Spacer(modifier = Modifier.height(EmptyHeight))
                             if (list.itemCount == 0 && list.loadState.refresh !is LoadState.Loading) {
-                                EmptyText(text = "暂无数据")
+                                EmptyText(text = pageResources.getString(R.string.i18n_pages_no_data_yet))
                             }
                         }
                     }
@@ -257,10 +260,11 @@ fun ActionLogPage(route: ActionLogRoute) {
 
 @Composable
 private fun ActionLogStatsView(vm: ActionLogVm) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val statsUiState by vm.statsUiStateFlow.collectAsState()
     if (!statsUiState.hasAnyStats) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            EmptyText(text = "暂无统计数据")
+            EmptyText(text = pageResources.getString(R.string.i18n_pages_no_statistics_yet))
         }
         return
     }
@@ -284,7 +288,7 @@ private fun ActionLogStatsView(vm: ActionLogVm) {
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "触发趋势（最近14个自然日）",
+                        text = pageResources.getString(R.string.i18n_pages_rule_activity_over_the_last_14),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -317,7 +321,7 @@ private fun ActionLogStatsView(vm: ActionLogVm) {
         
         item {
             Text(
-                text = "详细数据",
+                text = pageResources.getString(R.string.i18n_pages_details),
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 style = MaterialTheme.typography.titleSmall
             )
@@ -332,7 +336,7 @@ private fun ActionLogStatsView(vm: ActionLogVm) {
             ) {
                 Text(text = stat.date, style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    text = "${stat.count} 次触发",
+                    text = pageResources.getString(R.string.i18n_pages_triggers, stat.count.toString()),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.secondary
                 )
@@ -357,6 +361,7 @@ private fun ActionLogCard(
     subsId: Long?,
     appId: String?,
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val mainVm = LocalMainViewModel.current
     val (actionLog, group, rule) = item
     val lastActionLog = lastItem?.first
@@ -364,6 +369,7 @@ private fun ActionLogCard(
     val verticalPadding = if (i == 0) 0.dp else if (isDiffApp) 12.dp else 8.dp
     val subsIdToRaw by subsMapFlow.collectAsState()
     val subscription = subsIdToRaw[actionLog.subsId]
+    val preset = builtInRulePreset(actionLog.subsId, actionLog.appId, group)
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -432,7 +438,7 @@ private fun ActionLogCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.secondary,
                 )
-                val outcomePresentation = ActionLogPresentation.from(actionLog)
+                val outcomePresentation = ActionLogPresentation.from(actionLog, pageResources::getString)
                 Text(
                     text = "${outcomePresentation.outcomeTitle} · ${outcomePresentation.outcomeDescription}",
                     style = MaterialTheme.typography.labelMedium,
@@ -454,7 +460,7 @@ private fun ActionLogCard(
                         )
                     } else {
                         Text(
-                            text = "null",
+                            text = pageResources.getString(R.string.i18n_pages_not_available),
                             color = LocalContentColor.current.copy(alpha = 0.5f),
                         )
                     }
@@ -464,14 +470,14 @@ private fun ActionLogCard(
                                 if (subsItemsFlow.value.any { it.id == actionLog.subsId }) {
                                     mainVm.sheetSubsIdFlow.value = actionLog.subsId
                                 } else {
-                                    toast("订阅不存在")
+                                    toast(pageResources.getString(R.string.i18n_pages_subscription_not_found))
                                 }
                             })
                         ) {
                             Text(
-                                text = actionLog.subsNameSnapshot
-                                    ?: subscription?.name
-                                    ?: "id=${actionLog.subsId}"
+                                text = actionLog.subsNameSnapshot?.takeUnless { it == subscription?.name }
+                                    ?: subscription?.displayName
+                                    ?: pageResources.getString(R.string.i18n_pages_id_value, actionLog.subsId.toString())
                             )
                             val lineHeightDp = LocalDensity.current.run {
                                 LocalTextStyle.current.lineHeight.toDp()
@@ -497,9 +503,10 @@ private fun ActionLogCard(
                     Row(
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        val groupDesc = actionLog.groupNameSnapshot
+                        val groupDesc = actionLog.groupNameSnapshot?.takeUnless { it == group?.name }
+                            ?: preset?.displayGroupName
                             ?: group?.name
-                            ?: "规则组 ${actionLog.groupKey}"
+                            ?: pageResources.getString(R.string.i18n_pages_rule_group, actionLog.groupKey.toString())
                         val textColor = LocalContentColor.current.let {
                             if (group == null && actionLog.groupNameSnapshot == null) it.copy(alpha = 0.5f) else it
                         }
@@ -508,7 +515,8 @@ private fun ActionLogCard(
                             text = groupDesc,
                             color = textColor,
                         )
-                        val ruleDesc = actionLog.ruleNameSnapshot
+                        val ruleDesc = actionLog.ruleNameSnapshot?.takeUnless { it == rule?.name }
+                            ?: rule?.let { preset?.displayRuleName(it) }
                             ?: rule?.name
                             ?: (if ((group?.rules?.size ?: 0) > 1) {
                             val keyDesc = actionLog.ruleKey?.let { "key=$it, " } ?: ""
@@ -536,6 +544,7 @@ private fun ActionLogDialog(
     actionLog: ActionLog,
     onDismissRequest: () -> Unit,
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val mainVm = LocalMainViewModel.current
     val scope = rememberCoroutineScope()
     val subsConfig = remember(actionLog) {
@@ -572,19 +581,20 @@ private fun ActionLogDialog(
             rules.getOrNull(actionLog.ruleIndex)
         }
     }
+    val preset = builtInRulePreset(actionLog.subsId, actionLog.appId, currentGroup)
     val displaySubscriptionName = presentationName(
-        snapshot = actionLog.subsNameSnapshot,
-        current = currentSubscription?.name,
-        fallback = "id=${actionLog.subsId}",
+        snapshot = actionLog.subsNameSnapshot?.takeUnless { it == currentSubscription?.name },
+        current = currentSubscription?.displayName,
+        fallback = pageResources.getString(R.string.i18n_pages_id_value, actionLog.subsId.toString()),
     )
     val displayGroupName = presentationName(
-        snapshot = actionLog.groupNameSnapshot,
-        current = currentGroup?.name,
-        fallback = "规则组 ${actionLog.groupKey}",
+        snapshot = actionLog.groupNameSnapshot?.takeUnless { it == currentGroup?.name },
+        current = preset?.displayGroupName ?: currentGroup?.name,
+        fallback = pageResources.getString(R.string.i18n_pages_rule_group, actionLog.groupKey.toString()),
     )
     val displayRuleName = presentationName(
-        snapshot = actionLog.ruleNameSnapshot,
-        current = currentRule?.name,
+        snapshot = actionLog.ruleNameSnapshot?.takeUnless { it == currentRule?.name },
+        current = currentRule?.let { preset?.displayRuleName(it) ?: it.name },
         fallback = actionLog.ruleKey?.let { "key=$it" } ?: "index=${actionLog.ruleIndex + 1}",
     )
 
@@ -596,7 +606,7 @@ private fun ActionLogDialog(
             shape = RoundedCornerShape(16.dp),
         ) {
             ItemText(
-                text = "查看规则组",
+                text = pageResources.getString(R.string.i18n_pages_view_rule_group),
                 onClick = {
                     onDismissRequest()
                     if (actionLog.groupType == SubsConfig.AppGroupType) {
@@ -616,7 +626,7 @@ private fun ActionLogDialog(
             )
             HorizontalDivider()
 
-            val presentation = ActionLogPresentation.from(actionLog)
+            val presentation = ActionLogPresentation.from(actionLog, pageResources::getString)
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Text(
                     text = presentation.outcomeTitle,
@@ -633,23 +643,23 @@ private fun ActionLogDialog(
                     modifier = Modifier.padding(top = 4.dp),
                 )
                 Text(
-                    text = "具体规则：$displayRuleName",
+                    text = pageResources.getString(R.string.i18n_pages_rule, displayRuleName),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(top = 4.dp),
                 )
                 Text(
-                    text = "订阅：$displaySubscriptionName · v${actionLog.subsVersion}",
+                    text = pageResources.getString(R.string.i18n_pages_subscription_v, displaySubscriptionName, actionLog.subsVersion.toString()),
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(top = 4.dp),
                 )
                 Text(
-                    text = "规则组：$displayGroupName",
+                    text = pageResources.getString(R.string.i18n_pages_rule_group_18df9c, displayGroupName),
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(top = 2.dp),
                 )
                 Text(
-                    text = "规则标识：groupType=${actionLog.groupType}, groupKey=${actionLog.groupKey}, " +
-                        "index=${actionLog.ruleIndex}, ${actionLog.ruleKey?.let { "key=$it" } ?: "未设置 key"}",
+                    text = pageResources.getString(R.string.i18n_pages_rule_id_grouptype_groupkey, actionLog.groupType.toString(), actionLog.groupKey.toString()) +
+                        "index=${actionLog.ruleIndex}, ${actionLog.ruleKey?.let { "key=$it" } ?: pageResources.getString(R.string.i18n_pages_no_key_set)}",
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(top = 2.dp),
                 )
@@ -673,7 +683,7 @@ private fun ActionLogDialog(
                 }
                 if (appChecked != null) {
                     ItemText(
-                        text = if (appChecked) "在此应用禁用" else "移除在此应用的禁用",
+                        text = if (appChecked) pageResources.getString(R.string.i18n_pages_disable_in_this_app) else pageResources.getString(R.string.i18n_pages_undo_disable_in_this_app),
                         onClick = vm.viewModelScope.launchAsFn {
                             val subsConfig = subsConfig ?: SubsConfig(
                                 type = SubsConfig.GlobalGroupType,
@@ -691,7 +701,7 @@ private fun ActionLogDialog(
                                     .stringify()
                             )
                             DbSet.subsConfigDao.insert(newSubsConfig)
-                            toast("更新成功")
+                            toast(pageResources.getString(R.string.i18n_pages_updated))
                         }
                     )
                     HorizontalDivider()
@@ -702,7 +712,7 @@ private fun ActionLogDialog(
                 val disabled =
                     oldExclude.activityIds.contains(actionLog.appId to actionLog.activityId)
                 ItemText(
-                    text = if (disabled) "移除在此页面的禁用" else "在此页面禁用",
+                    text = if (disabled) pageResources.getString(R.string.i18n_pages_undo_disable_on_this_screen) else pageResources.getString(R.string.i18n_pages_disable_on_this_screen),
                     onClick = vm.viewModelScope.launchAsFn {
                         val subsConfig = if (actionLog.groupType == SubsConfig.AppGroupType) {
                             subsConfig ?: SubsConfig(
@@ -727,7 +737,7 @@ private fun ActionLogDialog(
                                 .stringify()
                         )
                         DbSet.subsConfigDao.insert(newSubsConfig)
-                        toast("更新成功")
+                        toast(pageResources.getString(R.string.i18n_pages_updated))
                     }
                 )
                 HorizontalDivider()

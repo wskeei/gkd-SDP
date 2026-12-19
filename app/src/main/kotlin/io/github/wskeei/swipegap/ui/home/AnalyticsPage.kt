@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui.home
 
+import androidx.compose.ui.platform.LocalResources
+import io.github.wskeei.swipegap.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -53,8 +55,11 @@ import io.github.wskeei.swipegap.util.throttle
 
 @Composable
 fun useAnalyticsPage(): ScaffoldExt {
+    val homeResources = LocalResources.current
     val mainVm = LocalMainViewModel.current
     val vm = viewModel<HomeVm>()
+    val languageTags = homeResources.configuration.locales.toLanguageTags()
+    LaunchedEffect(languageTags, vm) { vm.onLanguageChanged(languageTags) }
     val scrollKey = rememberSaveable { mutableIntStateOf(0) }
     val (scrollBehavior, scrollState) = useScrollBehaviorState(scrollKey)
 
@@ -82,7 +87,7 @@ fun useAnalyticsPage(): ScaffoldExt {
                             .height(36.dp)
                             .clickable(
                                 role = Role.Button,
-                                onClickLabel = "进入完整复盘页面",
+                                onClickLabel = homeResources.getString(R.string.i18n_home_open_full_review),
                                 onClick = throttle { mainVm.navigatePage(UsageGuardReviewRoute) },
                             ),
                         shape = CircleShape,
@@ -90,7 +95,7 @@ fun useAnalyticsPage(): ScaffoldExt {
                         elevation = 6.dp,
                     ) {
                         Text(
-                            text = "完整复盘",
+                            text = homeResources.getString(R.string.i18n_home_full_review),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
                             maxLines = 1,
@@ -145,13 +150,13 @@ fun useAnalyticsPage(): ScaffoldExt {
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     AnalyticsKpiCard(
-                        title = "拦截阻断",
+                        title = homeResources.getString(R.string.i18n_home_blocks_alt),
                         value = "${m.interceptCount}",
-                        unit = "次",
+                        unit = homeResources.getString(R.string.i18n_home_occurrences),
                         supporting = if (m.autoActionCount > 0) {
-                            "自动规则执行 ${m.autoActionCount} 次"
+                            homeResources.getString(R.string.i18n_home_automatic_actions, m.autoActionCount.toString())
                         } else {
-                            "有效间隔 ${m.validInterceptIntervals} 条"
+                            homeResources.getString(R.string.i18n_home_valid_intervals, m.validInterceptIntervals.toString())
                         },
                         accent = palette.intercept,
                         modifier = Modifier
@@ -159,13 +164,13 @@ fun useAnalyticsPage(): ScaffoldExt {
                             .fillMaxHeight(),
                     )
                     AnalyticsKpiCard(
-                        title = "主动劝退",
+                        title = homeResources.getString(R.string.i18n_home_times_you_stepped_away),
                         value = "${m.resistedCount}",
-                        unit = "次",
+                        unit = homeResources.getString(R.string.i18n_home_occurrences),
                         supporting = if (m.resistRateText != "—") {
-                            "放弃打开占比 ${m.resistRateText}"
+                            homeResources.getString(R.string.i18n_home_share_of_attempts_abandoned, m.resistRateText)
                         } else {
-                            "申请前选择放弃"
+                            homeResources.getString(R.string.i18n_home_chose_not_to_open_the_app)
                         },
                         accent = palette.resist,
                         modifier = Modifier
@@ -180,23 +185,23 @@ fun useAnalyticsPage(): ScaffoldExt {
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     AnalyticsKpiCard(
-                        title = "使用申请",
+                        title = homeResources.getString(R.string.i18n_home_usage_requests),
                         value = "${m.requestCount}",
-                        unit = "次",
-                        supporting = "累计申请 ${m.totalRequestedMinutes} 分钟",
+                        unit = homeResources.getString(R.string.i18n_home_occurrences),
+                        supporting = homeResources.getString(R.string.i18n_home_total_requested_min, m.totalRequestedMinutes.toString()),
                         accent = palette.request,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight(),
                     )
                     AnalyticsKpiCard(
-                        title = "平均间用比",
+                        title = homeResources.getString(R.string.i18n_home_average_interval_to_use_ratio),
                         value = m.averageRatioText,
                         unit = null,
                         supporting = if (m.ratioDeltaText != "—") {
-                            "较上一周期 ${m.ratioDeltaText}"
+                            homeResources.getString(R.string.i18n_home_previous_period_comparison, m.ratioDeltaText)
                         } else {
-                            "未使用间隔 ÷ 申请时长"
+                            homeResources.getString(R.string.i18n_home_time_without_use_requested_time)
                         },
                         accent = palette.ratio,
                         modifier = Modifier
@@ -208,11 +213,11 @@ fun useAnalyticsPage(): ScaffoldExt {
 
             // 2. Rhythm Grouped Bar Chart
             AnalyticsSectionCard(
-                title = "节律分布",
+                title = homeResources.getString(R.string.i18n_home_activity_by_period),
                 subtitle = when (selectedRange) {
-                    DigitalSelfDisciplineReviewPolicy.Range.Today -> "今日 6 个时段的拦截与申请对比"
-                    DigitalSelfDisciplineReviewPolicy.Range.SevenDays -> "近 7 天逐日拦截与申请对比"
-                    DigitalSelfDisciplineReviewPolicy.Range.ThirtyDays -> "近 30 天每 5 日聚合对比"
+                    DigitalSelfDisciplineReviewPolicy.Range.Today -> homeResources.getString(R.string.i18n_home_compare_blocks_and_requests_across_six_periods)
+                    DigitalSelfDisciplineReviewPolicy.Range.SevenDays -> homeResources.getString(R.string.i18n_home_daily_blocks_and_requests_over_the_last)
+                    DigitalSelfDisciplineReviewPolicy.Range.ThirtyDays -> homeResources.getString(R.string.i18n_home_compare_five_day_totals_over_the_last)
                 },
             ) {
                 RhythmGroupedBarChart(
@@ -232,15 +237,15 @@ fun useAnalyticsPage(): ScaffoldExt {
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     AnalyticsKpiCard(
-                        title = "平均未使用间隔",
+                        title = homeResources.getString(R.string.i18n_home_average_time_without_use),
                         value = m.averageGapText,
                         unit = null,
                         supporting = if (m.longestCalmGapText != "—") {
-                            "最长冷静 ${m.longestCalmGapText}"
+                            homeResources.getString(R.string.i18n_home_longest_break, m.longestCalmGapText)
                         } else if (m.gapDeltaText != "—") {
-                            "较上期 ${m.gapDeltaText}"
+                            homeResources.getString(R.string.i18n_home_previous_period_comparison_alt, m.gapDeltaText)
                         } else {
-                            "相邻申请的冷静间隔"
+                            homeResources.getString(R.string.i18n_home_time_between_consecutive_requests)
                         },
                         accent = palette.resist,
                         modifier = Modifier
@@ -248,10 +253,10 @@ fun useAnalyticsPage(): ScaffoldExt {
                             .fillMaxHeight(),
                     )
                     AnalyticsKpiCard(
-                        title = "提前结束克制率",
+                        title = homeResources.getString(R.string.i18n_home_early_finish_rate),
                         value = m.earlyExitRateText,
                         unit = null,
-                        supporting = "实际使用 ${m.totalUsedDurationText}",
+                        supporting = homeResources.getString(R.string.i18n_home_actual_use, m.totalUsedDurationText),
                         accent = palette.intercept,
                         modifier = Modifier
                             .weight(1f)
@@ -265,13 +270,13 @@ fun useAnalyticsPage(): ScaffoldExt {
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     AnalyticsKpiCard(
-                        title = "平均拦截间隔",
+                        title = homeResources.getString(R.string.i18n_home_average_interval_between_blocks),
                         value = m.averageInterceptIntervalText,
                         unit = null,
                         supporting = if (m.interceptDeltaText != "—") {
-                            "较上一周期 ${m.interceptDeltaText}"
+                            homeResources.getString(R.string.i18n_home_previous_period_comparison_alt_alt, m.interceptDeltaText)
                         } else {
-                            "有效样本 ${m.validInterceptIntervals} 条"
+                            homeResources.getString(R.string.i18n_home_valid_samples, m.validInterceptIntervals.toString())
                         },
                         accent = palette.request,
                         modifier = Modifier
@@ -279,9 +284,9 @@ fun useAnalyticsPage(): ScaffoldExt {
                             .fillMaxHeight(),
                     )
                     AnalyticsKpiCard(
-                        title = "集中高发时段",
+                        title = homeResources.getString(R.string.i18n_home_peak_period),
                         value = m.peakPeriodLabel,
-                        unit = if (m.peakPeriodCount > 0) "${m.peakPeriodCount} 次" else null,
+                        unit = if (m.peakPeriodCount > 0) homeResources.getString(R.string.i18n_home_count_alt_alt, m.peakPeriodCount.toString()) else null,
                         supporting = m.peakHintText,
                         accent = palette.warning,
                         modifier = Modifier
@@ -293,13 +298,13 @@ fun useAnalyticsPage(): ScaffoldExt {
 
             // 4. Rhythm Trend Line Chart
             AnalyticsSectionCard(
-                title = "节律趋势",
-                subtitle = "本期与上一周期保持同一统计口径",
+                title = homeResources.getString(R.string.i18n_home_activity_trends),
+                subtitle = homeResources.getString(R.string.i18n_home_both_periods_use_the_same_calculation),
             ) {
                 val metrics = listOf(
-                    DigitalSelfDisciplineReviewPolicy.ReviewMetric.USAGE_RATIO to "间用比",
-                    DigitalSelfDisciplineReviewPolicy.ReviewMetric.USAGE_GAP to "未使用间隔",
-                    DigitalSelfDisciplineReviewPolicy.ReviewMetric.INTERCEPT_INTERVAL to "拦截间隔",
+                    DigitalSelfDisciplineReviewPolicy.ReviewMetric.USAGE_RATIO to homeResources.getString(R.string.i18n_home_interval_to_use_ratio),
+                    DigitalSelfDisciplineReviewPolicy.ReviewMetric.USAGE_GAP to homeResources.getString(R.string.i18n_home_time_without_use),
+                    DigitalSelfDisciplineReviewPolicy.ReviewMetric.INTERCEPT_INTERVAL to homeResources.getString(R.string.i18n_home_time_between_blocks),
                 )
                 LiquidGlassSegmentedControl(
                     items = metrics,
@@ -320,18 +325,18 @@ fun useAnalyticsPage(): ScaffoldExt {
             }
 
             AnalyticsSectionCard(
-                title = "睡眠估计",
-                subtitle = "回顾最后停用手机和首次解锁的时间，可按日期手动补记",
+                title = homeResources.getString(R.string.i18n_home_sleep_estimates),
+                subtitle = homeResources.getString(R.string.i18n_home_review_your_last_phone_use_and_first),
             ) {
                 LiquidGlassTonalButton(onClick = { mainVm.navigatePage(SleepEstimateRoute) }) {
-                    Text("查看睡眠记录")
+                    Text(homeResources.getString(R.string.i18n_home_view_sleep_records))
                 }
             }
 
             // 5. Breakdown Donut + Ranked Bars
             AnalyticsSectionCard(
-                title = "构成透视",
-                subtitle = "按来源、高频应用与申请标签查看占比",
+                title = homeResources.getString(R.string.i18n_home_breakdown),
+                subtitle = homeResources.getString(R.string.i18n_home_see_shares_by_source_frequently_used_app),
             ) {
                 val tabs = HomeDashboardPolicy.BreakdownTab.entries
                 LiquidGlassSegmentedControl(
@@ -344,16 +349,16 @@ fun useAnalyticsPage(): ScaffoldExt {
                     slices = snapshot.slicesFor(selectedBreakdownTab),
                     semanticSummary = snapshot.breakdownSemanticSummary(selectedBreakdownTab),
                     emptyText = when (selectedBreakdownTab) {
-                        HomeDashboardPolicy.BreakdownTab.InterceptSources -> "${selectedRange.label}暂无拦截记录"
-                        HomeDashboardPolicy.BreakdownTab.TopApps -> "${selectedRange.label}暂无高频应用记录"
-                        HomeDashboardPolicy.BreakdownTab.RequestTags -> "${selectedRange.label}暂无申请标签记录"
+                        HomeDashboardPolicy.BreakdownTab.InterceptSources -> homeResources.getString(R.string.i18n_home_no_blocks_recorded, selectedRange.label)
+                        HomeDashboardPolicy.BreakdownTab.TopApps -> homeResources.getString(R.string.i18n_home_no_frequent_apps_recorded, selectedRange.label)
+                        HomeDashboardPolicy.BreakdownTab.RequestTags -> homeResources.getString(R.string.i18n_home_no_request_tags_recorded, selectedRange.label)
                     },
                     palette = palette,
                 )
             }
 
             Text(
-                text = "统计仅在本机生成，复盘不是打分，只呈现真实使用节律。",
+                text = homeResources.getString(R.string.i18n_home_statistics_stay_on_this_device_this_review),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),

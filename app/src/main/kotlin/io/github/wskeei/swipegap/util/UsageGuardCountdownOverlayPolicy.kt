@@ -1,10 +1,12 @@
 package io.github.wskeei.swipegap.util
 
+import io.github.wskeei.swipegap.R
+
 import io.github.wskeei.swipegap.data.UsageGuardRecord
 import java.util.Locale
 
 object UsageGuardCountdownOverlayPolicy {
-    const val MISSING_REASON_TEXT = "未填写申请理由"
+    val MISSING_REASON_TEXT: String get() = localizedCoreText(R.string.i18n_core_no_reason_provided)
 
     fun displayReasonText(reasonText: String): String {
         return reasonText.trim().ifEmpty { MISSING_REASON_TEXT }

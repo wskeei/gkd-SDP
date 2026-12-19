@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui
 
+import io.github.wskeei.swipegap.R
+
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -84,6 +86,7 @@ data object FocusLockRoute : NavKey
 
 @Composable
 fun FocusLockPage() {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val mainVm = LocalMainViewModel.current
     val vm = viewModel<FocusLockVm>()
     val subStates by vm.subStatesFlow.collectAsState()
@@ -117,7 +120,7 @@ fun FocusLockPage() {
                         onClick = { mainVm.popPage() },
                     )
                 },
-                title = { Text(text = "数字自律") }
+                title = { Text(text = pageResources.getString(R.string.i18n_pages_digital_self_discipline)) }
             )
         }
     ) { padding ->
@@ -210,7 +213,7 @@ fun FocusLockPage() {
             if (subStates.isEmpty()) {
                 item {
                     Text(
-                        text = "当前没有已启用的规则组，请先前往订阅页面启用规则。",
+                        text = pageResources.getString(R.string.i18n_pages_no_rule_groups_are_enabled_enable),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.itemPadding()
                     )
@@ -306,8 +309,8 @@ fun FocusLockPage() {
         if (showPermissionDialog) {
             LiquidGlassAlertDialog(
                 onDismissRequest = { showPermissionDialog = false },
-                title = { Text("需要悬浮窗权限") },
-                text = { Text("全屏拦截功能需要悬浮窗权限才能正常显示。请前往设置开启。") },
+                title = { Text(pageResources.getString(R.string.i18n_pages_display_over_other_apps_required)) },
+                text = { Text(pageResources.getString(R.string.i18n_pages_full_screen_blocking_needs_permission_to)) },
                 confirmButton = {
                     TextButton(
                         onClick = {
@@ -319,12 +322,12 @@ fun FocusLockPage() {
                             context.startActivity(intent)
                         }
                     ) {
-                        Text("去设置")
+                        Text(pageResources.getString(R.string.i18n_pages_open_settings))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { showPermissionDialog = false }) {
-                        Text("取消")
+                        Text(pageResources.getString(R.string.i18n_pages_cancel))
                     }
                 }
             )
@@ -333,13 +336,13 @@ fun FocusLockPage() {
         if (showAccessibilityGuardDialog) {
             LiquidGlassAlertDialog(
                 onDismissRequest = { showAccessibilityGuardDialog = false },
-                title = { Text("开启无障碍权限守护") },
+                title = { Text(pageResources.getString(R.string.i18n_pages_enable_accessibility_guard)) },
                 text = {
                     Text(
-                        "即使当前无障碍已经关闭，也可以先开启守护。检测到关闭后会立即显示倒计时，" +
-                            "并在 15、25、30、33、35、36 分钟分别提醒一次（间隔为 15/10/5/3/2/1 分钟）。" +
-                            "第 36 分钟仍未恢复会显示全屏提示，亮屏解锁时每分钟复查一次。" +
-                            "关闭守护会受数字自律锁定、每日关闭限额和自动重开保护约束。",
+                        pageResources.getString(R.string.i18n_pages_you_can_enable_the_guard_even) +
+                            pageResources.getString(R.string.i18n_pages_reminders_appear_at_15_25_30) +
+                            pageResources.getString(R.string.i18n_pages_if_access_is_still_off_at) +
+                            pageResources.getString(R.string.i18n_pages_turning_the_guard_off_is_subject),
                     )
                 },
                 confirmButton = {
@@ -349,7 +352,7 @@ fun FocusLockPage() {
                             scope.launch {
                                 when (AccessibilityGuardController.enable(activity)) {
                                     AccessibilityGuardController.EnableResult.RequiresA11yMode -> {
-                                        toast("请先切换到无障碍模式")
+                                        toast(pageResources.getString(R.string.i18n_pages_switch_to_accessibility_mode_first))
                                         mainVm.navigatePage(AuthA11yRoute)
                                     }
 
@@ -361,12 +364,12 @@ fun FocusLockPage() {
                             }
                         },
                     ) {
-                        Text("同意并开启")
+                        Text(pageResources.getString(R.string.i18n_pages_agree_and_enable))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { showAccessibilityGuardDialog = false }) {
-                        Text("取消")
+                        Text(pageResources.getString(R.string.i18n_pages_cancel))
                     }
                 },
             )
@@ -375,11 +378,11 @@ fun FocusLockPage() {
         if (showAccessibilityGuardDisableDialog) {
             LiquidGlassAlertDialog(
                 onDismissRequest = { showAccessibilityGuardDisableDialog = false },
-                title = { Text("关闭无障碍权限守护") },
+                title = { Text(pageResources.getString(R.string.i18n_pages_turn_off_accessibility_guard)) },
                 text = {
                     Text(
-                        "关闭后将停止无障碍权限提醒、倒计时和全屏提示。" +
-                            "如果已加入自动重开保护，守护会在下一次检查时恢复。",
+                        pageResources.getString(R.string.i18n_pages_this_stops_accessibility_reminders_the_countdown) +
+                            pageResources.getString(R.string.i18n_pages_if_automatic_re_enabling_protects_the),
                     )
                 },
                 confirmButton = {
@@ -389,10 +392,10 @@ fun FocusLockPage() {
                             scope.launch {
                                 when (val result = AccessibilityGuardController.disable()) {
                                     AccessibilityGuardController.DisableResult.BlockedByLock ->
-                                        toast("数字自律锁定生效中，无法关闭无障碍权限守护")
+                                        toast(pageResources.getString(R.string.i18n_pages_cannot_turn_off_the_guard_while))
 
                                     is AccessibilityGuardController.DisableResult.BlockedByQuota ->
-                                        toast("今日关闭次数已用完（${result.limit} 次），将于明日 00:00 重置")
+                                        toast(pageResources.getString(R.string.i18n_pages_daily_turn_off_limit_reached_resets, result.limit.toString()))
 
                                     AccessibilityGuardController.DisableResult.Disabled,
                                     AccessibilityGuardController.DisableResult.NoChange -> Unit
@@ -400,12 +403,12 @@ fun FocusLockPage() {
                             }
                         },
                     ) {
-                        Text("关闭守护")
+                        Text(pageResources.getString(R.string.i18n_pages_turn_guard_off))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { showAccessibilityGuardDisableDialog = false }) {
-                        Text("取消")
+                        Text(pageResources.getString(R.string.i18n_pages_cancel))
                     }
                 },
             )
@@ -427,7 +430,7 @@ fun FocusLockPage() {
                 now = System.currentTimeMillis()
             )
             val nextEditableText = if (autoReenableUiState.canEditInterval) {
-                "可立即修改"
+                pageResources.getString(R.string.i18n_pages_available_now)
             } else {
                 autoReenableUiState.nextEditableAt.format("MM-dd HH:mm")
             }
@@ -446,19 +449,19 @@ fun FocusLockPage() {
 
             LiquidGlassAlertDialog(
                 onDismissRequest = { showAutoReenableDialog = false },
-                title = { Text("自动重开间隔") },
+                title = { Text(pageResources.getString(R.string.i18n_pages_auto_reenable_interval)) },
                 text = {
                     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("自动重开始终启用，无法关闭。会恢复已关闭的规则、使用申请开关与已加入保护的无障碍权限守护。")
-                        Text("下一次自动重开：$nextEnforceText")
-                        Text("今日已用/总额：${autoReenableUiState.dailyDisableUsed}/${autoReenableUiState.dailyDisableLimit}")
-                        Text("剩余次数：${autoReenableUiState.dailyDisableRemaining}")
-                        Text("下一次重置时间：$nextDailyResetText")
+                        Text(pageResources.getString(R.string.i18n_pages_automatic_re_enabling_is_always_on_99858c))
+                        Text(pageResources.getString(R.string.i18n_pages_next_automatic_check, nextEnforceText))
+                        Text(pageResources.getString(R.string.i18n_pages_used_today, autoReenableUiState.dailyDisableUsed.toString(), autoReenableUiState.dailyDisableLimit.toString()))
+                        Text(pageResources.getString(R.string.i18n_pages_remaining_e0e69a, autoReenableUiState.dailyDisableRemaining.toString()))
+                        Text(pageResources.getString(R.string.i18n_pages_next_reset, nextDailyResetText))
                         if (!autoReenableUiState.canEditInterval) {
-                            Text("冷却中，下次可修改：$nextEditableText")
+                            Text(pageResources.getString(R.string.i18n_pages_on_cooldown_next_change, nextEditableText))
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("每 ${AutoReenablePolicy.intervalLabel(0)} 巡检一次", Modifier.weight(1f))
+                            Text(pageResources.getString(R.string.i18n_pages_check_every, AutoReenablePolicy.intervalLabel(0)), Modifier.weight(1f))
                             Switch(
                                 checked = frequent,
                                 onCheckedChange = { frequent = it },
@@ -472,7 +475,7 @@ fun FocusLockPage() {
                                     inputText = value
                                 }
                             },
-                            label = { Text("间隔（分钟）") },
+                            label = { Text(pageResources.getString(R.string.i18n_pages_interval_minutes)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             enabled = autoReenableUiState.canEditInterval,
@@ -480,7 +483,7 @@ fun FocusLockPage() {
                         )
                         if (!intervalInputValid) {
                             Text(
-                                text = "请输入 1~240 的整数分钟",
+                                text = pageResources.getString(R.string.i18n_pages_enter_a_whole_number_from_1),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error
                             )
@@ -492,14 +495,14 @@ fun FocusLockPage() {
                                     dailyLimitText = value
                                 }
                             },
-                            label = { Text("每日关闭限额（次）") },
+                            label = { Text(pageResources.getString(R.string.i18n_pages_daily_turn_off_limit)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             isError = !dailyLimitInputValid
                         )
                         if (!dailyLimitInputValid) {
                             Text(
-                                text = "请输入 1~5 的整数次数",
+                                text = pageResources.getString(R.string.i18n_pages_enter_a_whole_number_from_1_1d80e4),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error
                             )
@@ -521,12 +524,12 @@ fun FocusLockPage() {
                             showAutoReenableDialog = false
                         }
                     ) {
-                        Text("保存")
+                        Text(pageResources.getString(R.string.i18n_pages_save))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { showAutoReenableDialog = false }) {
-                        Text("取消")
+                        Text(pageResources.getString(R.string.i18n_pages_cancel))
                     }
                 }
             )
@@ -536,6 +539,7 @@ fun FocusLockPage() {
 
 @Composable
 fun SelfControlRuntimeStatusCard() {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val context = LocalContext.current
     val runtime by sdpRuntimeFeatureCoordinator.statusFlow.collectAsState()
     val overlayPermission by canDrawOverlaysState.stateFlow.collectAsState()
@@ -546,10 +550,10 @@ fun SelfControlRuntimeStatusCard() {
         overlayPermission = overlayPermission,
     )
     val issueText = when (readiness.issue) {
-        io.github.wskeei.swipegap.util.SelfControlRuntimeReadiness.Issue.None -> "可拦截"
-        io.github.wskeei.swipegap.util.SelfControlRuntimeReadiness.Issue.Switching -> "运行模式切换中"
-        io.github.wskeei.swipegap.util.SelfControlRuntimeReadiness.Issue.RuntimeUnavailable -> "运行引擎未连接"
-        io.github.wskeei.swipegap.util.SelfControlRuntimeReadiness.Issue.OverlayPermissionMissing -> "悬浮窗权限缺失"
+        io.github.wskeei.swipegap.util.SelfControlRuntimeReadiness.Issue.None -> pageResources.getString(R.string.i18n_pages_ready_to_block)
+        io.github.wskeei.swipegap.util.SelfControlRuntimeReadiness.Issue.Switching -> pageResources.getString(R.string.i18n_pages_switching_operating_mode)
+        io.github.wskeei.swipegap.util.SelfControlRuntimeReadiness.Issue.RuntimeUnavailable -> pageResources.getString(R.string.i18n_pages_engine_disconnected)
+        io.github.wskeei.swipegap.util.SelfControlRuntimeReadiness.Issue.OverlayPermissionMissing -> pageResources.getString(R.string.i18n_pages_overlay_permission_missing)
     }
     ElevatedCard(
         colors = surfaceCardColors,
@@ -559,27 +563,27 @@ fun SelfControlRuntimeStatusCard() {
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "自律拦截运行状态",
+                text = pageResources.getString(R.string.i18n_pages_blocking_status),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "模式：${readiness.modeLabel} · 引擎：${when {
-                    runtime.switching -> "切换中"
-                    runtime.connected -> "已连接"
-                    else -> "未连接"
-                }}",
+                text = pageResources.getString(R.string.i18n_pages_mode_engine, readiness.modeLabel, when {
+                    runtime.switching -> pageResources.getString(R.string.i18n_pages_switching)
+                    runtime.connected -> pageResources.getString(R.string.i18n_pages_connected)
+                    else -> pageResources.getString(R.string.i18n_pages_disconnected)
+                }),
                 style = MaterialTheme.typography.bodySmall,
             )
             Text(
-                text = "悬浮窗：${if (overlayPermission) "已授权" else "未授权"} · $issueText",
+                text = pageResources.getString(R.string.i18n_pages_overlay, if (overlayPermission) pageResources.getString(R.string.i18n_pages_granted) else pageResources.getString(R.string.i18n_pages_not_authorized), issueText),
                 style = MaterialTheme.typography.bodySmall,
                 color = if (readiness.ready) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
             )
             runtime.lastDecision?.let { decision ->
                 Text(
-                    text = "最近判定：${decision.feature} · ${decision.decision} · " +
+                    text = pageResources.getString(R.string.i18n_pages_last_decision, decision.feature, decision.decision) +
                         io.github.wskeei.swipegap.util.SelfControlElapsedPolicy.formatAbsolute(decision.atEpochMs),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -596,7 +600,7 @@ fun SelfControlRuntimeStatusCard() {
                         )
                     },
                 ) {
-                    Text("前往授权")
+                    Text(pageResources.getString(R.string.i18n_pages_grant_permission))
                 }
             }
         }
@@ -636,6 +640,7 @@ fun SubscriptionCard(
     onLockClick: (LockTarget) -> Unit,
     onPauseClick: (PauseTarget) -> Unit
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     ElevatedCard(
         colors = surfaceCardColors,
         modifier = Modifier
@@ -663,7 +668,7 @@ fun SubscriptionCard(
                 )
                 if (subState.isLocked) {
                     Text(
-                        text = "已锁定 • 剩余 ${formatRemainingTime(subState.lockEndTime - System.currentTimeMillis())}",
+                        text = pageResources.getString(R.string.i18n_pages_locked_remaining, formatRemainingTime(subState.lockEndTime - System.currentTimeMillis())),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -707,7 +712,7 @@ fun SubscriptionCard(
                 // Global Rules
                 if (subState.globalRules.isNotEmpty()) {
                     Text(
-                        text = "全局规则",
+                        text = pageResources.getString(R.string.i18n_pages_global_rules),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(start = 56.dp, top = 8.dp, bottom = 4.dp)
@@ -716,8 +721,8 @@ fun SubscriptionCard(
                         RuleItem(
                             state = rule,
                             paddingStart = 40.dp, // Indented
-                            onLockClick = { onLockClick(LockTarget(ConstraintConfig.TYPE_RULE_GROUP, subState.subsId, null, rule.group.group.key, rule.group.group.name, currentEndTime = rule.lockEndTime)) },
-                            onPauseClick = { onPauseClick(PauseTarget(subState.subsId, "", rule.group.group.key, rule.group.group.name, rule.interceptConfig, isLocked = rule.isLocked)) }
+                            onLockClick = { onLockClick(LockTarget(ConstraintConfig.TYPE_RULE_GROUP, subState.subsId, null, rule.group.group.key, rule.group.localizedName, currentEndTime = rule.lockEndTime)) },
+                            onPauseClick = { onPauseClick(PauseTarget(subState.subsId, "", rule.group.group.key, rule.group.localizedName, rule.interceptConfig, isLocked = rule.isLocked)) }
                         )
                     }
                 }
@@ -749,7 +754,7 @@ fun SubscriptionCard(
                             )
                             if (appState.isLocked) {
                                 Text(
-                                    text = "剩余 ${formatRemainingTime(appState.lockEndTime - System.currentTimeMillis())}",
+                                    text = pageResources.getString(R.string.i18n_pages_remaining, formatRemainingTime(appState.lockEndTime - System.currentTimeMillis())),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.primary
                                 )
@@ -795,8 +800,8 @@ fun SubscriptionCard(
                                 RuleItem(
                                     state = rule,
                                     paddingStart = 64.dp, // More indented
-                                    onLockClick = { onLockClick(LockTarget(ConstraintConfig.TYPE_RULE_GROUP, subState.subsId, appState.appId, rule.group.group.key, rule.group.group.name, currentEndTime = rule.lockEndTime)) },
-                                    onPauseClick = { onPauseClick(PauseTarget(subState.subsId, appState.appId, rule.group.group.key, rule.group.group.name, rule.interceptConfig, isLocked = rule.isLocked)) }
+                                    onLockClick = { onLockClick(LockTarget(ConstraintConfig.TYPE_RULE_GROUP, subState.subsId, appState.appId, rule.group.group.key, rule.group.localizedName, currentEndTime = rule.lockEndTime)) },
+                                    onPauseClick = { onPauseClick(PauseTarget(subState.subsId, appState.appId, rule.group.group.key, rule.group.localizedName, rule.interceptConfig, isLocked = rule.isLocked)) }
                                 )
                             }
                             Spacer(modifier = Modifier.height(8.dp))
@@ -816,6 +821,7 @@ fun RuleItem(
     onLockClick: () -> Unit,
     onPauseClick: () -> Unit
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -824,7 +830,7 @@ fun RuleItem(
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = state.group.group.name,
+                text = state.group.localizedName,
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
@@ -832,14 +838,14 @@ fun RuleItem(
             val statusText = buildString {
                 if (state.isLocked) {
                     val lockSource = when (state.lockedBy) {
-                        2 -> "(应用)"
-                        3 -> "(订阅)"
+                        2 -> pageResources.getString(R.string.i18n_pages_app)
+                        3 -> pageResources.getString(R.string.i18n_pages_subscription)
                         else -> ""
                     }
-                    append("锁定中$lockSource ")
+                    append(pageResources.getString(R.string.i18n_pages_locked_cc1633, lockSource))
                 }
                 if (state.interceptConfig?.enabled == true) {
-                    append("全屏拦截")
+                    append(pageResources.getString(R.string.i18n_pages_full_screen_blocking))
                 }
             }
             if (statusText.isNotEmpty()) {
@@ -885,16 +891,17 @@ fun MindfulPauseSheet(
     target: PauseTarget,
     onConfirm: (Boolean, Int, String) -> Unit
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     var enabled by remember { mutableStateOf(target.config?.enabled ?: target.initialEnabled) }
     // Cooldown is hardcoded to 10s by request
     val cooldown = 10 
-    var message by remember { mutableStateOf(target.config?.message ?: "这真的重要吗？") }
+    var message by remember { mutableStateOf(target.config?.message ?: pageResources.getString(R.string.i18n_pages_does_this_really_matter)) }
     
     val isBatch = target.groupKey == null
     
     Column(modifier = Modifier.padding(24.dp)) {
         Text(
-            text = if (isBatch) "批量配置全屏拦截" else "配置全屏拦截",
+            text = if (isBatch) pageResources.getString(R.string.i18n_pages_configure_full_screen_blocking_in_bulk) else pageResources.getString(R.string.i18n_pages_configure_full_screen_blocking),
             style = MaterialTheme.typography.titleLarge
         )
         Text(
@@ -910,7 +917,7 @@ fun MindfulPauseSheet(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text("启用拦截", style = MaterialTheme.typography.titleMedium)
+            Text(pageResources.getString(R.string.i18n_pages_enable_blocking), style = MaterialTheme.typography.titleMedium)
             
             val switchInteractionEnabled = !target.isLocked || !enabled
             
@@ -927,7 +934,7 @@ fun MindfulPauseSheet(
         LiquidGlassTextField(
             value = message,
             onValueChange = { message = it },
-            label = { Text("沉思语录") },
+            label = { Text(pageResources.getString(R.string.i18n_pages_reflection_prompt)) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = false,
             maxLines = 2
@@ -935,7 +942,7 @@ fun MindfulPauseSheet(
         
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "说明: 触发拦截后将显示全屏提示，10秒后自动退出。",
+            text = pageResources.getString(R.string.i18n_pages_when_triggered_a_full_screen_prompt),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -946,7 +953,7 @@ fun MindfulPauseSheet(
             onClick = { onConfirm(enabled, cooldown, message) },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("保存配置")
+            Text(pageResources.getString(R.string.i18n_pages_save_settings))
         }
         Spacer(modifier = Modifier.height(16.dp))
     }
@@ -960,6 +967,7 @@ fun LockDurationSheet(
     vm: FocusLockVm,
     onConfirm: () -> Unit
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val isLocked = currentEndTime > System.currentTimeMillis()
 
     Column(
@@ -968,7 +976,7 @@ fun LockDurationSheet(
             .padding(24.dp)
     ) {
         Text(
-            text = if (isLocked) "延长锁定: $targetName" else "锁定: $targetName",
+            text = if (isLocked) pageResources.getString(R.string.i18n_pages_extend_lock_be65ae, targetName) else pageResources.getString(R.string.i18n_pages_lock_0d0bb9, targetName),
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(bottom = 8.dp)
         )
@@ -977,7 +985,7 @@ fun LockDurationSheet(
             val date = java.util.Date(currentEndTime)
             val formatter = java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault())
             Text(
-                text = "当前锁定至: ${formatter.format(date)}",
+                text = pageResources.getString(R.string.i18n_pages_locked_until_37191d, formatter.format(date)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(bottom = 8.dp)
@@ -985,7 +993,7 @@ fun LockDurationSheet(
         }
         
         Text(
-            text = if (isLocked) "选择要延长的时长。锁定期间规则将无法关闭。" else "锁定期间规则将无法关闭。请谨慎操作。",
+            text = if (isLocked) pageResources.getString(R.string.i18n_pages_choose_an_extension_rules_cannot_be) else pageResources.getString(R.string.i18n_pages_rules_cannot_be_turned_off_while),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(bottom = 24.dp)
@@ -999,9 +1007,9 @@ fun LockDurationSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 val options = listOf(
-                    480 to "8小时",
-                    1440 to "1天",
-                    4320 to "3天"
+                    480 to pageResources.getString(R.string.i18n_pages_8_hours),
+                    1440 to pageResources.getString(R.string.i18n_pages_1_day),
+                    4320 to pageResources.getString(R.string.i18n_pages_3_days)
                 )
                 options.forEach { (duration, label) ->
                     TextButton(
@@ -1037,7 +1045,7 @@ fun LockDurationSheet(
                             else null
                 ) {
                     Text(
-                        text = "自定义",
+                        text = pageResources.getString(R.string.i18n_pages_custom),
                         color = if (vm.lockState.isCustomLockDuration)
                             MaterialTheme.colorScheme.primary
                         else
@@ -1057,7 +1065,7 @@ fun LockDurationSheet(
                                     vm.lockState.customLockDaysText = newValue
                                 }
                             },
-                            label = { Text("天") },
+                            label = { Text(pageResources.getString(R.string.i18n_pages_days)) },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f)
@@ -1069,7 +1077,7 @@ fun LockDurationSheet(
                                     vm.lockState.customLockHoursText = newValue
                                 }
                             },
-                            label = { Text("小时") },
+                            label = { Text(pageResources.getString(R.string.i18n_pages_hours)) },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f)
@@ -1084,14 +1092,14 @@ fun LockDurationSheet(
             onClick = onConfirm,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(if (isLocked) "确定延长" else "确定锁定")
+            Text(if (isLocked) pageResources.getString(R.string.i18n_pages_confirm_extension) else pageResources.getString(R.string.i18n_pages_confirm_lock_3718c6))
         }
         Spacer(modifier = Modifier.height(16.dp))
     }
 }
 
 private fun formatRemainingTime(millis: Long): String {
-    if (millis <= 0) return "已结束"
+    if (millis <= 0) return pagesText(R.string.i18n_pages_ended)
     val minutes = millis / 60000
     val hours = minutes / 60
     val remainingMinutes = minutes % 60
@@ -1099,11 +1107,11 @@ private fun formatRemainingTime(millis: Long): String {
     val remainingHours = hours % 24
 
     return if (days > 0) {
-        "${days}天${remainingHours}小时"
+        pagesText(R.string.i18n_pages_d_h, days, remainingHours)
     } else if (hours > 0) {
-        "${hours}小时${remainingMinutes}分钟"
+        pagesText(R.string.i18n_pages_h_min, hours, remainingMinutes)
     } else {
-        "${minutes}分钟"
+        pagesText(R.string.i18n_pages_min, minutes)
     }
 }
 
@@ -1113,6 +1121,7 @@ fun AccessibilityGuardCard(
     armed: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     ElevatedCard(
         colors = surfaceCardColors,
         modifier = Modifier
@@ -1136,15 +1145,15 @@ fun AccessibilityGuardCard(
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "无障碍权限守护",
+                    text = pageResources.getString(R.string.i18n_pages_accessibility_guard),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
                     text = when {
-                        enabled -> "关闭后立即倒计时，并按 15/10/5/3/2/1 分钟分阶段提醒"
-                        armed -> "已暂时关闭，将由自动重开保护恢复"
-                        else -> "检测到无障碍关闭后立即提醒，最后显示全屏提示"
+                        enabled -> pageResources.getString(R.string.i18n_pages_starts_a_countdown_when_accessibility_is)
+                        armed -> pageResources.getString(R.string.i18n_pages_temporarily_off_automatic_re_enabling_will)
+                        else -> pageResources.getString(R.string.i18n_pages_alerts_immediately_when_accessibility_is_off)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = if (enabled) {
@@ -1172,6 +1181,7 @@ fun AutoReenableGuardCard(
     dailyDisableDayStartAt: Long,
     onClick: () -> Unit
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val autoReenableUiState = FocusLockVm.evaluateAutoReenableUiState(
         intervalMinutes = intervalMinutes,
         lastChangedAt = changedAt,
@@ -1181,7 +1191,7 @@ fun AutoReenableGuardCard(
         dailyDisableDayStartAt = dailyDisableDayStartAt,
         now = System.currentTimeMillis()
     )
-    val nextEditableText = if (autoReenableUiState.canEditInterval) "可立即修改" else autoReenableUiState.nextEditableAt.format("MM-dd HH:mm")
+    val nextEditableText = if (autoReenableUiState.canEditInterval) pageResources.getString(R.string.i18n_pages_available_now) else autoReenableUiState.nextEditableAt.format("MM-dd HH:mm")
     val nextEnforceText = autoReenableUiState.nextEnforceAt.format("MM-dd HH:mm:ss")
     val nextDailyResetText = autoReenableUiState.nextDailyResetAt.format("MM-dd HH:mm")
 
@@ -1199,37 +1209,37 @@ fun AutoReenableGuardCard(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
-                text = "自动重开保护",
+                text = pageResources.getString(R.string.i18n_pages_automatic_re_enabling),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
             Text(
-                text = "自动重开始终启用，无法关闭；会恢复规则、使用申请开关与无障碍权限守护",
+                text = pageResources.getString(R.string.i18n_pages_always_on_restores_rules_usage_requests),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary
             )
             Text(
-                text = "巡检间隔：${AutoReenablePolicy.intervalLabel(intervalMinutes)}",
+                text = pageResources.getString(R.string.i18n_pages_check_interval, AutoReenablePolicy.intervalLabel(intervalMinutes)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = "下次可修改：$nextEditableText",
+                text = pageResources.getString(R.string.i18n_pages_next_change, nextEditableText),
                 style = MaterialTheme.typography.bodySmall,
                 color = if (!autoReenableUiState.canEditInterval) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = "下一次自动重开：$nextEnforceText",
+                text = pageResources.getString(R.string.i18n_pages_next_automatic_check, nextEnforceText),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = "今日关闭次数：${autoReenableUiState.dailyDisableUsed}/${autoReenableUiState.dailyDisableLimit}（剩余 ${autoReenableUiState.dailyDisableRemaining}）",
+                text = pageResources.getString(R.string.i18n_pages_turn_offs_today_remaining, autoReenableUiState.dailyDisableUsed.toString(), autoReenableUiState.dailyDisableLimit.toString(), autoReenableUiState.dailyDisableRemaining.toString()),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = "下次配额重置：$nextDailyResetText",
+                text = pageResources.getString(R.string.i18n_pages_next_limit_reset, nextDailyResetText),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -1242,6 +1252,7 @@ fun UrlBlockerCard(
     enabled: Boolean,
     onClick: () -> Unit
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     ElevatedCard(
         colors = surfaceCardColors,
         modifier = Modifier
@@ -1262,12 +1273,12 @@ fun UrlBlockerCard(
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "网址拦截",
+                    text = pageResources.getString(R.string.i18n_pages_url_blocking),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = if (enabled) "已启用" else "未启用",
+                    text = if (enabled) pageResources.getString(R.string.i18n_pages_enabled) else pageResources.getString(R.string.i18n_pages_off),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1285,6 +1296,7 @@ fun FocusModeCard(
     isActive: Boolean,
     onClick: () -> Unit
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     ElevatedCard(
         colors = surfaceCardColors,
         modifier = Modifier
@@ -1305,12 +1317,12 @@ fun FocusModeCard(
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "专注模式",
+                    text = pageResources.getString(R.string.i18n_pages_focus_mode),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = if (isActive) "进行中" else "未启动",
+                    text = if (isActive) pageResources.getString(R.string.i18n_pages_in_progress) else pageResources.getString(R.string.i18n_pages_not_started),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1329,6 +1341,7 @@ fun AppBlockerCard(
     enabledGroupCount: Int,
     onClick: () -> Unit
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     ElevatedCard(
         colors = surfaceCardColors,
         modifier = Modifier
@@ -1349,15 +1362,15 @@ fun AppBlockerCard(
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "应用拦截",
+                    text = pageResources.getString(R.string.i18n_pages_app_blocking),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
                     text = if (enabledRuleCount == 0) {
-                        "尚未生效：请添加时间规则"
+                        pageResources.getString(R.string.i18n_pages_not_active_yet_add_a_time)
                     } else {
-                        "${enabledGroupCount} 个应用组 · $enabledRuleCount 条启用规则"
+                        pageResources.getString(R.string.i18n_pages_app_groups_enabled_rules, enabledGroupCount.toString(), enabledRuleCount.toString())
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1377,6 +1390,7 @@ fun UsageGuardCard(
     scopeMode: Int,
     onClick: () -> Unit
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     ElevatedCard(
         colors = surfaceCardColors,
         modifier = Modifier
@@ -1397,16 +1411,16 @@ fun UsageGuardCard(
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "使用申请",
+                    text = pageResources.getString(R.string.i18n_pages_usage_requests),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
                     text = if (enabled) {
-                        val scopeText = if (scopeMode == 0) "仅选中应用" else "全局生效"
-                        "打开受控应用前先说明原因并申请时长 · $scopeText"
+                        val scopeText = if (scopeMode == 0) pageResources.getString(R.string.i18n_pages_selected_apps_only) else pageResources.getString(R.string.i18n_pages_all_apps)
+                        pageResources.getString(R.string.i18n_pages_give_a_reason_and_request_time, scopeText)
                     } else {
-                        "未启用"
+                        pageResources.getString(R.string.i18n_pages_off)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -1424,6 +1438,7 @@ fun UsageGuardCard(
 fun AppInstallMonitorCard(
     onClick: () -> Unit
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     ElevatedCard(
         colors = surfaceCardColors,
         modifier = Modifier
@@ -1444,12 +1459,12 @@ fun AppInstallMonitorCard(
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "软件安装监测",
+                    text = pageResources.getString(R.string.i18n_pages_app_install_monitoring),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = "记录分心软件安装历史",
+                    text = pageResources.getString(R.string.i18n_pages_track_install_history_for_distracting_apps),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

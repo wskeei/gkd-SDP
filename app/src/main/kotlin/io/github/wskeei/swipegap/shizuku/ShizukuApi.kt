@@ -1,5 +1,8 @@
 package io.github.wskeei.swipegap.shizuku
 
+import io.github.wskeei.swipegap.R
+import io.github.wskeei.swipegap.util.localizedCoreText
+
 
 import android.app.ActivityManager
 import android.content.ComponentName
@@ -185,7 +188,7 @@ val updateBinderMutex = MutexState()
 private fun updateShizukuBinder() = updateBinderMutex.launchTry(appScope, Dispatchers.IO) {
     if (shizukuUsedFlow.value) {
         if (!app.justStarted) {
-            toast("正在连接 Shizuku 服务...")
+            toast(localizedCoreText(R.string.i18n_core_connecting_to_shizuku))
         }
         val shizukuContext = ShizukuContext(
             serviceWrapper = buildServiceWrapper(),
@@ -217,12 +220,12 @@ private fun updateShizukuBinder() = updateBinderMutex.launchTry(appScope, Dispat
         val delayMillis = if (app.justStarted) 1200L else 0L
         if (shizukuContext.serviceWrapper == null) {
             if (shizukuContext.packageManager != null) {
-                toast("Shizuku 服务连接部分失败", delayMillis = delayMillis)
+                toast(localizedCoreText(R.string.i18n_core_some_shizuku_services_could_not_connect), delayMillis = delayMillis)
             } else {
-                toast("Shizuku 服务连接失败", delayMillis = delayMillis)
+                toast(localizedCoreText(R.string.i18n_core_could_not_connect_to_shizuku), delayMillis = delayMillis)
             }
         } else {
-            toast("Shizuku 服务连接成功", delayMillis = delayMillis)
+            toast(localizedCoreText(R.string.i18n_core_connected_to_shizuku), delayMillis = delayMillis)
         }
     } else if (shizukuContextFlow.value.ok) {
         val willRelaunch = uiAutomationFlow.value != null && !shizukuGrantedState.updateAndGet()
@@ -233,18 +236,18 @@ private fun updateShizukuBinder() = updateBinderMutex.launchTry(appScope, Dispat
             uiAutomationFlow.value?.shutdown(true)
             shizukuContextFlow.value.destroy()
             shizukuContextFlow.value = defaultShizukuContext
-            toast("Shizuku 服务已断开")
+            toast(localizedCoreText(R.string.i18n_core_shizuku_disconnected))
         }
     }
 }
 
 private suspend fun killRelaunchApp() {
     if (isActivityVisible) {
-        toast("Shizuku 断开，重启应用以释放自动化服务", forced = true)
+        toast(localizedCoreText(R.string.i18n_core_shizuku_disconnected_restarting_swipegap_to_release_the_automat), forced = true)
         delay(1500)
         app.startLaunchActivity()
     } else {
-        toast("Shizuku 断开，结束应用以释放自动化服务", forced = true)
+        toast(localizedCoreText(R.string.i18n_core_shizuku_disconnected_closing_swipegap_to_release_the_automation), forced = true)
         delay(1500)
     }
     android.os.Process.killProcess(android.os.Process.myPid())

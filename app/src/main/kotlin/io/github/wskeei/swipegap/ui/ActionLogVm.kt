@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui
 
+import io.github.wskeei.swipegap.R
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.Pager
@@ -32,17 +34,19 @@ data class ActionLogPresentation(
     val ruleName: String?,
 ) {
     companion object {
-        fun from(actionLog: ActionLog): ActionLogPresentation = ActionLogPresentation(
-            outcomeTitle = if (actionLog.outcome == ActionLog.OUTCOME_INTERCEPTED) "已拦截" else "已执行",
-            outcomeDescription = if (actionLog.outcome == ActionLog.OUTCOME_INTERCEPTED) {
-                "动作未执行：命中拦截规则后展示了拦截界面"
-            } else {
-                "动作已执行"
-            },
-            subscriptionName = actionLog.subsNameSnapshot,
-            groupName = actionLog.groupNameSnapshot,
-            ruleName = actionLog.ruleNameSnapshot,
-        )
+        fun from(actionLog: ActionLog, text: (Int) -> String): ActionLogPresentation {
+            val intercepted = actionLog.outcome == ActionLog.OUTCOME_INTERCEPTED
+            return ActionLogPresentation(
+                outcomeTitle = text(if (intercepted) R.string.i18n_pages_blocked else R.string.i18n_pages_executed),
+                outcomeDescription = text(
+                    if (intercepted) R.string.i18n_pages_action_not_executed_the_blocking_screen
+                    else R.string.i18n_pages_action_executed
+                ),
+                subscriptionName = actionLog.subsNameSnapshot,
+                groupName = actionLog.groupNameSnapshot,
+                ruleName = actionLog.ruleNameSnapshot,
+            )
+        }
     }
 }
 

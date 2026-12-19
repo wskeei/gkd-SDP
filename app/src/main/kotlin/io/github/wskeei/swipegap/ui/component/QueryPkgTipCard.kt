@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui.component
 
+import io.github.wskeei.swipegap.R
+
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -28,6 +30,7 @@ import io.github.wskeei.swipegap.util.updateAppMutex
 fun QueryPkgAuthCard(
     modifier: Modifier = Modifier,
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val mainVm = LocalMainViewModel.current
     val context = LocalActivity.current as MainActivity
     Column(
@@ -41,7 +44,7 @@ fun QueryPkgAuthCard(
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = "如需显示所有应用\n请授予「读取应用列表权限」",
+            text = pageResources.getString(R.string.i18n_pages_grant_access_to_the_installed_app),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -52,7 +55,7 @@ fun QueryPkgAuthCard(
                 requiredPermission(context, canQueryPkgState)
             })
         ) {
-            Text(text = "申请权限")
+            Text(text = pageResources.getString(R.string.i18n_pages_request_permission))
         }
     }
 }

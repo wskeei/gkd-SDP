@@ -1,5 +1,8 @@
 package io.github.wskeei.swipegap.ui.component
 
+import io.github.wskeei.swipegap.R
+import io.github.wskeei.swipegap.ui.pagesText
+
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
@@ -25,7 +28,7 @@ fun FullscreenDialog(
         dismissOnClickOutside = false,
         usePlatformDefaultWidth = false,
         decorFitsSystemWindows = false,
-        windowTitle = "全局弹窗",
+        windowTitle = pagesText(R.string.i18n_pages_global_dialog),
     )
 ) {
     val activity = LocalActivity.current!!

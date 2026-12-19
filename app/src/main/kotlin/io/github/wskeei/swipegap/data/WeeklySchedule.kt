@@ -1,5 +1,8 @@
 package io.github.wskeei.swipegap.data
 
+import io.github.wskeei.swipegap.R
+import io.github.wskeei.swipegap.util.localizedCoreText
+
 import java.time.LocalDateTime
 import java.time.LocalTime
 
@@ -16,14 +19,14 @@ internal fun parseTimeOrNull(value: String): LocalTime? {
 internal fun parseWeekdays(value: String): List<Int> =
     value.split(',').mapNotNull { it.trim().toIntOrNull() }
 
-private val dayNames = listOf("周一", "周二", "周三", "周四", "周五", "周六", "周日")
+private val dayNames get() = listOf(localizedCoreText(R.string.i18n_core_mon), localizedCoreText(R.string.i18n_core_tue), localizedCoreText(R.string.i18n_core_wed), localizedCoreText(R.string.i18n_core_thu), localizedCoreText(R.string.i18n_core_fri), localizedCoreText(R.string.i18n_core_sat), localizedCoreText(R.string.i18n_core_sun))
 
 internal fun formatWeekdays(days: List<Int>): String = when {
-    days.isEmpty() -> "未设置"
-    days.size == 7 -> "每天"
-    days == listOf(1, 2, 3, 4, 5) -> "工作日"
-    days == listOf(6, 7) -> "周末"
-    else -> days.mapNotNull { dayNames.getOrNull(it - 1) }.joinToString("、")
+    days.isEmpty() -> localizedCoreText(R.string.i18n_core_not_set)
+    days.size == 7 -> localizedCoreText(R.string.i18n_core_every_day)
+    days == listOf(1, 2, 3, 4, 5) -> localizedCoreText(R.string.i18n_core_weekdays)
+    days == listOf(6, 7) -> localizedCoreText(R.string.i18n_core_weekends)
+    else -> dayNames.let { names -> days.mapNotNull { names.getOrNull(it - 1) } }.joinToString(localizedCoreText(R.string.i18n_core_list_separator))
 }
 
 internal fun matchesSchedule(

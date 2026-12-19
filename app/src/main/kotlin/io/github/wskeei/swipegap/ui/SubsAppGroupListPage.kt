@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui
 
+import io.github.wskeei.swipegap.R
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
@@ -72,6 +74,7 @@ data class SubsAppGroupListRoute(
 
 @Composable
 fun SubsAppGroupListPage(route: SubsAppGroupListRoute) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val subsItemId = route.subsItemId
     val appId = route.appId
     val focusGroupKey = route.focusGroupKey
@@ -132,7 +135,7 @@ fun SubsAppGroupListPage(route: SubsAppGroupListRoute) {
             } else {
                 TowLineText(
                     modifier = titleModifier,
-                    title = subs.name,
+                    title = subs.displayName,
                     subtitle = appId,
                     showApp = true,
                     appFallbackName = app.name,
@@ -163,8 +166,8 @@ fun SubsAppGroupListPage(route: SubsAppGroupListRoute) {
                                 imageVector = PerfIcon.Delete,
                                 onClick = throttle(vm.viewModelScope.launchAsFn {
                                     mainVm.dialogFlow.waitResult(
-                                        title = "删除规则",
-                                        text = "删除当前所选规则?",
+                                        title = pageResources.getString(R.string.i18n_pages_delete_rule),
+                                        text = pageResources.getString(R.string.i18n_pages_delete_the_selected_rules),
                                         error = true,
                                     )
                                     val keys = selectedDataSet.mapNotNull { g -> g.groupKey }
@@ -197,7 +200,7 @@ fun SubsAppGroupListPage(route: SubsAppGroupListRoute) {
                                             keys
                                         )
                                     }
-                                    toast("删除成功")
+                                    toast(pageResources.getString(R.string.i18n_pages_deleted))
                                 })
                             )
                         }
@@ -218,7 +221,7 @@ fun SubsAppGroupListPage(route: SubsAppGroupListRoute) {
                     ) {
                         DropdownMenuItem(
                             text = {
-                                Text(text = "全选")
+                                Text(text = pageResources.getString(R.string.i18n_pages_select_all))
                             },
                             onClick = {
                                 expanded = false
@@ -232,7 +235,7 @@ fun SubsAppGroupListPage(route: SubsAppGroupListRoute) {
                         )
                         DropdownMenuItem(
                             text = {
-                                Text(text = "反选")
+                                Text(text = pageResources.getString(R.string.i18n_pages_invert_selection))
                             },
                             onClick = {
                                 expanded = false
@@ -262,7 +265,7 @@ fun SubsAppGroupListPage(route: SubsAppGroupListRoute) {
                         )
                     )
                 },
-                contentDescription = "添加规则",
+                contentDescription = pageResources.getString(R.string.i18n_pages_add_rule),
                 imageVector = PerfIcon.Add,
             )
         }
@@ -309,7 +312,7 @@ fun SubsAppGroupListPage(route: SubsAppGroupListRoute) {
             item(ListPlaceholder.KEY, ListPlaceholder.TYPE) {
                 Spacer(modifier = Modifier.height(EmptyHeight))
                 if (app.groups.isEmpty()) {
-                    EmptyText(text = "暂无规则")
+                    EmptyText(text = pageResources.getString(R.string.i18n_pages_no_rules))
                 }
             }
         }

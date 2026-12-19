@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui
 
+import io.github.wskeei.swipegap.R
+
 import android.graphics.BitmapFactory
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
@@ -81,6 +83,7 @@ data object SnapshotPageRoute : NavKey
 
 @Composable
 fun SnapshotPage() {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val context = LocalActivity.current as MainActivity
     val mainVm = LocalMainViewModel.current
     val colorScheme = MaterialTheme.colorScheme
@@ -107,7 +110,7 @@ fun SnapshotPage() {
             },
             title = {
                 Text(
-                    text = "快照记录",
+                    text = pageResources.getString(R.string.i18n_pages_saved_snapshots),
                     modifier = Modifier.noRippleClickable { resetKey.intValue++ },
                 )
             },
@@ -117,8 +120,8 @@ fun SnapshotPage() {
                         imageVector = PerfIcon.Delete,
                         onClick = throttle(fn = vm.viewModelScope.launchAsFn(Dispatchers.IO) {
                             mainVm.dialogFlow.waitResult(
-                                title = "删除快照",
-                                text = "确定删除所有快照记录?",
+                                title = pageResources.getString(R.string.i18n_pages_delete_snapshots),
+                                text = pageResources.getString(R.string.i18n_pages_delete_all_saved_snapshots),
                                 error = true,
                             )
                             snapshots.forEach { s ->
@@ -149,7 +152,7 @@ fun SnapshotPage() {
                 item(ListPlaceholder.KEY, ListPlaceholder.TYPE) {
                     Spacer(modifier = Modifier.height(EmptyHeight))
                     if (snapshots.isEmpty() && !firstLoading) {
-                        EmptyText(text = "暂无数据")
+                        EmptyText(text = pageResources.getString(R.string.i18n_pages_no_data_yet))
                     }
                 }
             }
@@ -168,7 +171,7 @@ fun SnapshotPage() {
                     .fillMaxWidth()
                     .padding(16.dp)
                 Text(
-                    text = "查看", modifier = Modifier
+                    text = pageResources.getString(R.string.i18n_pages_view), modifier = Modifier
                         .clickable(onClick = throttle(fn = vm.viewModelScope.launchAsFn {
                             selectedSnapshot = null
                             mainVm.navigatePage(
@@ -183,7 +186,7 @@ fun SnapshotPage() {
                 )
                 HorizontalDivider()
                 Text(
-                    text = "分享到其他应用",
+                    text = pageResources.getString(R.string.i18n_pages_share_to_another_app),
                     modifier = Modifier
                         .clickable(onClick = throttle(fn = vm.viewModelScope.launchAsFn {
                             selectedSnapshot = null
@@ -192,17 +195,17 @@ fun SnapshotPage() {
                                 snapshotVal.appId,
                                 snapshotVal.activityId
                             )
-                            context.shareFile(zipFile, "分享快照文件")
+                            context.shareFile(zipFile, pageResources.getString(R.string.i18n_pages_share_snapshot_file))
                         }))
                         .then(modifier)
                 )
                 HorizontalDivider()
                 Text(
-                    text = "保存到下载",
+                    text = pageResources.getString(R.string.i18n_pages_save_to_downloads),
                     modifier = Modifier
                         .clickable(onClick = throttle(fn = vm.viewModelScope.launchAsFn(Dispatchers.IO) {
                             selectedSnapshot = null
-                            toast("正在保存...")
+                            toast(pageResources.getString(R.string.i18n_pages_saving))
                             val zipFile = SnapshotExt.snapshotZipFile(
                                 snapshotVal.id,
                                 snapshotVal.appId,
@@ -214,20 +217,20 @@ fun SnapshotPage() {
                 )
                 HorizontalDivider()
                 Text(
-                    text = "保存截图到相册",
+                    text = pageResources.getString(R.string.i18n_pages_save_screenshot_to_gallery),
                     modifier = Modifier
                         .clickable(onClick = throttle(fn = vm.viewModelScope.launchAsFn(Dispatchers.IO) {
-                            toast("正在保存...")
+                            toast(pageResources.getString(R.string.i18n_pages_saving))
                             selectedSnapshot = null
                             requiredPermission(context, canWriteExternalStorage)
                             ImageUtils.save2Album(BitmapFactory.decodeFile(snapshotVal.screenshotFile.absolutePath))
-                            toast("保存成功")
+                            toast(pageResources.getString(R.string.i18n_pages_saved))
                         }))
                         .then(modifier)
                 )
                 HorizontalDivider()
                 Text(
-                    text = "替换截图(去除隐私)",
+                    text = pageResources.getString(R.string.i18n_pages_replace_screenshot_redact_private_information),
                     modifier = Modifier
                         .clickable(onClick = throttle(fn = vm.viewModelScope.launchAsFn(Dispatchers.IO) {
                             val uri = context.pickContentLauncher.launchForImageResult()
@@ -238,29 +241,29 @@ fun SnapshotPage() {
                                 BitmapFactory.decodeByteArray(newBytes, 0, newBytes.size)
                             if (oldBitmap.width == newBitmap.width && oldBitmap.height == newBitmap.height) {
                                 snapshotVal.screenshotFile.writeBytes(newBytes)
-                                toast("替换成功")
+                                toast(pageResources.getString(R.string.i18n_pages_replaced))
                                 selectedSnapshot = null
                             } else {
-                                toast("截图尺寸不一致, 无法替换")
+                                toast(pageResources.getString(R.string.i18n_pages_screenshot_dimensions_do_not_match))
                             }
                         }))
                         .then(modifier)
                 )
                 HorizontalDivider()
                 Text(
-                    text = "删除", modifier = Modifier
+                    text = pageResources.getString(R.string.i18n_pages_delete), modifier = Modifier
                         .clickable(onClick = throttle(fn = vm.viewModelScope.launchAsFn {
                             selectedSnapshot = null
                             mainVm.dialogFlow.waitResult(
-                                title = "删除快照",
-                                text = "确定删除当前快照吗?",
+                                title = pageResources.getString(R.string.i18n_pages_delete_snapshots),
+                                text = pageResources.getString(R.string.i18n_pages_delete_this_snapshot),
                                 error = true,
                             )
                             DbSet.snapshotDao.delete(snapshotVal)
                             withContext(Dispatchers.IO) {
                                 SnapshotExt.removeSnapshot(snapshotVal.id)
                             }
-                            toast("删除成功")
+                            toast(pageResources.getString(R.string.i18n_pages_deleted))
                         }))
                         .then(modifier), color = colorScheme.error
                 )
@@ -330,7 +333,7 @@ private fun SnapshotCard(
                 )
             } else {
                 Text(
-                    text = "null",
+                    text = androidx.compose.ui.res.stringResource(R.string.i18n_pages_not_available),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.typography.bodyMedium.color.copy(alpha = 0.5f)
                 )

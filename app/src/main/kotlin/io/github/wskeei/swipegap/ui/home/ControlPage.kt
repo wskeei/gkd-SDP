@@ -1,5 +1,6 @@
 package io.github.wskeei.swipegap.ui.home
 
+import androidx.compose.ui.platform.LocalResources
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -115,10 +116,13 @@ import kotlinx.coroutines.Dispatchers
 
 @Composable
 fun useControlPage(): ScaffoldExt {
+    val homeResources = LocalResources.current
     val context = LocalActivity.current as MainActivity
     val localContext = LocalContext.current
     val mainVm = LocalMainViewModel.current
     val vm = viewModel<HomeVm>()
+    val languageTags = homeResources.configuration.locales.toLanguageTags()
+    LaunchedEffect(languageTags, vm) { vm.onLanguageChanged(languageTags) }
     var showA11yDisableInfoDialog by rememberSaveable { mutableStateOf(false) }
     val scrollKey = rememberSaveable { mutableIntStateOf(0) }
     val (scrollBehavior, scrollState) = useScrollBehaviorState(scrollKey)
@@ -149,8 +153,8 @@ fun useControlPage(): ScaffoldExt {
                 actions = {
                     PerfIconButton(
                         imageVector = PerfIcon.RocketLaunch,
-                        onClickLabel = "前往工作模式页面",
-                        contentDescription = "工作模式",
+                        onClickLabel = homeResources.getString(R.string.i18n_home_open_operating_mode),
+                        contentDescription = homeResources.getString(R.string.i18n_home_operating_mode),
                         onClick = throttle {
                             mainVm.navigatePage(AuthA11yRoute)
                         },
@@ -195,18 +199,18 @@ fun useControlPage(): ScaffoldExt {
 
         val serviceSubtitle = if (useA11yBranch) {
             when {
-                a11yRunning -> "无障碍正在运行"
-                a11yServiceEnabled -> "无障碍发生故障"
-                writeSecureSettings && store.enableAutomator && a11yPartDisabled -> "无障碍局部关闭"
-                writeSecureSettings -> "无障碍已关闭"
-                else -> "无障碍未授权"
+                a11yRunning -> homeResources.getString(R.string.i18n_home_accessibility_service_running)
+                a11yServiceEnabled -> homeResources.getString(R.string.i18n_home_accessibility_service_error)
+                writeSecureSettings && store.enableAutomator && a11yPartDisabled -> homeResources.getString(R.string.i18n_home_accessibility_paused_for_selected_apps)
+                writeSecureSettings -> homeResources.getString(R.string.i18n_home_accessibility_off)
+                else -> homeResources.getString(R.string.i18n_home_accessibility_permission_not_granted)
             }
         } else {
             when {
-                uiAutomation != null -> "自动化正在运行"
-                !shizukuContext.ok -> "自动化未授权"
-                store.enableAutomator && a11yPartDisabled -> "自动化局部关闭"
-                else -> "自动化已关闭"
+                uiAutomation != null -> homeResources.getString(R.string.i18n_home_automation_running)
+                !shizukuContext.ok -> homeResources.getString(R.string.i18n_home_automation_permission_not_granted)
+                store.enableAutomator && a11yPartDisabled -> homeResources.getString(R.string.i18n_home_automation_paused_for_selected_apps)
+                else -> homeResources.getString(R.string.i18n_home_automation_off)
             }
         }
 
@@ -257,17 +261,17 @@ fun useControlPage(): ScaffoldExt {
             // 0. Conditional Alerts
             if (appOpsRestricted) {
                 HomeAlertCard(
-                    title = "检测到权限受限制，请前往解除",
+                    title = homeResources.getString(R.string.i18n_home_restricted_settings_detected_allow_them_to_continue),
                     isError = true,
-                    onClickLabel = "前往解除限制页面",
+                    onClickLabel = homeResources.getString(R.string.i18n_home_open_restricted_settings_help),
                     onClick = { mainVm.navigatePage(AppOpsAllowRoute) },
                 )
             }
             if (runtimeReadiness.issue == SelfControlRuntimeReadiness.Issue.OverlayPermissionMissing) {
                 HomeAlertCard(
-                    title = "悬浮窗权限未授权，申请与拦截覆层无法弹出",
+                    title = homeResources.getString(R.string.i18n_home_overlay_permission_is_missing_requests_and_blocking),
                     isError = false,
-                    onClickLabel = "前往悬浮窗权限设置",
+                    onClickLabel = homeResources.getString(R.string.i18n_home_open_overlay_permission_settings),
                     onClick = {
                         localContext.startActivity(
                             Intent(
@@ -282,7 +286,7 @@ fun useControlPage(): ScaffoldExt {
             // 1. Core Service Switches (Retained first-class controls)
             HomeSwitchCard(
                 imageVector = PerfIcon.Memory,
-                title = "服务状态",
+                title = homeResources.getString(R.string.i18n_home_service_status),
                 subtitle = serviceSubtitle,
                 checked = serviceRunning,
                 emphasizeActive = true,
@@ -291,15 +295,15 @@ fun useControlPage(): ScaffoldExt {
 
             HomeSwitchCard(
                 imageVector = PerfIcon.Notifications,
-                title = "常驻通知",
-                subtitle = "显示运行状态及统计数据",
+                title = homeResources.getString(R.string.i18n_home_persistent_notification),
+                subtitle = homeResources.getString(R.string.i18n_home_show_service_status_and_statistics),
                 checked = manageRunning && store.enableStatusService,
                 emphasizeActive = false,
                 onCheckedChange = vm.viewModelScope.launchAsFn<Boolean> { enabled ->
                     if (enabled) {
                         StatusService.requestStart(context)
                     } else if (store.accessibilityGuardEnabled) {
-                        toast("请先关闭无障碍权限守护")
+                        toast(homeResources.getString(R.string.i18n_home_turn_off_accessibility_protection_first))
                     } else {
                         StatusService.stop()
                         storeFlow.value = store.copy(enableStatusService = false)
@@ -341,35 +345,35 @@ fun useControlPage(): ScaffoldExt {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     GroupedNavRow(
                         icon = PerfIcon.Lock,
-                        title = "锁定与守护",
-                        subtitle = "规则锁定、无障碍守护与自动重开",
-                        onClickLabel = "打开数字自律总控页面",
+                        title = homeResources.getString(R.string.i18n_home_locks_and_protection),
+                        subtitle = homeResources.getString(R.string.i18n_home_rule_locking_accessibility_protection_and_automatic_recovery),
+                        onClickLabel = homeResources.getString(R.string.i18n_home_open_self_control_settings),
                         onClick = { mainVm.navigatePage(FocusLockRoute) },
                     )
                     RowDivider()
                     GroupedNavRow(
                         icon = PerfIcon.History,
-                        title = "触发记录",
-                        subtitle = "规则误触可定位关闭",
-                        onClickLabel = "打开触发记录页面",
+                        title = homeResources.getString(R.string.i18n_home_rule_activity),
+                        subtitle = homeResources.getString(R.string.i18n_home_find_and_disable_rules_that_triggered_unexpectedly),
+                        onClickLabel = homeResources.getString(R.string.i18n_home_open_rule_activity),
                         onClick = { mainVm.navigatePage(ActionLogRoute()) },
                     )
                     RowDivider()
                     val installCount = todaySnapshot.heroMetrics.installEventCount
                     GroupedNavRow(
                         icon = PerfIcon.Android,
-                        title = "软件安装监测",
-                        subtitle = if (installCount > 0) "今日记录 $installCount 次安装/卸载" else "查看近 90 天安装与卸载记录",
-                        onClickLabel = "打开软件安装监测页面",
+                        title = homeResources.getString(R.string.i18n_home_app_install_history),
+                        subtitle = if (installCount > 0) homeResources.getString(R.string.i18n_home_installs_and_removals_today, installCount.toString()) else homeResources.getString(R.string.i18n_home_view_installs_and_removals_from_the_last),
+                        onClickLabel = homeResources.getString(R.string.i18n_home_open_app_install_history),
                         onClick = { mainVm.navigatePage(AppInstallMonitorRoute) },
                     )
                     if (activityServiceRunning) {
                         RowDivider()
                         GroupedNavRow(
                             icon = PerfIcon.Layers,
-                            title = "界面日志",
-                            subtitle = "记录打开的应用及界面",
-                            onClickLabel = "打开界面日志页面",
+                            title = homeResources.getString(R.string.i18n_home_screen_history),
+                            subtitle = homeResources.getString(R.string.i18n_home_record_the_apps_and_screens_you_open),
+                            onClickLabel = homeResources.getString(R.string.i18n_home_open_screen_history),
                             onClick = { mainVm.navigatePage(ActivityLogRoute) },
                         )
                     }
@@ -386,13 +390,13 @@ fun useControlPage(): ScaffoldExt {
         if (showA11yDisableInfoDialog) {
             LiquidGlassAlertDialog(
                 onDismissRequest = { showA11yDisableInfoDialog = false },
-                title = { Text("不能在应用内关闭无障碍") },
+                title = { Text(homeResources.getString(R.string.i18n_home_cannot_turn_off_accessibility_here)) },
                 text = {
-                    Text("为防止误触，应用内不支持在此关闭无障碍。若确需关闭，请前往 Android 系统无障碍设置。")
+                    Text(homeResources.getString(R.string.i18n_home_to_prevent_accidental_changes_use_android_accessibility))
                 },
                 confirmButton = {
                     TextButton(onClick = { showA11yDisableInfoDialog = false }) {
-                        Text("知道了")
+                        Text(homeResources.getString(R.string.i18n_home_got_it))
                     }
                 },
             )
@@ -464,13 +468,14 @@ private fun HomeSwitchCard(
     emphasizeActive: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
+    val homeResources = LocalResources.current
     val onClick = throttle { onCheckedChange(!checked) }
     val activeAccentBadge = emphasizeActive && checked
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {
-                this.onClick(label = "切换$title", action = null)
+                this.onClick(label = homeResources.getString(R.string.i18n_home_toggle, title), action = null)
             },
         shape = LiquidGlassShapes.Card,
         colors = surfaceCardColors,
@@ -534,6 +539,7 @@ private fun TodaySnapshotSection(
     palette: AnalyticsPalette,
     onOpenAnalytics: () -> Unit,
 ) {
+    val homeResources = LocalResources.current
     val m = snapshot.heroMetrics
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
@@ -544,19 +550,19 @@ private fun TodaySnapshotSection(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = "今日数据",
+                text = homeResources.getString(R.string.i18n_home_today),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
             )
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .clickable(onClickLabel = "进入分析页面", onClick = throttle(fn = onOpenAnalytics))
+                    .clickable(onClickLabel = homeResources.getString(R.string.i18n_home_open_analytics), onClick = throttle(fn = onOpenAnalytics))
                     .padding(horizontal = 6.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "详细分析",
+                    text = homeResources.getString(R.string.i18n_home_detailed_analytics),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -576,20 +582,20 @@ private fun TodaySnapshotSection(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             AnalyticsKpiCard(
-                title = "拦截阻断",
+                title = homeResources.getString(R.string.i18n_home_blocks_alt),
                 value = "${m.interceptCount}",
-                unit = "次",
-                supporting = if (m.autoActionCount > 0) "自动执行 ${m.autoActionCount} 次" else "今日累计拦截",
+                unit = homeResources.getString(R.string.i18n_home_occurrences),
+                supporting = if (m.autoActionCount > 0) homeResources.getString(R.string.i18n_home_automatic_actions_alt, m.autoActionCount.toString()) else homeResources.getString(R.string.i18n_home_blocks_today),
                 accent = palette.intercept,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight(),
             )
             AnalyticsKpiCard(
-                title = "主动劝退",
+                title = homeResources.getString(R.string.i18n_home_times_you_stepped_away),
                 value = "${m.resistedCount}",
-                unit = "次",
-                supporting = if (m.resistRateText != "—") "放弃率 ${m.resistRateText}" else "申请前选择放弃",
+                unit = homeResources.getString(R.string.i18n_home_occurrences),
+                supporting = if (m.resistRateText != "—") homeResources.getString(R.string.i18n_home_abandonment_rate, m.resistRateText) else homeResources.getString(R.string.i18n_home_chose_not_to_open_the_app),
                 accent = palette.resist,
                 modifier = Modifier
                     .weight(1f)
@@ -603,20 +609,20 @@ private fun TodaySnapshotSection(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             AnalyticsKpiCard(
-                title = "使用申请",
+                title = homeResources.getString(R.string.i18n_home_usage_requests),
                 value = "${m.requestCount}",
-                unit = "次",
-                supporting = "累计申请 ${m.totalRequestedMinutes} 分钟",
+                unit = homeResources.getString(R.string.i18n_home_occurrences),
+                supporting = homeResources.getString(R.string.i18n_home_total_requested_min, m.totalRequestedMinutes.toString()),
                 accent = palette.request,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight(),
             )
             AnalyticsKpiCard(
-                title = "平均间用比",
+                title = homeResources.getString(R.string.i18n_home_average_interval_to_use_ratio),
                 value = m.averageRatioText,
                 unit = null,
-                supporting = if (m.averageGapText != "—") "平均间隔 ${m.averageGapText}" else "未使用间隔 ÷ 时长",
+                supporting = if (m.averageGapText != "—") homeResources.getString(R.string.i18n_home_average_interval, m.averageGapText) else homeResources.getString(R.string.i18n_home_time_without_use_duration),
                 accent = palette.ratio,
                 modifier = Modifier
                     .weight(1f)
@@ -642,31 +648,32 @@ private fun CoreCapabilitiesSection(
     onOpenAppBlocker: () -> Unit,
     onOpenUrlBlocker: () -> Unit,
 ) {
+    val homeResources = LocalResources.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "核心功能",
+            text = homeResources.getString(R.string.i18n_home_core_features),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(horizontal = 4.dp),
         )
 
         val usageStatus = when {
-            !usageGuardEnabled -> "未开启"
-            usageGuardScopeMode == UsageGuardPolicy.SCOPE_GLOBAL_EXCEPT_WHITELIST -> "全局生效中"
-            else -> "已守护 $usageGuardProtectedCount 个应用"
+            !usageGuardEnabled -> homeResources.getString(R.string.i18n_home_off)
+            usageGuardScopeMode == UsageGuardPolicy.SCOPE_GLOBAL_EXCEPT_WHITELIST -> homeResources.getString(R.string.i18n_home_active_globally)
+            else -> homeResources.getString(R.string.i18n_home_protected_apps, usageGuardProtectedCount.toString())
         }
         val focusStatus = when {
-            focusModeActive -> "专注进行中"
-            focusRuleCount > 0 -> "$focusRuleCount 条时段规则"
-            else -> "未开启"
+            focusModeActive -> homeResources.getString(R.string.i18n_home_focus_active)
+            focusRuleCount > 0 -> homeResources.getString(R.string.i18n_home_scheduled_rules, focusRuleCount.toString())
+            else -> homeResources.getString(R.string.i18n_home_off)
         }
         val appBlockerActive = appBlockerRuleCount > 0 || appBlockerGroupCount > 0
         val appBlockerStatus = if (appBlockerActive) {
-            "$appBlockerRuleCount 规则 · $appBlockerGroupCount 应用组"
+            homeResources.getString(R.string.i18n_home_rules_app_groups, appBlockerRuleCount.toString(), appBlockerGroupCount.toString())
         } else {
-            "未配置规则"
+            homeResources.getString(R.string.i18n_home_no_rules_configured)
         }
-        val urlBlockerStatus = if (urlBlockerEnabled) "已开启" else "未开启"
+        val urlBlockerStatus = if (urlBlockerEnabled) homeResources.getString(R.string.i18n_home_on) else homeResources.getString(R.string.i18n_home_off)
 
         Row(
             modifier = Modifier
@@ -675,24 +682,24 @@ private fun CoreCapabilitiesSection(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             CapabilityCard(
-                title = "使用申请",
+                title = homeResources.getString(R.string.i18n_home_usage_requests),
                 status = usageStatus,
                 active = usageGuardEnabled,
                 accent = palette.request,
                 icon = PerfIcon.Schedule,
-                onClickLabel = "进入使用申请页面",
+                onClickLabel = homeResources.getString(R.string.i18n_home_open_usage_requests),
                 onClick = onOpenUsageGuard,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight(),
             )
             CapabilityCard(
-                title = "专注模式",
+                title = homeResources.getString(R.string.i18n_home_focus_mode),
                 status = focusStatus,
                 active = focusModeActive,
                 accent = palette.intercept,
                 icon = PerfIcon.Mindful,
-                onClickLabel = "进入专注模式页面",
+                onClickLabel = homeResources.getString(R.string.i18n_home_open_focus_mode),
                 onClick = onOpenFocusMode,
                 modifier = Modifier
                     .weight(1f)
@@ -706,24 +713,24 @@ private fun CoreCapabilitiesSection(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             CapabilityCard(
-                title = "应用拦截",
+                title = homeResources.getString(R.string.i18n_home_app_blocking),
                 status = appBlockerStatus,
                 active = appBlockerActive,
                 accent = palette.resist,
                 icon = PerfIcon.Block,
-                onClickLabel = "进入应用拦截页面",
+                onClickLabel = homeResources.getString(R.string.i18n_home_open_app_blocking),
                 onClick = onOpenAppBlocker,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight(),
             )
             CapabilityCard(
-                title = "网址拦截",
+                title = homeResources.getString(R.string.i18n_home_website_blocking),
                 status = urlBlockerStatus,
                 active = urlBlockerEnabled,
                 accent = palette.warning,
                 icon = PerfIcon.Layers,
-                onClickLabel = "进入网址拦截页面",
+                onClickLabel = homeResources.getString(R.string.i18n_home_open_website_blocking),
                 onClick = onOpenUrlBlocker,
                 modifier = Modifier
                     .weight(1f)
@@ -868,6 +875,7 @@ private fun RowDivider() {
 
 @Composable
 private fun SubscriptionStatusCard(vm: HomeVm) {
+    val homeResources = LocalResources.current
     val mainVm = LocalMainViewModel.current
     val usedSubsItemCount by vm.usedSubsItemCountFlow.collectAsState()
     val subsStatus by vm.subsStatusFlow.collectAsState()
@@ -902,13 +910,13 @@ private fun SubscriptionStatusCard(vm: HomeVm) {
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "规则与订阅",
+                        text = homeResources.getString(R.string.i18n_home_rules_and_subscriptions),
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium,
                     )
                     Text(
                         text = if (usedSubsItemCount > 0) {
-                            "已开启 $usedSubsItemCount 条订阅 · $subsStatus"
+                            homeResources.getString(R.string.i18n_home_active_subscriptions, usedSubsItemCount.toString(), subsStatus)
                         } else {
                             subsStatus
                         },
@@ -930,7 +938,7 @@ private fun SubscriptionStatusCard(vm: HomeVm) {
                         .fillMaxWidth()
                         .clip(innerShape)
                         .clickable(
-                            onClickLabel = "前往应用的规则汇总页面",
+                            onClickLabel = homeResources.getString(R.string.i18n_home_open_the_app_rule_summary),
                             onClick = throttle {
                                 latestRecord?.let {
                                     mainVm.navigatePage(
@@ -952,7 +960,7 @@ private fun SubscriptionStatusCard(vm: HomeVm) {
                         Column(modifier = Modifier.weight(1f)) {
                             GroupNameText(
                                 modifier = Modifier.fillMaxWidth(),
-                                preText = "最近触发：",
+                                preText = homeResources.getString(R.string.i18n_home_last_trigger),
                                 isGlobal = latestRecord?.groupType == SubsConfig.GlobalGroupType,
                                 text = latestRecordDesc ?: "",
                                 style = MaterialTheme.typography.bodySmall,

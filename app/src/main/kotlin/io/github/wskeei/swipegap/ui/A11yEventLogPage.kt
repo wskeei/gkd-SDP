@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui
 
+import io.github.wskeei.swipegap.R
+
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -81,6 +83,7 @@ data object A11yEventLogRoute : NavKey
 
 @Composable
 fun A11yEventLogPage() {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val context = LocalActivity.current as MainActivity
     val mainVm = context.mainVm
     val vm = viewModel<A11yEventLogVm>()
@@ -99,7 +102,7 @@ fun A11yEventLogPage() {
             },
             title = {
                 Text(
-                    text = "事件日志",
+                    text = pageResources.getString(R.string.i18n_pages_event_log),
                     modifier = Modifier.noRippleClickable { vm.resetKey.intValue++ },
                 )
             },
@@ -109,12 +112,12 @@ fun A11yEventLogPage() {
                         imageVector = PerfIcon.Delete,
                         onClick = throttle(fn = vm.viewModelScope.launchAsFn {
                             mainVm.dialogFlow.waitResult(
-                                title = "删除日志",
-                                text = "确定删除所有事件日志?",
+                                title = pageResources.getString(R.string.i18n_pages_delete_log),
+                                text = pageResources.getString(R.string.i18n_pages_delete_all_accessibility_events),
                                 error = true,
                             )
                             DbSet.a11yEventLogDao.deleteAll()
-                            toast("删除成功")
+                            toast(pageResources.getString(R.string.i18n_pages_deleted))
                         })
                     )
                 }
@@ -146,7 +149,7 @@ fun A11yEventLogPage() {
                 item(ListPlaceholder.KEY, ListPlaceholder.TYPE) {
                     Spacer(modifier = Modifier.height(EmptyHeight))
                     if (logCount == 0 && list.loadState.refresh !is LoadState.Loading) {
-                        EmptyText(text = "暂无数据")
+                        EmptyText(text = pageResources.getString(R.string.i18n_pages_no_data_yet))
                     }
                 }
             }
@@ -172,7 +175,7 @@ fun A11yEventLogPage() {
         }
         LiquidGlassAlertDialog(
             onDismissRequest = onDismissRequest,
-            title = { Text(text = "事件详情") },
+            title = { Text(text = pageResources.getString(R.string.i18n_pages_event_details)) },
             text = {
                 val textModifier = Modifier
                     .background(
@@ -181,9 +184,9 @@ fun A11yEventLogPage() {
                     )
                     .padding(horizontal = 4.dp)
                 Column {
-                    Text(text = "类型: " + if (eventLog.isStateChanged) "状态变化" else "内容变化")
+                    Text(text = pageResources.getString(R.string.i18n_pages_type) + if (eventLog.isStateChanged) pageResources.getString(R.string.i18n_pages_state_change) else pageResources.getString(R.string.i18n_pages_content_change))
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text(text = "应用ID")
+                    Text(text = pageResources.getString(R.string.i18n_pages_app_id))
                     Row {
                         Text(
                             text = eventLog.appId,
@@ -195,7 +198,7 @@ fun A11yEventLogPage() {
                         })
                     }
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text(text = "事件数据")
+                    Text(text = pageResources.getString(R.string.i18n_pages_event_data))
                     Box(
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -228,7 +231,7 @@ fun A11yEventLogPage() {
                                 "[${key}=${v}]"
                             }
                         }
-                        Text(text = "特征选择器")
+                        Text(text = pageResources.getString(R.string.i18n_pages_event_selector))
                         Row(
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -246,7 +249,7 @@ fun A11yEventLogPage() {
             },
             confirmButton = {
                 TextButton(onClick = onDismissRequest) {
-                    Text(text = "关闭")
+                    Text(text = pageResources.getString(R.string.i18n_pages_close))
                 }
             },
         )

@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui
 
+import io.github.wskeei.swipegap.R
+
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import java.time.LocalDate
@@ -70,13 +72,13 @@ class UsageGuardVm : BaseViewModel() {
 
     fun updateMinReasonLength(minLength: Int) {
         storeFlow.update { it.copy(usageGuardMinReasonLength = minLength.coerceAtLeast(1)) }
-        toast("最少理由字数已保存")
+        toast(pagesText(R.string.i18n_pages_minimum_reason_length_saved))
     }
 
     fun updateDurationOptions(raw: List<Int>) {
         val normalized = UsageGuardUiStatePolicy.normalizeDurationOptions(raw)
         storeFlow.update { it.copy(usageGuardDurationOptionsMinutes = normalized) }
-        toast("申请时长选项已保存")
+        toast(pagesText(R.string.i18n_pages_duration_options_saved))
     }
 
     fun saveSelectedTargets(appIds: List<String>) = viewModelScope.launch(Dispatchers.IO) {
@@ -96,7 +98,7 @@ class UsageGuardVm : BaseViewModel() {
                 )
             },
         )
-        toast("受控应用已保存")
+        toast(pagesText(R.string.i18n_pages_controlled_apps_saved))
     }
 
     fun saveWhitelist(appIds: List<String>) = viewModelScope.launch(Dispatchers.IO) {
@@ -116,7 +118,7 @@ class UsageGuardVm : BaseViewModel() {
                 )
             },
         )
-        toast("白名单已保存")
+        toast(pagesText(R.string.i18n_pages_allowlist_saved))
     }
 
     fun saveAppGrantMode(appId: String, grantMode: Int) = viewModelScope.launch(Dispatchers.IO) {
@@ -131,7 +133,7 @@ class UsageGuardVm : BaseViewModel() {
             )
         )
         DbSet.usageGuardAppProfileDao.deleteUnusedProfiles(storeFlow.value.usageGuardDefaultGrantMode)
-        toast("应用模式已保存")
+        toast(pagesText(R.string.i18n_pages_app_mode_saved))
     }
 
     fun moveSelectedAppToGrantMode(appId: String, grantMode: Int) {

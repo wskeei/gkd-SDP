@@ -1,5 +1,6 @@
 package io.github.wskeei.swipegap.service
 
+import io.github.wskeei.swipegap.app
 import android.content.Intent
 import android.graphics.PixelFormat
 import android.view.Gravity
@@ -568,7 +569,7 @@ private fun UsageGuardCountdownPill(
         border = BorderStroke(0.75.dp, pillRim),
         shadowElevation = 0.dp,
         modifier = Modifier
-            .clickable(role = Role.Button, onClickLabel = "查看使用申请并管理倒计时", onClick = onTap)
+            .clickable(role = Role.Button, onClickLabel = app.getString(R.string.i18n_overlay_review_the_usage_request_and_manage_the_countdown), onClick = onTap)
             .pointerInput(Unit) {
                 detectDragGestures { change, dragAmount ->
                     change.consume()
@@ -672,7 +673,7 @@ private fun UsageGuardTerminateConfirmScreen(
                 // Full untruncated reason readout
                 OverlayInsetPanel(padding = 14.dp) {
                     Text(
-                        text = "本次申请理由",
+                        text = app.getString(R.string.i18n_overlay_reason_for_this_request),
                         style = MaterialTheme.typography.labelMedium,
                         color = cs.onSurfaceVariant,
                     )

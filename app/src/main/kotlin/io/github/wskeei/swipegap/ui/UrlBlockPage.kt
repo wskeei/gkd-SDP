@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui
 
+import io.github.wskeei.swipegap.R
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -50,6 +52,7 @@ data object UrlBlockRoute : NavKey
 
 @Composable
 fun UrlBlockPage() {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val mainVm = LocalMainViewModel.current
     val vm = viewModel<UrlBlockVm>()
     
@@ -77,14 +80,14 @@ fun UrlBlockPage() {
                         onClick = { mainVm.popPage() },
                     )
                 },
-                title = { Text(text = "网址拦截") },
+                title = { Text(text = pageResources.getString(R.string.i18n_pages_url_blocking)) },
                 actions = {
                     LiquidGlassActionCluster {
                         // 浏览器适配按钮
                         IconButton(onClick = { vm.showBrowserList = true }) {
                             Icon(
                                 PerfIcon.Settings,
-                                contentDescription = "浏览器适配",
+                                contentDescription = pageResources.getString(R.string.i18n_pages_browser_compatibility),
                                 tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
@@ -92,7 +95,7 @@ fun UrlBlockPage() {
                         IconButton(onClick = { showGlobalLockSheet = true }) {
                             Icon(
                                 PerfIcon.Lock,
-                                contentDescription = "全局锁定",
+                                contentDescription = pageResources.getString(R.string.i18n_pages_global_lock),
                                 tint = if (globalLock?.isCurrentlyLocked == true) {
                                     MaterialTheme.colorScheme.error
                                 } else {
@@ -115,14 +118,14 @@ fun UrlBlockPage() {
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "自动重开始终启用，无法关闭。",
+                            text = pageResources.getString(R.string.i18n_pages_automatic_re_enabling_is_always_on),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "间隔可调：0~240 分钟；每 3 天仅可修改一次。",
+                            text = pageResources.getString(R.string.i18n_pages_interval_0_240_minutes_you_can),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -150,13 +153,13 @@ fun UrlBlockPage() {
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "全局锁定中",
+                                    text = pageResources.getString(R.string.i18n_pages_global_lock_active),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
                                 val remainingMinutes = ((globalLock!!.lockEndTime - System.currentTimeMillis()) / 60000).coerceAtLeast(0)
                                 Text(
-                                    text = "剩余 ${if (remainingMinutes >= 60) "${remainingMinutes / 60}小时${remainingMinutes % 60}分钟" else "${remainingMinutes}分钟"}",
+                                    text = pageResources.getString(R.string.i18n_pages_remaining, if (remainingMinutes >= 60) pageResources.getString(R.string.i18n_pages_h_min, (remainingMinutes / 60).toString(), (remainingMinutes % 60).toString()) else pageResources.getString(R.string.i18n_pages_min, remainingMinutes.toString())),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.error
                                 )
@@ -177,7 +180,7 @@ fun UrlBlockPage() {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "规则组 (${allGroups.size})",
+                        text = pageResources.getString(R.string.i18n_pages_rule_groups, allGroups.size.toString()),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -187,7 +190,7 @@ fun UrlBlockPage() {
                     }) {
                         Icon(PerfIcon.Add, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("添加")
+                        Text(pageResources.getString(R.string.i18n_pages_add))
                     }
                 }
             }
@@ -195,7 +198,7 @@ fun UrlBlockPage() {
             if (allGroups.isEmpty()) {
                 item(key = "no_groups") {
                     Text(
-                        text = "暂无规则组",
+                        text = pageResources.getString(R.string.i18n_pages_no_rule_groups),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                         modifier = Modifier.itemPadding()
@@ -272,7 +275,7 @@ fun UrlBlockPage() {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "独立规则",
+                        text = pageResources.getString(R.string.i18n_pages_standalone_rules),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -282,7 +285,7 @@ fun UrlBlockPage() {
                     }) {
                         Icon(PerfIcon.Add, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("添加")
+                        Text(pageResources.getString(R.string.i18n_pages_add))
                     }
                 }
             }
@@ -293,7 +296,7 @@ fun UrlBlockPage() {
             if (standaloneRules.isEmpty()) {
                 item(key = "no_rules") {
                     Text(
-                        text = "暂无独立规则",
+                        text = pageResources.getString(R.string.i18n_pages_no_standalone_rules),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                         modifier = Modifier.itemPadding()
@@ -429,8 +432,8 @@ fun UrlBlockPage() {
     // 全局锁定 Sheet
     if (showGlobalLockSheet) {
         BlockerLockSheet(
-            title = if (globalLock?.isCurrentlyLocked == true) "延长全局锁定" else "全局锁定",
-            description = "锁定后无法删除或修改任何规则/组，但可以新增。",
+            title = if (globalLock?.isCurrentlyLocked == true) pageResources.getString(R.string.i18n_pages_extend_global_lock) else pageResources.getString(R.string.i18n_pages_global_lock),
+            description = pageResources.getString(R.string.i18n_pages_while_locked_you_can_add_rules),
             currentLockEndTime = globalLock?.lockEndTime,
             state = vm.lockState,
             onDismiss = { showGlobalLockSheet = false },
@@ -444,8 +447,8 @@ fun UrlBlockPage() {
     // 规则组锁定 Sheet
     if (showGroupLockSheet && lockTargetGroup != null) {
         BlockerLockSheet(
-            title = if (lockTargetGroup!!.isCurrentlyLocked) "延长锁定" else "锁定规则组",
-            description = "锁定后无法关闭、删除或修改此规则组。",
+            title = if (lockTargetGroup!!.isCurrentlyLocked) pageResources.getString(R.string.i18n_pages_extend_lock) else pageResources.getString(R.string.i18n_pages_lock_rule_group),
+            description = pageResources.getString(R.string.i18n_pages_while_locked_this_rule_group_cannot),
             currentLockEndTime = if (lockTargetGroup!!.isCurrentlyLocked) lockTargetGroup!!.lockEndTime else null,
             state = vm.lockState,
             onDismiss = {
@@ -463,8 +466,8 @@ fun UrlBlockPage() {
     // 时间规则锁定 Sheet
     if (showTimeRuleLockSheet && lockTargetTimeRule != null) {
         BlockerLockSheet(
-            title = if (lockTargetTimeRule!!.isCurrentlyLocked) "延长锁定" else "锁定时间规则",
-            description = "锁定后无法关闭、删除或修改此时间规则。",
+            title = if (lockTargetTimeRule!!.isCurrentlyLocked) pageResources.getString(R.string.i18n_pages_extend_lock) else pageResources.getString(R.string.i18n_pages_lock_time_rule),
+            description = pageResources.getString(R.string.i18n_pages_while_locked_this_time_rule_cannot),
             currentLockEndTime = if (lockTargetTimeRule!!.isCurrentlyLocked) lockTargetTimeRule!!.lockEndTime else null,
             state = vm.lockState,
             onDismiss = {
@@ -486,8 +489,8 @@ fun UrlBlockPage() {
     // 网址规则锁定 Sheet
     if (showUrlRuleLockSheet && lockTargetUrlRule != null) {
         BlockerLockSheet(
-            title = if (lockTargetUrlRule!!.isCurrentlyLocked) "延长锁定" else "锁定规则",
-            description = "锁定后无法关闭或删除此规则。",
+            title = if (lockTargetUrlRule!!.isCurrentlyLocked) pageResources.getString(R.string.i18n_pages_extend_lock) else pageResources.getString(R.string.i18n_pages_lock_rule),
+            description = pageResources.getString(R.string.i18n_pages_while_locked_this_rule_cannot_be_c9a939),
             currentLockEndTime = if (lockTargetUrlRule!!.isCurrentlyLocked) lockTargetUrlRule!!.lockEndTime else null,
             state = vm.lockState,
             onDismiss = {

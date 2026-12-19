@@ -1,5 +1,6 @@
 package io.github.wskeei.swipegap.service
 
+import io.github.wskeei.swipegap.R
 import android.app.Service
 import android.content.Intent
 import android.os.Binder
@@ -36,12 +37,12 @@ class ExposeService : Service() {
             -1 -> StatusService.autoStart()
             0 -> SnapshotExt.captureSnapshot()
             1 -> {
-                toast("执行成功", forced = true)
+                toast(app.getString(R.string.i18n_overlay_action_completed), forced = true)
                 syncFixState()
             }
 
             else -> {
-                toast("未知调用: expose=$expose data=$data", forced = true)
+                toast(app.getString(R.string.i18n_overlay_unknown_call_expose_data, expose.toString(), data), forced = true)
             }
         }
     }

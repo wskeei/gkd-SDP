@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.service
 
+import io.github.wskeei.swipegap.app
+import io.github.wskeei.swipegap.R
 import android.accessibilityservice.AccessibilityService
 import android.annotation.SuppressLint
 import android.content.Context.WINDOW_SERVICE
@@ -114,15 +116,15 @@ abstract class A11yService : AccessibilityService(), OnA11yLife by DefaultA11yLi
                 AccessibilityGuardRuntime.clearTemporaryShutdownExpected()
                 updateEnableAutomator(true)
             } else {
-                toast("当前为自动化模式，无障碍将自动关闭", forced = true)
+                toast(app.getString(R.string.i18n_overlay_automation_mode_is_active_the_accessibility_service_will_t), forced = true)
                 runMainPost(1) { shutdown(true) }
             }
         }
         onDestroyed {
             if (tempShutdownFlag) {
-                toast("无障碍局部关闭")
+                toast(app.getString(R.string.i18n_overlay_accessibility_partially_disabled))
             } else {
-                toast("无障碍已关闭")
+                toast(app.getString(R.string.i18n_overlay_accessibility_turned_off))
                 updateEnableAutomator(false)
             }
         }
@@ -142,7 +144,7 @@ abstract class A11yService : AccessibilityService(), OnA11yLife by DefaultA11yLi
         onDestroyed { ruleEngine.onA11yDisconnected() }
         onA11yConnected {
             connected = true
-            toast("无障碍已启动")
+            toast(app.getString(R.string.i18n_overlay_accessibility_started))
             if (currentAppUseA11y) {
                 AccessibilityGuardRuntime.clearTemporaryShutdownExpected()
                 ruleEngine.onA11yConnected()
@@ -151,7 +153,7 @@ abstract class A11yService : AccessibilityService(), OnA11yLife by DefaultA11yLi
         onCreated {
             runMainPost(3000) {
                 if (!(destroyed || connected)) {
-                    toast("无障碍启动超时，请尝试关闭重启", forced = true)
+                    toast(app.getString(R.string.i18n_overlay_accessibility_took_too_long_to_start_turn_it_off_and_try_a), forced = true)
                 }
             }
         }
@@ -198,7 +200,7 @@ private fun A11yService.useAliveOverlayView() {
         } catch (e: Throwable) {
             aliveView = null
             LogUtils.d(e)
-            toast("添加无障碍保活失败\n请尝试重启无障碍")
+            toast(app.getString(R.string.i18n_overlay_could_not_keep_accessibility_running_ntry_restarting_the_a))
         }
     }
     onA11yConnected { addA11View() }

@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui.component
 
+import io.github.wskeei.swipegap.R
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,6 +22,7 @@ fun AuthCard(
     subtitle: String? = null,
     onAuthClick: () -> Unit,
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     Row(
         modifier = Modifier.itemPadding(),
         verticalAlignment = Alignment.CenterVertically
@@ -39,7 +42,7 @@ fun AuthCard(
         }
         Spacer(modifier = Modifier.width(8.dp))
         OutlinedButton(onClick = throttle(fn = onAuthClick)) {
-            Text(text = "授权")
+            Text(text = pageResources.getString(R.string.i18n_pages_authorize))
         }
     }
 }

@@ -39,8 +39,12 @@ internal fun todayDashboardRefreshes(
 
 class HomeVm : BaseViewModel() {
 
+    // Configuration changes can retain this ViewModel and its cached, formatted snapshot.
+    private val languageTags = MutableStateFlow(java.util.Locale.getDefault().toLanguageTag())
+    fun onLanguageChanged(tags: String) { languageTags.value = tags }
+
     val subsStatusFlow by lazy {
-        combine(ruleSummaryFlow, actionCountFlow) { ruleSummary, count ->
+        combine(ruleSummaryFlow, actionCountFlow, languageTags) { ruleSummary, count, _ ->
             getSubsStatus(ruleSummary, count)
         }.stateInit(EMPTY_RULE_TIP)
     }
@@ -124,7 +128,8 @@ class HomeVm : BaseViewModel() {
             reviewRepository.observeReviewSource(previousBounds.startAt, previousBounds.endAt),
             DbSet.usageGuardRecordDao.queryByRequestedAtRange(bounds.startAt, bounds.endAt),
             activityBundleFlow,
-        ) { current, previous, records, (actionLogs, installCount, appInfoMap) ->
+            languageTags,
+        ) { current, previous, records, (actionLogs, installCount, appInfoMap), _ ->
             HomeDashboardPolicy.summarize(
                 range = range,
                 today = today,

@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui
 
+import io.github.wskeei.swipegap.R
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -75,6 +77,7 @@ data object AppBlockerRoute : NavKey
 
 @Composable
 fun AppBlockerPage() {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val mainVm = LocalMainViewModel.current
     val vm = viewModel<AppBlockerVm>()
     val allGroups by vm.allGroupsFlow.collectAsState()
@@ -96,13 +99,13 @@ fun AppBlockerPage() {
                         onClick = { mainVm.popPage() },
                     )
                 },
-                title = { Text(text = "应用拦截") },
+                title = { Text(text = pageResources.getString(R.string.i18n_pages_app_blocking)) },
                 actions = {
                     // 全局锁定按钮
                     IconButton(onClick = { showGlobalLockSheet = true }) {
                         Icon(
                             PerfIcon.Lock,
-                            contentDescription = "全局锁定",
+                            contentDescription = pageResources.getString(R.string.i18n_pages_global_lock),
                             tint = if (globalLock?.isCurrentlyLocked == true) {
                                 MaterialTheme.colorScheme.error
                             } else {
@@ -128,14 +131,14 @@ fun AppBlockerPage() {
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "自动重开始终启用，无法关闭。",
+                            text = pageResources.getString(R.string.i18n_pages_automatic_re_enabling_is_always_on),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "间隔可调：0~240 分钟；每 3 天仅可修改一次。",
+                            text = pageResources.getString(R.string.i18n_pages_interval_0_240_minutes_you_can),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -163,13 +166,13 @@ fun AppBlockerPage() {
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "全局锁定中",
+                                    text = pageResources.getString(R.string.i18n_pages_global_lock_active),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
                                 val remainingMinutes = ((globalLock!!.lockEndTime - System.currentTimeMillis()) / 60000).coerceAtLeast(0)
                                 Text(
-                                    text = "剩余 ${if (remainingMinutes >= 60) "${remainingMinutes / 60}小时${remainingMinutes % 60}分钟" else "${remainingMinutes}分钟"}",
+                                    text = pageResources.getString(R.string.i18n_pages_remaining, if (remainingMinutes >= 60) pageResources.getString(R.string.i18n_pages_h_min, (remainingMinutes / 60).toString(), (remainingMinutes % 60).toString()) else pageResources.getString(R.string.i18n_pages_min, remainingMinutes.toString())),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.error
                                 )
@@ -190,7 +193,7 @@ fun AppBlockerPage() {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "应用组 (${allGroups.size})",
+                        text = pageResources.getString(R.string.i18n_pages_app_groups, allGroups.size.toString()),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -200,7 +203,7 @@ fun AppBlockerPage() {
                     }) {
                         Icon(PerfIcon.Add, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("添加")
+                        Text(pageResources.getString(R.string.i18n_pages_add))
                     }
                 }
             }
@@ -208,7 +211,7 @@ fun AppBlockerPage() {
             if (allGroups.isEmpty()) {
                 item(key = "no_groups") {
                     Text(
-                        text = "暂无应用组",
+                        text = pageResources.getString(R.string.i18n_pages_no_app_groups),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                         modifier = Modifier.itemPadding()
@@ -260,7 +263,7 @@ fun AppBlockerPage() {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "单独应用",
+                        text = pageResources.getString(R.string.i18n_pages_individual_apps),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -271,7 +274,7 @@ fun AppBlockerPage() {
                     }) {
                         Icon(PerfIcon.Add, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("添加")
+                        Text(pageResources.getString(R.string.i18n_pages_add))
                     }
                 }
             }
@@ -280,7 +283,7 @@ fun AppBlockerPage() {
             if (appRules.isEmpty()) {
                 item(key = "no_app_rules") {
                     Text(
-                        text = "暂无单独应用规则",
+                        text = pageResources.getString(R.string.i18n_pages_no_individual_app_rules),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                         modifier = Modifier.itemPadding()
@@ -338,8 +341,8 @@ fun AppBlockerPage() {
     // 全局锁定 Sheet
     if (showGlobalLockSheet) {
         BlockerLockSheet(
-            title = if (globalLock?.isCurrentlyLocked == true) "延长全局锁定" else "全局锁定",
-            description = "锁定后无法删除或修改任何应用/组/规则，但可以新增。",
+            title = if (globalLock?.isCurrentlyLocked == true) pageResources.getString(R.string.i18n_pages_extend_global_lock) else pageResources.getString(R.string.i18n_pages_global_lock),
+            description = pageResources.getString(R.string.i18n_pages_while_locked_you_can_add_apps),
             currentLockEndTime = globalLock?.lockEndTime,
             state = vm.lockState,
             onDismiss = { showGlobalLockSheet = false },
@@ -353,8 +356,8 @@ fun AppBlockerPage() {
     // 应用组锁定 Sheet
     if (showGroupLockSheet && lockTargetGroup != null) {
         BlockerLockSheet(
-            title = if (lockTargetGroup!!.isCurrentlyLocked) "延长锁定" else "锁定应用组",
-            description = "锁定后无法关闭、删除或修改此应用组。",
+            title = if (lockTargetGroup!!.isCurrentlyLocked) pageResources.getString(R.string.i18n_pages_extend_lock) else pageResources.getString(R.string.i18n_pages_lock_app_group),
+            description = pageResources.getString(R.string.i18n_pages_while_locked_this_app_group_cannot),
             currentLockEndTime = if (lockTargetGroup!!.isCurrentlyLocked) lockTargetGroup!!.lockEndTime else null,
             state = vm.lockState,
             onDismiss = {
@@ -372,8 +375,8 @@ fun AppBlockerPage() {
     // 规则锁定 Sheet
     if (showRuleLockSheet && lockTargetRule != null) {
         BlockerLockSheet(
-            title = if (lockTargetRule!!.isCurrentlyLocked) "延长锁定" else "锁定规则",
-            description = "锁定后无法关闭、删除或修改此规则。",
+            title = if (lockTargetRule!!.isCurrentlyLocked) pageResources.getString(R.string.i18n_pages_extend_lock) else pageResources.getString(R.string.i18n_pages_lock_rule),
+            description = pageResources.getString(R.string.i18n_pages_while_locked_this_rule_cannot_be),
             currentLockEndTime = if (lockTargetRule!!.isCurrentlyLocked) lockTargetRule!!.lockEndTime else null,
             state = vm.lockState,
             onDismiss = {
@@ -402,6 +405,7 @@ private fun AppGroupCard(
     onAddRule: () -> Unit,
     onAddApps: () -> Unit,
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
     ElevatedCard(
@@ -429,7 +433,7 @@ private fun AppGroupCard(
                             Spacer(modifier = Modifier.width(8.dp))
                             Icon(
                                 PerfIcon.Lock,
-                                contentDescription = "已锁定",
+                                contentDescription = pageResources.getString(R.string.i18n_pages_locked),
                                 tint = MaterialTheme.colorScheme.error
                             )
                         }
@@ -437,7 +441,7 @@ private fun AppGroupCard(
                     Spacer(modifier = Modifier.height(4.dp))
                     Row {
                         Text(
-                            text = "${group.getAppList().size} 个应用",
+                            text = pageResources.getString(R.string.i18n_pages_apps, group.getAppList().size.toString()),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                         )
@@ -446,25 +450,25 @@ private fun AppGroupCard(
                                 .format(java.util.Date(group.lockEndTime))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "🔒 锁定至 $lockEndTime",
+                                text = pageResources.getString(R.string.i18n_pages_locked_until, lockEndTime),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error
                             )
                         }
                     }
                     Text(
-                        text = "${rules.count { it.enabled }} 条启用时间规则",
+                        text = pageResources.getString(R.string.i18n_pages_enabled_time_rules, (rules.count { it.enabled }).toString()),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     when {
                         !group.enabled -> Text(
-                            text = "应用组已关闭",
+                            text = pageResources.getString(R.string.i18n_pages_app_group_off),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )
                         rules.isEmpty() || rules.none { it.enabled } -> Text(
-                            text = "尚未生效：请添加时间规则",
+                            text = pageResources.getString(R.string.i18n_pages_not_active_yet_add_a_time),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )
@@ -474,12 +478,12 @@ private fun AppGroupCard(
                                     !AppBlockerDecisionPolicy.isValidTime(it.endTime) ||
                                     !AppBlockerDecisionPolicy.isValidDays(it.daysOfWeek))
                         } -> Text(
-                            text = "有时间规则格式无效，请编辑修正",
+                            text = pageResources.getString(R.string.i18n_pages_a_time_rule_has_an_invalid),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )
                         rules.none { it.enabled && it.isActiveNow() } -> Text(
-                            text = "已配置，当前时段不拦截",
+                            text = pageResources.getString(R.string.i18n_pages_configured_not_blocking_at_this_time),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -500,7 +504,7 @@ private fun AppGroupCard(
                 HorizontalDivider()
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "应用列表 (${appList.size})",
+                    text = pageResources.getString(R.string.i18n_pages_apps_511acd, appList.size.toString()),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
@@ -535,7 +539,7 @@ private fun AppGroupCard(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "时间规则 (${rules.size})",
+                    text = pageResources.getString(R.string.i18n_pages_time_rules, rules.size.toString()),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
@@ -563,14 +567,14 @@ private fun AppGroupCard(
                             }
                             if (rule.isAllowMode) {
                                 Text(
-                                    text = "允许时间段",
+                                    text = pageResources.getString(R.string.i18n_pages_allowed_time_window),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.primary
                                 )
                             }
                             if (rule.isCurrentlyLocked) {
                                 Text(
-                                    text = "已锁定",
+                                    text = pageResources.getString(R.string.i18n_pages_locked),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.error
                                 )
@@ -599,7 +603,7 @@ private fun AppGroupCard(
                     TextButton(onClick = onAddApps) {
                         Icon(PerfIcon.Add, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("添加应用")
+                        Text(pageResources.getString(R.string.i18n_pages_add_app))
                     }
                 }
 
@@ -608,7 +612,7 @@ private fun AppGroupCard(
                     TextButton(onClick = onAddRule) {
                         Icon(PerfIcon.Add, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("添加规则")
+                        Text(pageResources.getString(R.string.i18n_pages_add_rule))
                     }
                 }
                 
@@ -624,7 +628,7 @@ private fun AppGroupCard(
                         }
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(if (group.isCurrentlyLocked) "延长锁定" else "锁定")
+                    Text(if (group.isCurrentlyLocked) pageResources.getString(R.string.i18n_pages_extend_lock) else pageResources.getString(R.string.i18n_pages_lock))
                 }
                 
                 // 删除按钮 - 仅未锁定时显示
@@ -632,7 +636,7 @@ private fun AppGroupCard(
                     TextButton(onClick = { showDeleteConfirm = true }) {
                         Icon(PerfIcon.Delete, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("删除")
+                        Text(pageResources.getString(R.string.i18n_pages_delete))
                     }
                 }
             }
@@ -642,19 +646,19 @@ private fun AppGroupCard(
     if (showDeleteConfirm) {
         LiquidGlassAlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("删除应用组") },
-            text = { Text("确定要删除应用组「${group.name}」吗？相关的时间规则也会被删除。") },
+            title = { Text(pageResources.getString(R.string.i18n_pages_delete_app_group)) },
+            text = { Text(pageResources.getString(R.string.i18n_pages_delete_the_app_group_and_its, group.name)) },
             confirmButton = {
                 TextButton(onClick = {
                     onDelete()
                     showDeleteConfirm = false
                 }) {
-                    Text("删除")
+                    Text(pageResources.getString(R.string.i18n_pages_delete))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("取消")
+                    Text(pageResources.getString(R.string.i18n_pages_cancel))
                 }
             }
         )
@@ -671,6 +675,7 @@ private fun AppRulesCard(
     onDelete: (BlockTimeRule) -> Unit,
     onLock: (BlockTimeRule) -> Unit
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val appName = remember(packageName) {
         try {
             val appInfo = app.packageManager.getApplicationInfo(packageName, 0)
@@ -702,18 +707,18 @@ private fun AppRulesCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "${rules.size} 条时间规则",
+                        text = pageResources.getString(R.string.i18n_pages_time_rules_d09b16, rules.size.toString()),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
                     Text(
-                        text = "${rules.count { it.enabled }} 条启用规则",
+                        text = pageResources.getString(R.string.i18n_pages_enabled_rules, (rules.count { it.enabled }).toString()),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     when {
                         rules.none { it.enabled } -> Text(
-                            text = "尚未生效：请启用时间规则",
+                            text = pageResources.getString(R.string.i18n_pages_not_active_yet_enable_a_time),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )
@@ -723,12 +728,12 @@ private fun AppRulesCard(
                                     !AppBlockerDecisionPolicy.isValidTime(it.endTime) ||
                                     !AppBlockerDecisionPolicy.isValidDays(it.daysOfWeek))
                         } -> Text(
-                            text = "有时间规则格式无效，请编辑修正",
+                            text = pageResources.getString(R.string.i18n_pages_a_time_rule_has_an_invalid),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )
                         rules.none { it.enabled && it.isActiveNow() } -> Text(
-                            text = "已配置，当前时段不拦截",
+                            text = pageResources.getString(R.string.i18n_pages_configured_not_blocking_at_this_time),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -765,7 +770,7 @@ private fun AppRulesCard(
                         }
                         if (rule.isAllowMode) {
                             Text(
-                                text = "允许时间段",
+                                text = pageResources.getString(R.string.i18n_pages_allowed_time_window),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -775,7 +780,7 @@ private fun AppRulesCard(
                             val lockEndTime = java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault())
                                 .format(java.util.Date(rule.lockEndTime))
                             Text(
-                                text = "🔒 锁定至 $lockEndTime",
+                                text = pageResources.getString(R.string.i18n_pages_locked_until, lockEndTime),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error
                             )
@@ -786,7 +791,7 @@ private fun AppRulesCard(
                     IconButton(onClick = { onLock(rule) }) {
                         Icon(
                             PerfIcon.Lock,
-                            contentDescription = if (rule.isCurrentlyLocked) "延长锁定" else "锁定",
+                            contentDescription = if (rule.isCurrentlyLocked) pageResources.getString(R.string.i18n_pages_extend_lock) else pageResources.getString(R.string.i18n_pages_lock),
                             tint = if (rule.isCurrentlyLocked) {
                                 MaterialTheme.colorScheme.error
                             } else {
@@ -800,7 +805,7 @@ private fun AppRulesCard(
                         IconButton(onClick = { showDeleteConfirm = true }) {
                             Icon(
                                 PerfIcon.Delete,
-                                contentDescription = "删除",
+                                contentDescription = pageResources.getString(R.string.i18n_pages_delete),
                                 tint = MaterialTheme.colorScheme.error
                             )
                         }
@@ -817,19 +822,19 @@ private fun AppRulesCard(
                 if (showDeleteConfirm) {
                     LiquidGlassAlertDialog(
                         onDismissRequest = { showDeleteConfirm = false },
-                        title = { Text("删除规则") },
-                        text = { Text("确定要删除这条时间规则吗？") },
+                        title = { Text(pageResources.getString(R.string.i18n_pages_delete_rule)) },
+                        text = { Text(pageResources.getString(R.string.i18n_pages_delete_this_time_rule)) },
                         confirmButton = {
                             TextButton(onClick = {
                                 onDelete(rule)
                                 showDeleteConfirm = false
                             }) {
-                                Text("删除")
+                                Text(pageResources.getString(R.string.i18n_pages_delete))
                             }
                         },
                         dismissButton = {
                             TextButton(onClick = { showDeleteConfirm = false }) {
-                                Text("取消")
+                                Text(pageResources.getString(R.string.i18n_pages_cancel))
                             }
                         }
                     )
@@ -847,6 +852,7 @@ private fun GroupEditorSheet(
     onDismiss: () -> Unit,
     onSave: () -> Unit
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     var showAppPicker by remember { mutableStateOf(false) }
     val pickerConfig = remember(vm.groupApps, vm.groupEditorMode) {
         AppBlockerVm.buildGroupPickerConfig(
@@ -893,10 +899,10 @@ private fun GroupEditorSheet(
         ) {
             Text(
                 text = when {
-                    vm.editingGroup == null -> "添加应用组"
-                    isLocked -> "查看应用组 (已锁定)"
-                    isAppendMode -> "添加应用"
-                    else -> "编辑应用组"
+                    vm.editingGroup == null -> pageResources.getString(R.string.i18n_pages_add_app_group)
+                    isLocked -> pageResources.getString(R.string.i18n_pages_view_app_group_locked)
+                    isAppendMode -> pageResources.getString(R.string.i18n_pages_add_app)
+                    else -> pageResources.getString(R.string.i18n_pages_edit_app_group)
                 },
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
@@ -907,8 +913,8 @@ private fun GroupEditorSheet(
             LiquidGlassTextField(
                 value = vm.groupName,
                 onValueChange = { vm.groupName = it },
-                label = { Text("应用组名称") },
-                placeholder = { Text("如：娱乐应用") },
+                label = { Text(pageResources.getString(R.string.i18n_pages_app_group_name)) },
+                placeholder = { Text(pageResources.getString(R.string.i18n_pages_for_example_entertainment)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 enabled = !isLocked && !isAppendMode
@@ -917,7 +923,7 @@ private fun GroupEditorSheet(
             if (isExistingGroup) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "已添加的应用不可移除；如需移除，请删除整个应用组后重建。",
+                    text = pageResources.getString(R.string.i18n_pages_existing_apps_cannot_be_removed_individually),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -930,13 +936,13 @@ private fun GroupEditorSheet(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "应用列表 (${vm.groupApps.size})",
+                    text = pageResources.getString(R.string.i18n_pages_apps_511acd, vm.groupApps.size.toString()),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f)
                 )
                 if (canOpenAppPicker) {
                     TextButton(onClick = { showAppPicker = true }) {
-                        Text(if (isAppendMode) "添加应用" else "选择")
+                        Text(if (isAppendMode) pageResources.getString(R.string.i18n_pages_add_app) else pageResources.getString(R.string.i18n_pages_select))
                     }
                 }
             }
@@ -977,7 +983,7 @@ private fun GroupEditorSheet(
                     onClick = onSave,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("保存")
+                    Text(pageResources.getString(R.string.i18n_pages_save))
                 }
             } else {
                 Button(
@@ -988,7 +994,7 @@ private fun GroupEditorSheet(
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                     )
                 ) {
-                    Text("确定")
+                    Text(pageResources.getString(R.string.i18n_pages_ok))
                 }
             }
 
@@ -1000,8 +1006,8 @@ private fun GroupEditorSheet(
         AppPickerDialog(
             currentApps = pickerConfig.initialSelection,
             excludedApps = pickerConfig.excludedApps,
-            titleText = if (isAppendMode) "添加应用" else "选择应用列表",
-            emptyText = if (isAppendMode) "没有可继续添加的应用" else "未找到匹配的应用",
+            titleText = if (isAppendMode) pageResources.getString(R.string.i18n_pages_add_app) else pageResources.getString(R.string.i18n_pages_choose_apps),
+            emptyText = if (isAppendMode) pageResources.getString(R.string.i18n_pages_no_more_apps_to_add) else pageResources.getString(R.string.i18n_pages_no_matching_apps),
             onDismiss = { showAppPicker = false },
             onConfirm = { selected ->
                 vm.applyPickedApps(selected)
@@ -1020,6 +1026,7 @@ private fun RuleEditorSheet(
     onDismiss: () -> Unit,
     onSave: () -> Unit
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     var showAppPicker by remember { mutableStateOf(false) }
     var showTemplateDialog by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
@@ -1058,8 +1065,8 @@ private fun RuleEditorSheet(
             item {
                 Text(
                     text = if (vm.editingRule != null) {
-                        if (isLocked) "查看规则 (已锁定)" else "编辑规则"
-                    } else "添加规则",
+                        if (isLocked) pageResources.getString(R.string.i18n_pages_view_rule_locked) else pageResources.getString(R.string.i18n_pages_edit_rule)
+                    } else pageResources.getString(R.string.i18n_pages_add_rule),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
@@ -1068,7 +1075,7 @@ private fun RuleEditorSheet(
 
                 // 拦截对象类型选择
                 Text(
-                    text = "拦截对象",
+                    text = pageResources.getString(R.string.i18n_pages_block_target),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -1076,7 +1083,7 @@ private fun RuleEditorSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     LiquidGlassChip(
-                        label = "单独应用",
+                        label = pageResources.getString(R.string.i18n_pages_individual_apps),
                         selected = vm.ruleTargetType == BlockTimeRule.TARGET_TYPE_APP,
                         onClick = {
                             vm.ruleTargetType = BlockTimeRule.TARGET_TYPE_APP
@@ -1085,7 +1092,7 @@ private fun RuleEditorSheet(
                         enabled = !isLocked,
                     )
                     LiquidGlassChip(
-                        label = "应用组",
+                        label = pageResources.getString(R.string.i18n_pages_app_group),
                         selected = vm.ruleTargetType == BlockTimeRule.TARGET_TYPE_GROUP,
                         onClick = {
                             vm.ruleTargetType = BlockTimeRule.TARGET_TYPE_GROUP
@@ -1104,7 +1111,7 @@ private fun RuleEditorSheet(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = if (vm.ruleTargetId.isBlank()) "未选择应用" else {
+                            text = if (vm.ruleTargetId.isBlank()) pageResources.getString(R.string.i18n_pages_no_app_selected) else {
                                 try {
                                     val appInfo = app.packageManager.getApplicationInfo(vm.ruleTargetId, 0)
                                     app.packageManager.getApplicationLabel(appInfo).toString()
@@ -1119,20 +1126,20 @@ private fun RuleEditorSheet(
                             onClick = { showAppPicker = true },
                             enabled = !isLocked
                         ) {
-                            Text("选择应用")
+                            Text(pageResources.getString(R.string.i18n_pages_choose_app))
                         }
                     }
                 } else {
                     // 应用组选择
                     if (allGroups.isEmpty()) {
                         Text(
-                            text = "暂无应用组，请先创建应用组",
+                            text = pageResources.getString(R.string.i18n_pages_no_app_groups_yet_create_one),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error
                         )
                     } else {
                         Text(
-                            text = "选择应用组",
+                            text = pageResources.getString(R.string.i18n_pages_choose_app_group),
                             style = MaterialTheme.typography.bodySmall
                         )
                         Spacer(modifier = Modifier.height(8.dp))
@@ -1160,7 +1167,7 @@ private fun RuleEditorSheet(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "时间模板",
+                        text = pageResources.getString(R.string.i18n_pages_time_template),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f)
                     )
@@ -1168,7 +1175,7 @@ private fun RuleEditorSheet(
                         onClick = { showTemplateDialog = true },
                         enabled = !isLocked
                     ) {
-                        Text("选择模板")
+                        Text(pageResources.getString(R.string.i18n_pages_choose_template))
                     }
                 }
 
@@ -1176,7 +1183,7 @@ private fun RuleEditorSheet(
 
                 // 模式选择（禁止/允许）
                 Text(
-                    text = "规则模式",
+                    text = pageResources.getString(R.string.i18n_pages_rule_mode),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -1184,13 +1191,13 @@ private fun RuleEditorSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     LiquidGlassChip(
-                        label = "🚫 禁止时间段",
+                        label = pageResources.getString(R.string.i18n_pages_blocked_time_window),
                         selected = !vm.ruleIsAllowMode,
                         onClick = { vm.ruleIsAllowMode = false },
                         enabled = !isLocked,
                     )
                     LiquidGlassChip(
-                        label = "✓ 允许时间段",
+                        label = pageResources.getString(R.string.i18n_pages_allowed_time_window_78bb3a),
                         selected = vm.ruleIsAllowMode,
                         onClick = { vm.ruleIsAllowMode = true },
                         enabled = !isLocked,
@@ -1199,7 +1206,7 @@ private fun RuleEditorSheet(
                 if (vm.ruleIsAllowMode) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "仅在设定的时间段内允许使用，其他时间拦截",
+                        text = pageResources.getString(R.string.i18n_pages_allow_use_only_during_this_window),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -1213,7 +1220,7 @@ private fun RuleEditorSheet(
                     LiquidGlassTextField(
                         value = vm.ruleStartTime,
                         onValueChange = { vm.ruleStartTime = it },
-                        label = { Text("开始时间") },
+                        label = { Text(pageResources.getString(R.string.i18n_pages_start_time)) },
                         placeholder = { Text("22:00") },
                         modifier = Modifier.weight(1f),
                         singleLine = true,
@@ -1222,7 +1229,7 @@ private fun RuleEditorSheet(
                     LiquidGlassTextField(
                         value = vm.ruleEndTime,
                         onValueChange = { vm.ruleEndTime = it },
-                        label = { Text("结束时间") },
+                        label = { Text(pageResources.getString(R.string.i18n_pages_end_time)) },
                         placeholder = { Text("08:00") },
                         modifier = Modifier.weight(1f),
                         singleLine = true,
@@ -1234,7 +1241,7 @@ private fun RuleEditorSheet(
 
                 // 星期选择
                 Text(
-                    text = "生效日期",
+                    text = pageResources.getString(R.string.i18n_pages_active_days),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -1242,10 +1249,10 @@ private fun RuleEditorSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    val dayNames = listOf("一", "二", "三", "四", "五", "六", "日")
+                    val dayNames = listOf(pageResources.getString(R.string.i18n_pages_mon), pageResources.getString(R.string.i18n_pages_tue), pageResources.getString(R.string.i18n_pages_wed), pageResources.getString(R.string.i18n_pages_thu), pageResources.getString(R.string.i18n_pages_fri), pageResources.getString(R.string.i18n_pages_sat), pageResources.getString(R.string.i18n_pages_sun))
                     (1..7).forEach { day ->
                         LiquidGlassChip(
-                            label = "周${dayNames[day - 1]}",
+                            label = pageResources.getString(R.string.i18n_pages_label, dayNames[day - 1]),
                             selected = vm.ruleDaysOfWeek.contains(day),
                             onClick = {
                                 vm.ruleDaysOfWeek = if (vm.ruleDaysOfWeek.contains(day)) {
@@ -1265,8 +1272,8 @@ private fun RuleEditorSheet(
                 LiquidGlassTextField(
                     value = vm.ruleInterceptMessage,
                     onValueChange = { vm.ruleInterceptMessage = it },
-                    label = { Text("拦截提示语") },
-                    placeholder = { Text("这真的重要吗？") },
+                    label = { Text(pageResources.getString(R.string.i18n_pages_blocking_message)) },
+                    placeholder = { Text(pageResources.getString(R.string.i18n_pages_does_this_really_matter)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     enabled = !isLocked
@@ -1279,7 +1286,7 @@ private fun RuleEditorSheet(
                         onClick = onSave,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("保存")
+                        Text(pageResources.getString(R.string.i18n_pages_save))
                     }
                 } else {
                     Button(
@@ -1290,7 +1297,7 @@ private fun RuleEditorSheet(
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                         )
                     ) {
-                        Text("确定")
+                        Text(pageResources.getString(R.string.i18n_pages_ok))
                     }
                 }
 

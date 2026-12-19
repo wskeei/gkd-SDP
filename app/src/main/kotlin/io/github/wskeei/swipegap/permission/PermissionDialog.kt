@@ -1,5 +1,8 @@
 package io.github.wskeei.swipegap.permission
 
+import io.github.wskeei.swipegap.R
+import io.github.wskeei.swipegap.util.localizedCoreText
+
 import android.app.Activity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.material3.AlertDialog
@@ -24,7 +27,7 @@ fun AuthDialog(authReasonFlow: MutableStateFlow<AuthReason?>) {
     if (authAction != null) {
         LiquidGlassAlertDialog(
             title = {
-                Text(text = "权限请求")
+                Text(text = localizedCoreText(R.string.i18n_core_permission_request))
             },
             text = {
                 Text(text = authAction.text())
@@ -35,12 +38,12 @@ fun AuthDialog(authReasonFlow: MutableStateFlow<AuthReason?>) {
                     authReasonFlow.value = null
                     authAction.confirm?.invoke(context)
                 }) {
-                    Text(text = "确认")
+                    Text(text = localizedCoreText(R.string.i18n_core_confirm))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { authReasonFlow.value = null }) {
-                    Text(text = "取消")
+                    Text(text = localizedCoreText(R.string.i18n_core_cancel))
                 }
             }
         )

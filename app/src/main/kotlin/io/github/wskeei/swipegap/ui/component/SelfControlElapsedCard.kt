@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui.component
 
+import io.github.wskeei.swipegap.app
+import io.github.wskeei.swipegap.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -54,7 +56,7 @@ fun SelfControlElapsedCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = "正在读取上次记录…",
+                    text = app.getString(R.string.i18n_overlay_loading_previous_record),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 6.dp),
@@ -73,7 +75,7 @@ fun SelfControlElapsedCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     OverlayStatusPill(
-                        text = "首次记录",
+                        text = app.getString(R.string.i18n_overlay_first_record),
                         containerColor = MaterialTheme.colorScheme.primaryContainer,
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
@@ -99,7 +101,7 @@ fun SelfControlElapsedCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = "暂时无法读取上次记录",
+                    text = app.getString(R.string.i18n_overlay_could_not_read_the_previous_record),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 6.dp),
@@ -113,7 +115,7 @@ fun SelfControlElapsedCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = "暂无可确认的上次结束时间",
+                    text = app.getString(R.string.i18n_overlay_previous_end_time_unknown),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 6.dp),

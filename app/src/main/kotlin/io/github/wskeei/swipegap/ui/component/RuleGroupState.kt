@@ -1,5 +1,10 @@
 package io.github.wskeei.swipegap.ui.component
 
+import io.github.wskeei.swipegap.ui.builtInRulePreset
+
+import io.github.wskeei.swipegap.R
+import io.github.wskeei.swipegap.ui.pagesText
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -207,7 +212,7 @@ suspend fun batchUpdateGroupEnable(
     if (enable == false && diffDataList.isNotEmpty()) {
         val attempt = AutoReenableDisableGuard.tryConsumeForDisable()
         if (!attempt.allowed) {
-            toast("今日关闭次数已用完（${attempt.limit} 次），将于明日 00:00 重置")
+            toast(pagesText(R.string.i18n_pages_daily_turn_off_limit_reached_resets, attempt.limit))
             return emptyList()
         }
     }
@@ -270,6 +275,7 @@ class RuleGroupState(
 
     @Composable
     fun Render() {
+        val pageResources = androidx.compose.ui.platform.LocalResources.current
         val showGroupState = showGroupFlow.collectAsState().value
         val showSubs = useSubs(showGroupState?.subsId)
         val showGroup = useSubsGroup(showSubs, showGroupState?.groupKey, showGroupState?.appId)
@@ -318,7 +324,7 @@ class RuleGroupState(
                                             ).stringify()
                                         )
                                     )
-                                    toast("已重置局部开关至初始状态")
+                                    toast(pageResources.getString(R.string.i18n_pages_local_switches_reset))
                                 }
                             } else {
                                 null
@@ -327,7 +333,7 @@ class RuleGroupState(
                             subsConfig.enable?.let {
                                 mainVm.viewModelScope.launchAsFn {
                                     DbSet.subsConfigDao.update(subsConfig.copy(enable = null))
-                                    toast("已重置开关至初始状态")
+                                    toast(pageResources.getString(R.string.i18n_pages_switches_reset))
                                 }
                             }
                         }
@@ -335,7 +341,7 @@ class RuleGroupState(
                         subsConfig.enable?.let {
                             mainVm.viewModelScope.launchAsFn {
                                 DbSet.subsConfigDao.update(subsConfig.copy(enable = null))
-                                toast("已重置开关至初始状态")
+                                toast(pageResources.getString(R.string.i18n_pages_switches_reset))
                             }
                         }
                     }
@@ -343,8 +349,8 @@ class RuleGroupState(
                 onClickDelete = mainVm.viewModelScope.launchAsFn {
                     dismissGroupShow()
                     val r = mainVm.dialogFlow.getResult(
-                        title = "删除规则组",
-                        text = "确定删除 ${showGroup.name} ?",
+                        title = pageResources.getString(R.string.i18n_pages_delete_rule_group),
+                        text = pageResources.getString(R.string.i18n_pages_delete_344703, builtInRulePreset(showSubs.id, showGroupState.appId, showGroup)?.displayGroupName ?: showGroup.name),
                         error = true,
                     )
                     if (!r) {
@@ -379,7 +385,7 @@ class RuleGroupState(
                             showGroupState.groupKey
                         )
                     }
-                    toast("删除成功")
+                    toast(pageResources.getString(R.string.i18n_pages_deleted))
                 }
             )
         }
@@ -396,8 +402,8 @@ class RuleGroupState(
                     val newValue = changedExcludeData
                     if (newValue != null) {
                         mainVm.dialogFlow.waitResult(
-                            title = "提示",
-                            text = "当前内容未保存，是否放弃编辑？",
+                            title = pageResources.getString(R.string.i18n_pages_notice),
+                            text = pageResources.getString(R.string.i18n_pages_discard_your_unsaved_changes),
                         )
                     }
                     dismissExcludeGroupShow()
@@ -414,15 +420,15 @@ class RuleGroupState(
                             },
                             title = {
                                 TowLineText(
-                                    title = excludeGroup.name,
-                                    subtitle = "编辑禁用",
+                                    title = builtInRulePreset(excludeSubs.id, excludeGroupState.appId, excludeGroup)?.displayGroupName ?: excludeGroup.name,
+                                    subtitle = pageResources.getString(R.string.i18n_pages_edit_exclusions),
                                 )
                             },
                             actions = {
                                 PerfIconButton(imageVector = PerfIcon.Save, onClick = throttle {
                                     val newValue = changedExcludeData
                                     if (newValue == null) {
-                                        toast("无修改")
+                                        toast(pageResources.getString(R.string.i18n_pages_no_changes_a2a693))
                                         dismissExcludeGroupShow()
                                     } else {
                                         val newSubsConfig =
@@ -437,7 +443,7 @@ class RuleGroupState(
                                         dismissExcludeGroupShow()
                                         mainVm.viewModelScope.launchTry {
                                             DbSet.subsConfigDao.insert(newSubsConfig)
-                                            toast("更新成功")
+                                            toast(pageResources.getString(R.string.i18n_pages_updated))
                                         }
                                     }
                                 })
@@ -448,7 +454,7 @@ class RuleGroupState(
                     MultiTextField(
                         modifier = Modifier.scaffoldPadding(contentPadding),
                         textFlow = excludeTextFlow,
-                        placeholderText = "请填入需要禁用的 activityId 列表\n每行一个",
+                        placeholderText = pageResources.getString(R.string.i18n_pages_enter_one_activityid_to_disable_per),
                     )
                 }
             }

@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.util
 
+import io.github.wskeei.swipegap.R
+
 import java.time.Instant
 import java.time.ZoneId
 
@@ -25,7 +27,7 @@ object AutoReenablePolicy {
 
     fun intervalLabel(intervalMinutes: Int): String {
         val minutes = normalizeIntervalMinutes(intervalMinutes)
-        return if (minutes == 0) "${AGGRESSIVE_POLL_DELAY_MS / 1000} 秒" else "$minutes 分钟"
+        return if (minutes == 0) localizedCoreText(R.string.i18n_core_s, AGGRESSIVE_POLL_DELAY_MS / 1000) else localizedCoreText(R.string.i18n_core_min_2, minutes)
     }
 
     fun localDayStartEpochMs(now: Long): Long {

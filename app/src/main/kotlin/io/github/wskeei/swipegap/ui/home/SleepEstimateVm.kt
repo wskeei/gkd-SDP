@@ -1,5 +1,6 @@
 package io.github.wskeei.swipegap.ui.home
 
+import io.github.wskeei.swipegap.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.wskeei.swipegap.data.SleepEstimateRepository
@@ -87,7 +88,7 @@ internal class SleepEstimateVm(private val repository: SleepEstimateRepository) 
                     it.copy(
                         saving = false,
                         loading = false,
-                        editError = if (trackingChange) null else "未能更新记录，请重试。",
+                        editError = if (trackingChange) null else io.github.wskeei.swipegap.app.getString(R.string.i18n_home_could_not_update_the_record_try_again),
                         trackingError = trackingChange,
                     )
                 }

@@ -47,6 +47,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 import kotlinx.coroutines.launch
+import io.github.wskeei.swipegap.R
 import io.github.wskeei.swipegap.app
 import io.github.wskeei.swipegap.data.FocusRule
 import io.github.wskeei.swipegap.data.FocusSession
@@ -71,6 +72,7 @@ data object FocusModeRoute : NavKey
 
 @Composable
 fun FocusModePage() {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val mainVm = LocalMainViewModel.current
     val vm = viewModel<FocusModeVm>()
     val allRules by vm.allRulesFlow.collectAsState()
@@ -98,13 +100,13 @@ fun FocusModePage() {
                         onClick = { mainVm.popPage() },
                     )
                 },
-                title = { Text(text = "专注模式") },
+                title = { Text(text = pageResources.getString(R.string.i18n_pages_focus_mode)) },
                 actions = {
                     IconButton(onClick = {
                         vm.resetRuleForm()
                         showRuleEditorSheet = true
                     }) {
-                        Icon(PerfIcon.Add, contentDescription = "添加规则")
+                        Icon(PerfIcon.Add, contentDescription = pageResources.getString(R.string.i18n_pages_add_rule))
                     }
                 }
             )
@@ -132,7 +134,7 @@ fun FocusModePage() {
                             .fillMaxWidth()
                             .itemPadding()
                     ) {
-                        Text("立即开始专注")
+                        Text(pageResources.getString(R.string.i18n_pages_start_focusing_now))
                     }
                     Spacer(modifier = Modifier.height(16.dp))
                 }
@@ -141,7 +143,7 @@ fun FocusModePage() {
             // 快速启动模板
             item(key = "quick_rules_header") {
                 Text(
-                    text = "快速启动模板",
+                    text = pageResources.getString(R.string.i18n_pages_quick_start_templates),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.itemPadding()
@@ -152,7 +154,7 @@ fun FocusModePage() {
             if (quickStartRules.isEmpty()) {
                 item(key = "no_quick_rules") {
                     Text(
-                        text = "暂无快速启动模板，点击右上角 + 添加",
+                        text = pageResources.getString(R.string.i18n_pages_no_quick_start_templates_tap_in),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                         modifier = Modifier.itemPadding()
@@ -185,7 +187,7 @@ fun FocusModePage() {
             // 定时规则
             item(key = "scheduled_rules_header") {
                 Text(
-                    text = "定时规则",
+                    text = pageResources.getString(R.string.i18n_pages_scheduled_rules),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.itemPadding()
@@ -196,7 +198,7 @@ fun FocusModePage() {
             if (scheduledRules.isEmpty()) {
                 item(key = "no_scheduled_rules") {
                     Text(
-                        text = "暂无定时规则，点击右上角 + 添加",
+                        text = pageResources.getString(R.string.i18n_pages_no_scheduled_rules_tap_in_the),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                         modifier = Modifier.itemPadding()
@@ -301,6 +303,7 @@ private fun ActiveSessionCard(
     onStop: () -> Unit,
     onRemoveWhitelist: (String) -> Unit
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     ElevatedCard(
         colors = surfaceCardColors,
         modifier = Modifier
@@ -320,7 +323,7 @@ private fun ActiveSessionCard(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (isActive) "专注模式进行中" else "专注模式未启动",
+                        text = if (isActive) pageResources.getString(R.string.i18n_pages_focus_session_in_progress) else pageResources.getString(R.string.i18n_pages_no_active_focus_session),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -328,16 +331,16 @@ private fun ActiveSessionCard(
                         val remainingMinutes = session.getRemainingTime() / 60000
                         Text(
                             text = if (remainingMinutes >= 60) {
-                                "剩余 ${remainingMinutes / 60} 小时 ${remainingMinutes % 60} 分钟"
+                                pageResources.getString(R.string.i18n_pages_h_min_remaining, (remainingMinutes / 60).toString(), (remainingMinutes % 60).toString())
                             } else {
-                                "剩余 $remainingMinutes 分钟"
+                                pageResources.getString(R.string.i18n_pages_min_remaining, remainingMinutes.toString())
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                         )
                         if (session.isCurrentlyLocked) {
                             Text(
-                                text = "（已锁定）",
+                                text = pageResources.getString(R.string.i18n_pages_locked_491a7f),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error.copy(alpha = 0.8f)
                             )
@@ -346,7 +349,7 @@ private fun ActiveSessionCard(
                 }
                 if (isActive && session?.isManual == true && !session.isCurrentlyLocked) {
                     OutlinedButton(onClick = onStop) {
-                        Text("结束")
+                        Text(pageResources.getString(R.string.i18n_pages_end))
                     }
                 }
             }
@@ -356,7 +359,7 @@ private fun ActiveSessionCard(
                 HorizontalDivider()
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "白名单应用（点击移除）",
+                    text = pageResources.getString(R.string.i18n_pages_allowed_apps_tap_to_remove),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
@@ -379,6 +382,7 @@ private fun WhitelistAppRow(
     canRemove: Boolean,
     onRemove: () -> Unit
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val appName = remember(packageName) {
         try {
             val appInfo = app.packageManager.getApplicationInfo(packageName, 0)
@@ -405,7 +409,7 @@ private fun WhitelistAppRow(
         )
         if (canRemove) {
             IconButton(onClick = onRemove) {
-                Icon(PerfIcon.Close, contentDescription = "移除")
+                Icon(PerfIcon.Close, contentDescription = pageResources.getString(R.string.i18n_pages_remove))
             }
         }
     }
@@ -421,6 +425,7 @@ private fun FocusRuleCard(
     onLock: () -> Unit,
     onStart: () -> Unit  // 快速启动
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
     ElevatedCard(
@@ -445,7 +450,7 @@ private fun FocusRuleCard(
                         if (rule.isQuickStart) {
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "快速启动",
+                                text = pageResources.getString(R.string.i18n_pages_quick_start),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.secondary
                             )
@@ -454,14 +459,14 @@ private fun FocusRuleCard(
                             Spacer(modifier = Modifier.width(8.dp))
                             Icon(
                                 PerfIcon.Lock,
-                                contentDescription = "已锁定",
+                                contentDescription = pageResources.getString(R.string.i18n_pages_locked),
                                 tint = MaterialTheme.colorScheme.error
                             )
                         }
                         if (!rule.isQuickStart && rule.isActiveNow()) {
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "进行中",
+                                text = pageResources.getString(R.string.i18n_pages_in_progress),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -472,13 +477,13 @@ private fun FocusRuleCard(
                     // 根据规则类型显示不同信息
                     if (rule.isQuickStart) {
                         Text(
-                            text = "时长：${rule.formatDuration()}",
+                            text = pageResources.getString(R.string.i18n_pages_duration, rule.formatDuration()),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                         )
                         if (rule.isLocked) {
                             Text(
-                                text = "启动后锁定",
+                                text = pageResources.getString(R.string.i18n_pages_lock_after_starting),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error.copy(alpha = 0.7f)
                             )
@@ -500,7 +505,7 @@ private fun FocusRuleCard(
                 if (rule.isQuickStart) {
                     // 快速启动：显示开始按钮
                     Button(onClick = onStart) {
-                        Text("开始")
+                        Text(pageResources.getString(R.string.i18n_pages_start))
                     }
                 } else {
                     // 定时规则：显示开关
@@ -523,14 +528,14 @@ private fun FocusRuleCard(
                     TextButton(onClick = onLock) {
                         Icon(PerfIcon.Lock, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(if (rule.isCurrentlyLocked) "延长锁定" else "锁定")
+                        Text(if (rule.isCurrentlyLocked) pageResources.getString(R.string.i18n_pages_extend_lock) else pageResources.getString(R.string.i18n_pages_lock))
                     }
                 }
                 if (!rule.isCurrentlyLocked) {
                     TextButton(onClick = { showDeleteConfirm = true }) {
                         Icon(PerfIcon.Delete, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("删除")
+                        Text(pageResources.getString(R.string.i18n_pages_delete))
                     }
                 }
             }
@@ -540,19 +545,19 @@ private fun FocusRuleCard(
     if (showDeleteConfirm) {
         LiquidGlassAlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("删除规则") },
-            text = { Text("确定要删除规则「${rule.name}」吗？") },
+            title = { Text(pageResources.getString(R.string.i18n_pages_delete_rule)) },
+            text = { Text(pageResources.getString(R.string.i18n_pages_delete_the_rule, rule.name)) },
             confirmButton = {
                 TextButton(onClick = {
                     onDelete()
                     showDeleteConfirm = false
                 }) {
-                    Text("删除")
+                    Text(pageResources.getString(R.string.i18n_pages_delete))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("取消")
+                    Text(pageResources.getString(R.string.i18n_pages_cancel))
                 }
             }
         )
@@ -567,6 +572,7 @@ private fun QuickStartSheet(
     onShowWhitelistPicker: () -> Unit,
     onStart: () -> Unit
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     LiquidGlassModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -577,7 +583,7 @@ private fun QuickStartSheet(
                 .padding(16.dp)
         ) {
             Text(
-                text = "立即开始专注",
+                text = pageResources.getString(R.string.i18n_pages_start_focusing_now),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
@@ -586,7 +592,7 @@ private fun QuickStartSheet(
 
             // 时长选择
             Text(
-                text = "专注时长",
+                text = pageResources.getString(R.string.i18n_pages_focus_duration),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium
             )
@@ -602,7 +608,7 @@ private fun QuickStartSheet(
                         val hours = it.toIntOrNull()?.coerceIn(0, 48) ?: 0
                         vm.manualHours = hours
                     },
-                    label = { Text("小时") },
+                    label = { Text(pageResources.getString(R.string.i18n_pages_hours)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.weight(1f),
                     singleLine = true
@@ -614,7 +620,7 @@ private fun QuickStartSheet(
                         val minutes = it.toIntOrNull()?.coerceIn(0, 59) ?: 0
                         vm.manualMinutes = minutes
                     },
-                    label = { Text("分钟") },
+                    label = { Text(pageResources.getString(R.string.i18n_pages_minutes)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.weight(1f),
                     singleLine = true
@@ -625,7 +631,7 @@ private fun QuickStartSheet(
             if (vm.totalDurationMinutes < 5) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "最短时长为 5 分钟",
+                    text = pageResources.getString(R.string.i18n_pages_minimum_duration_5_minutes),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -637,7 +643,7 @@ private fun QuickStartSheet(
             LiquidGlassTextField(
                 value = vm.manualMessage,
                 onValueChange = { vm.manualMessage = it },
-                label = { Text("拦截提示语") },
+                label = { Text(pageResources.getString(R.string.i18n_pages_blocking_message)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
@@ -650,12 +656,12 @@ private fun QuickStartSheet(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "白名单应用 (${vm.manualWhitelistApps.size})",
+                    text = pageResources.getString(R.string.i18n_pages_allowed_apps, vm.manualWhitelistApps.size.toString()),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f)
                 )
                 TextButton(onClick = onShowWhitelistPicker) {
-                    Text("选择")
+                    Text(pageResources.getString(R.string.i18n_pages_select))
                 }
             }
 
@@ -694,7 +700,7 @@ private fun QuickStartSheet(
                     onCheckedChange = { vm.manualIsLocked = it }
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("锁定（无法提前结束）")
+                Text(pageResources.getString(R.string.i18n_pages_lock_cannot_end_early))
             }
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -703,7 +709,7 @@ private fun QuickStartSheet(
                 onClick = onStart,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("开始专注")
+                Text(pageResources.getString(R.string.i18n_pages_start_focus_session))
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -719,6 +725,7 @@ private fun RuleEditorSheet(
     onShowWhitelistPicker: () -> Unit,
     onSave: () -> Unit
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     LiquidGlassModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -729,7 +736,7 @@ private fun RuleEditorSheet(
                 .padding(16.dp)
         ) {
             Text(
-                text = if (vm.editingRule != null) "编辑规则" else "添加规则",
+                text = if (vm.editingRule != null) pageResources.getString(R.string.i18n_pages_edit_rule) else pageResources.getString(R.string.i18n_pages_add_rule),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
@@ -740,8 +747,8 @@ private fun RuleEditorSheet(
             LiquidGlassTextField(
                 value = vm.ruleName,
                 onValueChange = { vm.ruleName = it },
-                label = { Text("规则名称") },
-                placeholder = { Text("如：晚间复盘") },
+                label = { Text(pageResources.getString(R.string.i18n_pages_rule_name)) },
+                placeholder = { Text(pageResources.getString(R.string.i18n_pages_for_example_evening_review)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
@@ -750,7 +757,7 @@ private fun RuleEditorSheet(
 
             // 规则类型选择
             Text(
-                text = "规则类型",
+                text = pageResources.getString(R.string.i18n_pages_rule_type),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium
             )
@@ -760,12 +767,12 @@ private fun RuleEditorSheet(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 LiquidGlassChip(
-                    label = "快速启动",
+                    label = pageResources.getString(R.string.i18n_pages_quick_start),
                     selected = vm.ruleType == FocusRule.RULE_TYPE_QUICK_START,
                     onClick = { vm.ruleType = FocusRule.RULE_TYPE_QUICK_START },
                 )
                 LiquidGlassChip(
-                    label = "定时规则",
+                    label = pageResources.getString(R.string.i18n_pages_scheduled_rules),
                     selected = vm.ruleType == FocusRule.RULE_TYPE_SCHEDULED,
                     onClick = { vm.ruleType = FocusRule.RULE_TYPE_SCHEDULED },
                 )
@@ -777,7 +784,7 @@ private fun RuleEditorSheet(
             if (vm.ruleType == FocusRule.RULE_TYPE_QUICK_START) {
                 // 快速启动：时长输入
                 Text(
-                    text = "专注时长",
+                    text = pageResources.getString(R.string.i18n_pages_focus_duration),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium
                 )
@@ -792,7 +799,7 @@ private fun RuleEditorSheet(
                         onValueChange = {
                             vm.ruleDurationHours = it.toIntOrNull()?.coerceIn(0, 48) ?: 0
                         },
-                        label = { Text("小时") },
+                        label = { Text(pageResources.getString(R.string.i18n_pages_hours)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f),
                         singleLine = true
@@ -802,7 +809,7 @@ private fun RuleEditorSheet(
                         onValueChange = {
                             vm.ruleDurationMinutes = it.toIntOrNull()?.coerceIn(0, 59) ?: 0
                         },
-                        label = { Text("分钟") },
+                        label = { Text(pageResources.getString(R.string.i18n_pages_minutes)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f),
                         singleLine = true
@@ -811,7 +818,7 @@ private fun RuleEditorSheet(
                 if (vm.ruleTotalDurationMinutes < 5) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "最短时长为 5 分钟",
+                        text = pageResources.getString(R.string.i18n_pages_minimum_duration_5_minutes),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -829,7 +836,7 @@ private fun RuleEditorSheet(
                         onCheckedChange = { vm.ruleIsLocked = it }
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("锁定（无法提前结束）")
+                    Text(pageResources.getString(R.string.i18n_pages_lock_cannot_end_early))
                 }
             } else {
                 // 定时规则：时间段
@@ -840,7 +847,7 @@ private fun RuleEditorSheet(
                     LiquidGlassTextField(
                         value = vm.ruleStartTime,
                         onValueChange = { vm.ruleStartTime = it },
-                        label = { Text("开始时间") },
+                        label = { Text(pageResources.getString(R.string.i18n_pages_start_time)) },
                         placeholder = { Text("22:00") },
                         modifier = Modifier.weight(1f),
                         singleLine = true
@@ -848,7 +855,7 @@ private fun RuleEditorSheet(
                     LiquidGlassTextField(
                         value = vm.ruleEndTime,
                         onValueChange = { vm.ruleEndTime = it },
-                        label = { Text("结束时间") },
+                        label = { Text(pageResources.getString(R.string.i18n_pages_end_time)) },
                         placeholder = { Text("23:00") },
                         modifier = Modifier.weight(1f),
                         singleLine = true
@@ -859,7 +866,7 @@ private fun RuleEditorSheet(
 
                 // 星期选择
                 Text(
-                    text = "生效日期",
+                    text = pageResources.getString(R.string.i18n_pages_active_days),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -867,10 +874,10 @@ private fun RuleEditorSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    val dayNames = listOf("一", "二", "三", "四", "五", "六", "日")
+                    val dayNames = listOf(pageResources.getString(R.string.i18n_pages_mon), pageResources.getString(R.string.i18n_pages_tue), pageResources.getString(R.string.i18n_pages_wed), pageResources.getString(R.string.i18n_pages_thu), pageResources.getString(R.string.i18n_pages_fri), pageResources.getString(R.string.i18n_pages_sat), pageResources.getString(R.string.i18n_pages_sun))
                     (1..7).forEach { day ->
                         LiquidGlassChip(
-                            label = "周${dayNames[day - 1]}",
+                            label = pageResources.getString(R.string.i18n_pages_label, dayNames[day - 1]),
                             selected = vm.ruleDaysOfWeek.contains(day),
                             onClick = {
                                 vm.ruleDaysOfWeek = if (vm.ruleDaysOfWeek.contains(day)) {
@@ -890,7 +897,7 @@ private fun RuleEditorSheet(
             LiquidGlassTextField(
                 value = vm.ruleInterceptMessage,
                 onValueChange = { vm.ruleInterceptMessage = it },
-                label = { Text("拦截提示语") },
+                label = { Text(pageResources.getString(R.string.i18n_pages_blocking_message)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
@@ -903,12 +910,12 @@ private fun RuleEditorSheet(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "白名单应用 (${vm.ruleWhitelistApps.size})",
+                    text = pageResources.getString(R.string.i18n_pages_allowed_apps, vm.ruleWhitelistApps.size.toString()),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f)
                 )
                 TextButton(onClick = onShowWhitelistPicker) {
-                    Text("选择")
+                    Text(pageResources.getString(R.string.i18n_pages_select))
                 }
             }
 
@@ -941,7 +948,7 @@ private fun RuleEditorSheet(
                 onClick = onSave,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("保存")
+                Text(pageResources.getString(R.string.i18n_pages_save))
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -955,25 +962,26 @@ private fun WhitelistPickerDialog(
     onDismiss: () -> Unit,
     onConfirm: (List<String>) -> Unit
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     var selectedApps by remember { mutableStateOf(currentWhitelist.toSet()) }
     val appInfoMap by appInfoMapFlow.collectAsState()
     val vm = viewModel<FocusModeVm>()
 
     LiquidGlassAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("选择白名单应用") },
+        title = { Text(pageResources.getString(R.string.i18n_pages_choose_allowed_apps)) },
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 // 搜索框
                 LiquidGlassTextField(
                     value = vm.whitelistSearchQuery,
                     onValueChange = { vm.whitelistSearchQuery = it },
-                    placeholder = { Text("搜索应用") },
+                    placeholder = { Text(pageResources.getString(R.string.i18n_pages_search_apps)) },
                     leadingIcon = { Icon(PerfIcon.Search, null) },
                     trailingIcon = {
                         if (vm.whitelistSearchQuery.isNotEmpty()) {
                             IconButton(onClick = { vm.whitelistSearchQuery = "" }) {
-                                Icon(PerfIcon.Close, "清除")
+                                Icon(PerfIcon.Close, pageResources.getString(R.string.i18n_pages_clear))
                             }
                         }
                     },
@@ -992,7 +1000,7 @@ private fun WhitelistPickerDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("显示系统应用")
+                    Text(pageResources.getString(R.string.i18n_pages_show_system_apps))
                     Switch(
                         checked = vm.showSystemAppsInWhitelist,
                         onCheckedChange = { vm.showSystemAppsInWhitelist = it }
@@ -1066,12 +1074,12 @@ private fun WhitelistPickerDialog(
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(selectedApps.toList()) }) {
-                Text("确定")
+                Text(pageResources.getString(R.string.i18n_pages_ok))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("取消")
+                Text(pageResources.getString(R.string.i18n_pages_cancel))
             }
         }
     )
@@ -1085,6 +1093,7 @@ private fun LockRuleSheet(
     onDismiss: () -> Unit,
     onLock: () -> Unit
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     LiquidGlassModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState()
@@ -1095,7 +1104,7 @@ private fun LockRuleSheet(
                 .padding(16.dp)
         ) {
             Text(
-                text = if (rule.isCurrentlyLocked) "延长锁定" else "锁定规则",
+                text = if (rule.isCurrentlyLocked) pageResources.getString(R.string.i18n_pages_extend_lock) else pageResources.getString(R.string.i18n_pages_lock_rule),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
@@ -1103,7 +1112,7 @@ private fun LockRuleSheet(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "锁定后无法关闭或删除此规则",
+                text = pageResources.getString(R.string.i18n_pages_a_locked_rule_cannot_be_turned),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
             )
@@ -1111,7 +1120,7 @@ private fun LockRuleSheet(
             if (rule.isCurrentlyLocked) {
                 val remainingMinutes = ((rule.lockEndTime - System.currentTimeMillis()) / 60000).coerceAtLeast(0)
                 Text(
-                    text = "当前剩余: ${if (remainingMinutes >= 60) "${remainingMinutes / 60}小时${remainingMinutes % 60}分钟" else "${remainingMinutes}分钟"}",
+                    text = pageResources.getString(R.string.i18n_pages_time_remaining, if (remainingMinutes >= 60) pageResources.getString(R.string.i18n_pages_h_min, (remainingMinutes / 60).toString(), (remainingMinutes % 60).toString()) else pageResources.getString(R.string.i18n_pages_min, remainingMinutes.toString())),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -1121,9 +1130,9 @@ private fun LockRuleSheet(
 
             // 预设时长
             val presets = listOf(
-                480 to "8小时",
-                1440 to "1天",
-                4320 to "3天"
+                480 to pageResources.getString(R.string.i18n_pages_8_hours),
+                1440 to pageResources.getString(R.string.i18n_pages_1_day),
+                4320 to pageResources.getString(R.string.i18n_pages_3_days)
             )
             presets.forEach { (minutes, label) ->
                 Row(
@@ -1161,7 +1170,7 @@ private fun LockRuleSheet(
                     onCheckedChange = { vm.lockState.isCustomLockDuration = it }
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("自定义")
+                Text(pageResources.getString(R.string.i18n_pages_custom))
             }
 
             if (vm.lockState.isCustomLockDuration) {
@@ -1172,7 +1181,7 @@ private fun LockRuleSheet(
                     LiquidGlassTextField(
                         value = vm.lockState.customLockDaysText,
                         onValueChange = { vm.lockState.customLockDaysText = it },
-                        label = { Text("天") },
+                        label = { Text(pageResources.getString(R.string.i18n_pages_days)) },
                         modifier = Modifier.weight(1f),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true
@@ -1180,7 +1189,7 @@ private fun LockRuleSheet(
                     LiquidGlassTextField(
                         value = vm.lockState.customLockHoursText,
                         onValueChange = { vm.lockState.customLockHoursText = it },
-                        label = { Text("小时") },
+                        label = { Text(pageResources.getString(R.string.i18n_pages_hours)) },
                         modifier = Modifier.weight(1f),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true
@@ -1194,7 +1203,7 @@ private fun LockRuleSheet(
                 onClick = onLock,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(if (rule.isCurrentlyLocked) "延长锁定" else "确认锁定")
+                Text(if (rule.isCurrentlyLocked) pageResources.getString(R.string.i18n_pages_extend_lock) else pageResources.getString(R.string.i18n_pages_confirm_lock))
             }
 
             Spacer(modifier = Modifier.height(16.dp))

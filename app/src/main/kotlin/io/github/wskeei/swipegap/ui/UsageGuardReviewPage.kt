@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui
 
+import io.github.wskeei.swipegap.R
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -131,7 +133,7 @@ class UsageGuardReviewVm : BaseViewModel() {
         }.map { summary ->
             DigitalSelfDisciplineReviewUiState.Ready(summary) as DigitalSelfDisciplineReviewUiState
         }.catch {
-            emit(DigitalSelfDisciplineReviewUiState.Error("复盘数据暂时不可用"))
+            emit(DigitalSelfDisciplineReviewUiState.Error(pagesText(R.string.i18n_pages_review_data_temporarily_unavailable)))
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, DigitalSelfDisciplineReviewUiState.Loading)
 
@@ -174,6 +176,7 @@ data object UsageGuardReviewRoute : NavKey
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun UsageGuardReviewPage() {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val mainVm = LocalMainViewModel.current
     val vm = viewModel<UsageGuardReviewVm>()
     val selectedRange by vm.selectedRangeFlow.collectAsState()
@@ -191,7 +194,7 @@ fun UsageGuardReviewPage() {
                 navigationIcon = {
                     PerfIconButton(PerfIcon.ArrowBack, onClick = { mainVm.popPage() })
                 },
-                title = { Text("数字自律复盘") },
+                title = { Text(pageResources.getString(R.string.i18n_pages_self_discipline_review)) },
             )
         },
     ) { padding ->
@@ -222,7 +225,7 @@ fun UsageGuardReviewPage() {
                             },
                             modifier = Modifier.minimumInteractiveComponentSize(),
                         )
-                        Text("复盘范围", style = MaterialTheme.typography.titleSmall)
+                        Text(pageResources.getString(R.string.i18n_pages_review_range), style = MaterialTheme.typography.titleSmall)
                         val ranges = DigitalSelfDisciplineReviewPolicy.Range.entries
                         LiquidGlassSegmentedControl(
                             items = ranges,
@@ -232,7 +235,7 @@ fun UsageGuardReviewPage() {
                             modifier = Modifier.minimumInteractiveComponentSize(),
                         )
                         if (DigitalSelfDisciplineReviewPresentation.showInterceptFilters(selectedType)) {
-                            Text("拦截类型", style = MaterialTheme.typography.titleSmall)
+                            Text(pageResources.getString(R.string.i18n_pages_block_type), style = MaterialTheme.typography.titleSmall)
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -245,7 +248,7 @@ fun UsageGuardReviewPage() {
                                         modifier = Modifier
                                             .minimumInteractiveComponentSize()
                                             .semantics {
-                                                stateDescription = if (selectedFilter == filter) "${filter.label}，已选择" else "${filter.label}，未选择"
+                                                stateDescription = if (selectedFilter == filter) pageResources.getString(R.string.i18n_pages_selected, filter.label) else pageResources.getString(R.string.i18n_pages_not_selected, filter.label)
                                             },
                                     )
                                 }
@@ -256,12 +259,12 @@ fun UsageGuardReviewPage() {
             }
             when (val state = reviewState) {
                 DigitalSelfDisciplineReviewUiState.Loading -> item(key = "loading") {
-                    ReviewSectionCard("正在读取复盘数据", "统计只在本机生成，不会上传。") {
-                        Text("请稍候…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    ReviewSectionCard(pageResources.getString(R.string.i18n_pages_loading_review_data), pageResources.getString(R.string.i18n_pages_statistics_are_generated_on_this_device)) {
+                        Text(pageResources.getString(R.string.i18n_pages_please_wait), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 is DigitalSelfDisciplineReviewUiState.Error -> item(key = "error") {
-                    ReviewSectionCard("暂时无法读取复盘", "原有使用申请功能仍可正常使用。") {
+                    ReviewSectionCard(pageResources.getString(R.string.i18n_pages_could_not_load_review), pageResources.getString(R.string.i18n_pages_usage_requests_still_work_normally)) {
                         Text(state.message, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -269,11 +272,11 @@ fun UsageGuardReviewPage() {
                     val page = DigitalSelfDisciplineReviewPresentation.page(state.summary, selectedMetric)
                     item(key = "overview") { OverviewCard(page) }
                     item(key = "trend") {
-                        ReviewSectionCard("趋势 · ${page.trend.metricLabel}", "本期与上一周期保持同一口径") {
+                        ReviewSectionCard(pageResources.getString(R.string.i18n_pages_trend, page.trend.metricLabel), pageResources.getString(R.string.i18n_pages_uses_the_same_measure_for_both)) {
                             if (selectedType == DigitalSelfDisciplineReviewPolicy.ReviewType.UsageRequest) {
                                 val metrics = listOf(
-                                    DigitalSelfDisciplineReviewPolicy.ReviewMetric.USAGE_RATIO to "间用比",
-                                    DigitalSelfDisciplineReviewPolicy.ReviewMetric.USAGE_GAP to "未使用间隔",
+                                    DigitalSelfDisciplineReviewPolicy.ReviewMetric.USAGE_RATIO to pageResources.getString(R.string.i18n_pages_break_to_use_ratio),
+                                    DigitalSelfDisciplineReviewPolicy.ReviewMetric.USAGE_GAP to pageResources.getString(R.string.i18n_pages_time_between_uses),
                                 )
                                 LiquidGlassSegmentedControl(
                                     items = metrics,
@@ -299,7 +302,8 @@ fun UsageGuardReviewPage() {
 
 @Composable
 private fun OverviewCard(page: DigitalSelfDisciplineReviewPresentation.PagePresentation) {
-    ReviewSectionCard("数据概览", page.coverage.text) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
+    ReviewSectionCard(pageResources.getString(R.string.i18n_pages_overview), page.coverage.text) {
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val compact = maxWidth < 600.dp
             if (compact) {
@@ -331,9 +335,10 @@ private fun ReviewRankedBarList(
     title: String,
     bars: List<DigitalSelfDisciplineReviewPresentation.RankedBar>,
 ) {
-    ReviewSectionCard(title, "按数量排序，比例同时用文字和进度表达") {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
+    ReviewSectionCard(title, pageResources.getString(R.string.i18n_pages_sorted_by_count_with_both_text)) {
         if (bars.isEmpty()) {
-            Text("所选范围暂无分布数据", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(pageResources.getString(R.string.i18n_pages_no_distribution_data_in_this_range), color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             bars.forEach { bar ->
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -353,9 +358,10 @@ private fun ReviewRankedBarList(
 
 @Composable
 private fun RecentRowsCard(rows: List<DigitalSelfDisciplineReviewPresentation.RecentRow>) {
-    ReviewSectionCard("最近明细", "最多显示最近 10 条，不包含申请理由、网址或选择器文本") {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
+    ReviewSectionCard(pageResources.getString(R.string.i18n_pages_recent_details), pageResources.getString(R.string.i18n_pages_shows_up_to_10_records_reasons)) {
         if (rows.isEmpty()) {
-            Text("所选范围暂无明细", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(pageResources.getString(R.string.i18n_pages_no_records_in_this_range), color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             rows.forEach { row ->
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -426,6 +432,7 @@ private fun UsageGuardReviewPagePreviewWideDarkLargeText() {
 
 @Composable
 private fun ReviewPreviewContent(summary: DigitalSelfDisciplineReviewPolicy.ReviewSummary) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val page = DigitalSelfDisciplineReviewPresentation.page(summary)
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
@@ -434,7 +441,7 @@ private fun ReviewPreviewContent(summary: DigitalSelfDisciplineReviewPolicy.Revi
     ) {
         item { OverviewCard(page) }
         item {
-            ReviewSectionCard("趋势 · ${page.trend.metricLabel}", "合成数据预览") {
+            ReviewSectionCard(pageResources.getString(R.string.i18n_pages_trend, page.trend.metricLabel), pageResources.getString(R.string.i18n_pages_preview_with_sample_data)) {
                 DigitalSelfDisciplineTrendChart(page.trend)
             }
         }
@@ -445,10 +452,12 @@ private fun ReviewPreviewContent(summary: DigitalSelfDisciplineReviewPolicy.Revi
     }
 }
 
+@Composable
 private fun previewSummary(
     type: DigitalSelfDisciplineReviewPolicy.ReviewType,
     hasData: Boolean,
 ): DigitalSelfDisciplineReviewPolicy.ReviewSummary {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val zone = ZoneId.of("Asia/Shanghai")
     val bounds = DigitalSelfDisciplineReviewPolicy.rangeBounds(
         DigitalSelfDisciplineReviewPolicy.Range.Today,
@@ -457,16 +466,16 @@ private fun previewSummary(
     )
     val rows = if (type == DigitalSelfDisciplineReviewPolicy.ReviewType.UsageRequest && hasData) {
         listOf(
-            UsageReviewRow(1L, "demo.reader", "阅读应用", listOf("学习"), 30, bounds.startAt + 1_000L, 5, 90L * 60_000L),
-            UsageReviewRow(2L, "demo.reader", "阅读应用", listOf("学习", "其他"), 45, bounds.startAt + 2_000L, 1, 150L * 60_000L),
+            UsageReviewRow(1L, "demo.reader", pageResources.getString(R.string.i18n_pages_reading_app), listOf(pageResources.getString(R.string.i18n_pages_study)), 30, bounds.startAt + 1_000L, 5, 90L * 60_000L),
+            UsageReviewRow(2L, "demo.reader", pageResources.getString(R.string.i18n_pages_reading_app), listOf(pageResources.getString(R.string.i18n_pages_study), pageResources.getString(R.string.i18n_pages_other)), 45, bounds.startAt + 2_000L, 1, 150L * 60_000L),
         )
     } else {
         emptyList()
     }
     val events = if (type == DigitalSelfDisciplineReviewPolicy.ReviewType.InterceptAttempt && hasData) {
         listOf(
-            SelfControlAttemptEvent(1L, "demo.rule", SelfControlAttempt.KIND_SELECTOR_INTERCEPT, "demo.rule", "示例规则", bounds.startAt + 1_000L, 30L * 60_000L),
-            SelfControlAttemptEvent(2L, "demo.rule", SelfControlAttempt.KIND_SELECTOR_INTERCEPT, "demo.rule", "示例规则", bounds.startAt + 2_000L, 45L * 60_000L),
+            SelfControlAttemptEvent(1L, "demo.rule", SelfControlAttempt.KIND_SELECTOR_INTERCEPT, "demo.rule", pageResources.getString(R.string.i18n_pages_sample_rule), bounds.startAt + 1_000L, 30L * 60_000L),
+            SelfControlAttemptEvent(2L, "demo.rule", SelfControlAttempt.KIND_SELECTOR_INTERCEPT, "demo.rule", pageResources.getString(R.string.i18n_pages_sample_rule), bounds.startAt + 2_000L, 45L * 60_000L),
         )
     } else {
         emptyList()

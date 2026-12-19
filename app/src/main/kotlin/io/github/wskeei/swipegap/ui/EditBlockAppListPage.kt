@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui
 
+import io.github.wskeei.swipegap.R
+
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +33,7 @@ data object EditBlockAppListRoute : NavKey
 
 @Composable
 fun EditBlockAppListPage() {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val mainVm = LocalMainViewModel.current
     val context = LocalActivity.current as MainActivity
     val vm = viewModel<EditBlockAppListVm>()
@@ -38,8 +41,8 @@ fun EditBlockAppListPage() {
         if (vm.getChangedSet() != null) {
             context.justHideSoftInput()
             mainVm.dialogFlow.waitResult(
-                title = "提示",
-                text = "当前内容未保存，是否放弃编辑？",
+                title = pageResources.getString(R.string.i18n_pages_notice),
+                text = pageResources.getString(R.string.i18n_pages_discard_your_unsaved_changes),
             )
         } else {
             context.hideSoftInput()
@@ -56,7 +59,7 @@ fun EditBlockAppListPage() {
                     onClick = onBack,
                 )
             },
-            title = { Text(text = "应用白名单") },
+            title = { Text(text = pageResources.getString(R.string.i18n_pages_app_allowlist)) },
             actions = {
                 PerfIconButton(
                     imageVector = PerfIcon.Save,
@@ -64,9 +67,9 @@ fun EditBlockAppListPage() {
                         val newSet = vm.getChangedSet()
                         if (newSet != null) {
                             blockMatchAppListFlow.value = newSet
-                            toast("更新成功")
+                            toast(pageResources.getString(R.string.i18n_pages_updated))
                         } else {
-                            toast("未修改")
+                            toast(pageResources.getString(R.string.i18n_pages_no_changes))
                         }
                         context.hideSoftInput()
                         mainVm.popPage()

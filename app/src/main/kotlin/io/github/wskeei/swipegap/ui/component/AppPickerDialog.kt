@@ -1,5 +1,8 @@
 package io.github.wskeei.swipegap.ui.component
 
+import io.github.wskeei.swipegap.R
+import io.github.wskeei.swipegap.ui.pagesText
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,9 +40,10 @@ fun AppPickerDialog(
     onConfirm: (List<String>) -> Unit,
     singleSelect: Boolean = false,
     excludedApps: Set<String> = emptySet(),
-    titleText: String = if (singleSelect) "选择应用" else "选择应用列表",
-    emptyText: String = "未找到匹配的应用",
+    titleText: String = if (singleSelect) pagesText(R.string.i18n_pages_choose_app) else pagesText(R.string.i18n_pages_choose_apps),
+    emptyText: String = pagesText(R.string.i18n_pages_no_matching_apps),
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     var selectedApps by remember(currentApps) { mutableStateOf(currentApps.toSet()) }
     var searchQuery by remember { mutableStateOf("") }
     var showSystemApps by remember { mutableStateOf(false) }
@@ -75,14 +79,14 @@ fun AppPickerDialog(
                 LiquidGlassTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    label = { Text("搜索应用") },
-                    placeholder = { Text("输入应用名称或包名") },
+                    label = { Text(pageResources.getString(R.string.i18n_pages_search_apps)) },
+                    placeholder = { Text(pageResources.getString(R.string.i18n_pages_enter_an_app_name_or_package)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
                             IconButton(onClick = { searchQuery = "" }) {
-                                Icon(PerfIcon.Close, contentDescription = "清除")
+                                Icon(PerfIcon.Close, contentDescription = pageResources.getString(R.string.i18n_pages_clear))
                             }
                         }
                     },
@@ -104,7 +108,7 @@ fun AppPickerDialog(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "显示系统应用",
+                        text = pageResources.getString(R.string.i18n_pages_show_system_apps),
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
@@ -171,7 +175,7 @@ fun AppPickerDialog(
                                     )
                                     if (appInfo.isSystem) {
                                         Text(
-                                            text = "系统应用",
+                                            text = pageResources.getString(R.string.i18n_pages_system_apps),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
                                         )
@@ -185,12 +189,12 @@ fun AppPickerDialog(
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(selectedApps.toList()) }) {
-                Text("确定")
+                Text(pageResources.getString(R.string.i18n_pages_ok))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("取消")
+                Text(pageResources.getString(R.string.i18n_pages_cancel))
             }
         }
     )

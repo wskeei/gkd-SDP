@@ -1,5 +1,6 @@
 package io.github.wskeei.swipegap.service
 
+import io.github.wskeei.swipegap.R
 import android.provider.Settings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -57,7 +58,7 @@ private suspend fun enableOrRepairA11yService() {
     if (A11yService.isRunning.value) return
     if (!writeSecureSettingsState.updateAndGet()) {
         if (!writeSecureSettingsState.value) {
-            toast("请先授予「写入安全设置权限」")
+            toast(app.getString(R.string.i18n_overlay_grant_the_write_secure_settings_permission_first))
             return
         }
     }
@@ -73,7 +74,7 @@ private suspend fun enableOrRepairA11yService() {
     delay(A11Y_AWAIT_START_TIME)
     // https://github.com/orgs/gkd-kit/discussions/799
     if (!A11yService.isRunning.value) {
-        toast("开启无障碍失败")
+        toast(app.getString(R.string.i18n_overlay_could_not_enable_accessibility))
         accessRestrictedSettingsShowFlow.value = true
     }
 }
@@ -142,7 +143,7 @@ private suspend fun fixA11yService() {
         app.putSecureA11yServices(names)
         delay(A11Y_AWAIT_START_TIME)
         if (currentAppUseA11y && !A11yService.isRunning.value) {
-            toast("重启无障碍失败")
+            toast(app.getString(R.string.i18n_overlay_could_not_restart_accessibility))
             accessRestrictedSettingsShowFlow.value = true
         }
     }

@@ -122,6 +122,8 @@ jobs:
             "system-images;android-35;google_apis;x86_64"
 
       - name: Smoke test minified release APKs
+        env:
+          SWIPEGAP_BILINGUAL_SMOKE: "1"
         run: |
           bash scripts/run-release-apk-smoke-emulator.sh \
             --api 35 \

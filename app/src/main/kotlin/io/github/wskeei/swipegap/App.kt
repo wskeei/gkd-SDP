@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap
 
+import io.github.wskeei.swipegap.util.coreText
+
 import android.app.ActivityManager
 import android.app.AppOpsManager
 import android.app.Application
@@ -108,6 +110,7 @@ class App : Application() {
 
     override fun attachBaseContext(base: Context?) {
         super.attachBaseContext(base)
+        io.github.wskeei.swipegap.util.installCoreTextResolver { resources }
         if (AndroidTarget.P) {
             HiddenApiBypass.addHiddenApiExemptions("L")
         }
@@ -210,6 +213,19 @@ class App : Application() {
             windowManager.defaultDisplay
         }
 
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // Channel IDs and user preferences stay intact; only their localized presentation changes.
+        if (newConfig.locales.toLanguageTags() != channelLocales) refreshChannels()
+    }
+
+    private var channelLocales: String? = null
+
+    private fun refreshChannels() {
+        initChannel()
+        channelLocales = resources.configuration.locales.toLanguageTags()
+    }
+
     override fun onCreate() {
         super.onCreate()
         LogUtils.d()
@@ -241,7 +257,7 @@ class App : Application() {
         }
         initToast()
         initStore()
-        initChannel()
+        refreshChannels()
         initAppState()
         initA11yFeat()
         initShizuku()

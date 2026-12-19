@@ -1,5 +1,8 @@
 package io.github.wskeei.swipegap.data
 
+import io.github.wskeei.swipegap.R
+import io.github.wskeei.swipegap.util.localizedCoreText
+
 import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Delete
@@ -110,9 +113,9 @@ data class FocusRule(
         val hours = durationMinutes / 60
         val minutes = durationMinutes % 60
         return when {
-            hours > 0 && minutes > 0 -> "${hours}小时${minutes}分钟"
-            hours > 0 -> "${hours}小时"
-            else -> "${minutes}分钟"
+            hours > 0 && minutes > 0 -> localizedCoreText(R.string.i18n_core_h_min, hours, minutes)
+            hours > 0 -> localizedCoreText(R.string.i18n_core_h, hours)
+            else -> localizedCoreText(R.string.i18n_core_min, minutes)
         }
     }
 

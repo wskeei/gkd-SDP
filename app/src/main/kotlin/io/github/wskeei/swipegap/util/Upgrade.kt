@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.util
 
+import io.github.wskeei.swipegap.R
+
 import android.content.Intent
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -60,12 +62,12 @@ class UpdateStatus(val scope: CoroutineScope) {
         checkUpdatingMutex.whenUnLock {
             lastCheckTime = System.currentTimeMillis()
             if (!NetworkUtils.isAvailable()) {
-                error("网络不可用")
+                error(localizedCoreText(R.string.i18n_core_network_unavailable))
             }
             val beta = storeFlow.value.updateChannel == UpdateChannelOption.Beta.value
             val newVersion = GitHubReleaseUpdateSource.fetchLatest(client, beta)
             if (newVersion == null || !GitHubReleaseUpdateSource.isNewer(newVersion, META.versionCode)) {
-                if (manual) toast("暂无更新")
+                if (manual) toast(localizedCoreText(R.string.i18n_core_no_updates))
                 return@launchTry
             }
             if (!manual && ignoreVersionListFlow.value.contains(newVersion.versionCode)) return@launchTry
@@ -95,7 +97,7 @@ class UpdateStatus(val scope: CoroutineScope) {
                 val channel = client.get(newVersion.downloadUrl) {
                 }.also { response ->
                     require(response.status.value in 200..299) {
-                        "下载文件请求失败：HTTP ${response.status.value}"
+                        localizedCoreText(R.string.i18n_core_download_request_failed_http, response.status.value)
                     }
                 }.bodyAsChannel()
                 try {
@@ -105,7 +107,7 @@ class UpdateStatus(val scope: CoroutineScope) {
                             if (count == -1) break
                             if (count == 0) continue
                             require(bytesReceived + count <= newVersion.fileSize) {
-                                "下载文件超过 manifest 声明大小"
+                                localizedCoreText(R.string.i18n_core_download_exceeds_the_size_declared_in_the_manifest)
                             }
                             output.write(buffer, 0, count)
                             digest.update(buffer, 0, count)
@@ -121,14 +123,14 @@ class UpdateStatus(val scope: CoroutineScope) {
                     channel.cancel(null)
                 }
                 require(bytesReceived == newVersion.fileSize) {
-                    "下载文件大小校验失败：${bytesReceived} != ${newVersion.fileSize}"
+                    localizedCoreText(R.string.i18n_core_download_size_mismatch, bytesReceived, newVersion.fileSize)
                 }
                 val actualSha256 = digest.digest().joinToString("") { byte -> "%02x".format(byte) }
                 require(actualSha256.equals(newVersion.sha256, ignoreCase = true)) {
-                    "下载文件 SHA-256 校验失败"
+                    localizedCoreText(R.string.i18n_core_download_sha_256_verification_failed)
                 }
                 check(partialFile.renameTo(apkFile)) {
-                    "无法保存下载文件"
+                    localizedCoreText(R.string.i18n_core_could_not_save_the_download)
                 }
                 if (downloadStatusFlow.value is LoadStatus.Loading) {
                     downloadStatusFlow.value = LoadStatus.Success(apkFile)
@@ -155,7 +157,7 @@ class UpdateStatus(val scope: CoroutineScope) {
             }
             LiquidGlassAlertDialog(
                 title = {
-                    Text(text = "新版本")
+                    Text(text = localizedCoreText(R.string.i18n_core_new_version))
                 },
                 text = {
                     Text(
@@ -172,12 +174,12 @@ class UpdateStatus(val scope: CoroutineScope) {
                         newVersionFlow.value = null
                         startDownload(newVersionVal)
                     }) {
-                        Text(text = "下载更新")
+                        Text(text = localizedCoreText(R.string.i18n_core_download_update))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { newVersionFlow.value = null }) {
-                        Text(text = "取消")
+                        Text(text = localizedCoreText(R.string.i18n_core_cancel))
                     }
                     if (!lastManual) {
                         TextButton(onClick = {
@@ -185,9 +187,9 @@ class UpdateStatus(val scope: CoroutineScope) {
                             ignoreVersionListFlow.update {
                                 it + newVersionVal.versionCode
                             }
-                            toast("已忽略此版本")
+                            toast(localizedCoreText(R.string.i18n_core_version_ignored))
                         }) {
-                            Text(text = "忽略")
+                            Text(text = localizedCoreText(R.string.i18n_core_ignore))
                         }
                     }
                 },
@@ -198,7 +200,7 @@ class UpdateStatus(val scope: CoroutineScope) {
             when (downloadStatusVal) {
                 is LoadStatus.Loading -> {
                     LiquidGlassAlertDialog(
-                        title = { Text(text = "下载中") },
+                        title = { Text(text = localizedCoreText(R.string.i18n_core_downloading)) },
                         text = {
                             LinearProgressIndicator(
                                 progress = { downloadStatusVal.progress },
@@ -208,11 +210,11 @@ class UpdateStatus(val scope: CoroutineScope) {
                         confirmButton = {
                             TextButton(onClick = {
                                 downloadStatusFlow.value = LoadStatus.Failure(
-                                    Exception("终止下载")
+                                    Exception(localizedCoreText(R.string.i18n_core_stop_download))
                                 )
                                 downloadJob?.cancel()
                             }) {
-                                Text(text = "终止下载")
+                                Text(text = localizedCoreText(R.string.i18n_core_stop_download))
                             }
                         },
                     )
@@ -220,7 +222,7 @@ class UpdateStatus(val scope: CoroutineScope) {
 
                 is LoadStatus.Failure -> {
                     LiquidGlassAlertDialog(
-                        title = { Text(text = "下载失败") },
+                        title = { Text(text = localizedCoreText(R.string.i18n_core_download_failed)) },
                         text = {
                             Text(text = downloadStatusVal.exception.let {
                                 it.message ?: it.toString()
@@ -231,7 +233,7 @@ class UpdateStatus(val scope: CoroutineScope) {
                             TextButton(onClick = {
                                 downloadStatusFlow.value = null
                             }) {
-                                Text(text = "关闭")
+                                Text(text = localizedCoreText(R.string.i18n_core_close))
                             }
                         },
                     )
@@ -239,23 +241,23 @@ class UpdateStatus(val scope: CoroutineScope) {
 
                 is LoadStatus.Success -> {
                     LiquidGlassAlertDialog(
-                        title = { Text(text = "下载完毕") },
+                        title = { Text(text = localizedCoreText(R.string.i18n_core_download_complete)) },
                         text = {
-                            Text(text = "可继续选择安装新版本")
+                            Text(text = localizedCoreText(R.string.i18n_core_ready_to_install_the_new_version))
                         },
                         onDismissRequest = {},
                         dismissButton = {
                             TextButton(onClick = {
                                 downloadStatusFlow.value = null
                             }) {
-                                Text(text = "关闭")
+                                Text(text = localizedCoreText(R.string.i18n_core_close))
                             }
                         },
                         confirmButton = {
                             TextButton(onClick = throttle {
                                 installApk(downloadStatusVal.result)
                             }) {
-                                Text(text = "安装")
+                                Text(text = localizedCoreText(R.string.i18n_core_install))
                             }
                         })
                 }

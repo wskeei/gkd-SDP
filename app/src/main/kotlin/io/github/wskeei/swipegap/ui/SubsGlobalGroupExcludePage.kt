@@ -91,6 +91,7 @@ data class SubsGlobalGroupExcludeRoute(
 
 @Composable
 fun SubsGlobalGroupExcludePage(route: SubsGlobalGroupExcludeRoute) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val subsItemId = route.subsItemId
     val groupKey = route.groupKey
 
@@ -122,8 +123,8 @@ fun SubsGlobalGroupExcludePage(route: SubsGlobalGroupExcludeRoute) {
         context.justHideSoftInput()
         if (vm.changedValue != null) {
             mainVm.dialogFlow.waitResult(
-                title = "提示",
-                text = "当前内容未保存，是否放弃编辑？",
+                title = pageResources.getString(R.string.i18n_pages_notice),
+                text = pageResources.getString(R.string.i18n_pages_discard_your_unsaved_changes),
             )
         }
         editable = false
@@ -160,13 +161,13 @@ fun SubsGlobalGroupExcludePage(route: SubsGlobalGroupExcludeRoute) {
                             onValueChange = { newValue ->
                                 searchStr = newValue.trim()
                             },
-                            hint = "请输入应用名称/ID",
+                            hint = pageResources.getString(R.string.i18n_pages_search_by_app_name_or_id),
                             modifier = Modifier.autoFocus(),
                         )
                     } else {
                         TowLineText(
                             title = group.name,
-                            subtitle = "编辑禁用",
+                            subtitle = pageResources.getString(R.string.i18n_pages_edit_exclusions),
                             modifier = Modifier.noRippleClickable { vm.resetKey.intValue++ }
                         )
                     }
@@ -189,9 +190,9 @@ fun SubsGlobalGroupExcludePage(route: SubsGlobalGroupExcludeRoute) {
                                             exclude = newExclude.stringify()
                                         )
                                         DbSet.subsConfigDao.insert(subsConfig)
-                                        toast("更新成功")
+                                        toast(pageResources.getString(R.string.i18n_pages_updated))
                                     } else {
-                                        toast("未修改")
+                                        toast(pageResources.getString(R.string.i18n_pages_no_changes))
                                     }
                                     context.justHideSoftInput()
                                     editable = false
@@ -230,7 +231,7 @@ fun SubsGlobalGroupExcludePage(route: SubsGlobalGroupExcludeRoute) {
                                         expanded = expanded,
                                         onDismissRequest = { expanded = false }
                                     ) {
-                                        MenuGroupCard(inTop = true, title = "排序") {
+                                        MenuGroupCard(inTop = true, title = pageResources.getString(R.string.i18n_pages_sort)) {
                                             var sortType by vm.sortTypeFlow.asMutableState()
                                             AppSortOption.objects.forEach { option ->
                                                 MenuItemRadioButton(
@@ -240,7 +241,7 @@ fun SubsGlobalGroupExcludePage(route: SubsGlobalGroupExcludeRoute) {
                                                 )
                                             }
                                         }
-                                        MenuGroupCard(title = "分组") {
+                                        MenuGroupCard(title = pageResources.getString(R.string.i18n_pages_grouping)) {
                                             var appGroupType by vm.appGroupTypeFlow.asMutableState()
                                             AppGroupOption.normalObjects.forEach { option ->
                                                 val newValue = option.invert(appGroupType)
@@ -252,13 +253,13 @@ fun SubsGlobalGroupExcludePage(route: SubsGlobalGroupExcludeRoute) {
                                                 )
                                             }
                                         }
-                                        MenuGroupCard(title = "筛选") {
+                                        MenuGroupCard(title = pageResources.getString(R.string.i18n_pages_filter)) {
                                             MenuItemCheckbox(
-                                                text = "内置禁用",
+                                                text = pageResources.getString(R.string.i18n_pages_built_in_exclusions),
                                                 stateFlow = vm.showInnerDisabledAppFlow,
                                             )
                                             MenuItemCheckbox(
-                                                text = "白名单",
+                                                text = pageResources.getString(R.string.i18n_pages_allowlist),
                                                 stateFlow = vm.showBlockAppFlow,
                                             )
                                         }
@@ -276,7 +277,7 @@ fun SubsGlobalGroupExcludePage(route: SubsGlobalGroupExcludeRoute) {
                     editable = !editable
                 },
                 imageVector = PerfIcon.Edit,
-                contentDescription = "编辑禁用名单"
+                contentDescription = pageResources.getString(R.string.i18n_pages_edit_exclusion_list)
             )
         }
     ) { contentPadding ->
@@ -367,7 +368,7 @@ fun SubsGlobalGroupExcludePage(route: SubsGlobalGroupExcludeRoute) {
                 item(ListPlaceholder.KEY, ListPlaceholder.TYPE) {
                     Spacer(modifier = Modifier.height(EmptyHeight))
                     if (showAppInfos.isEmpty() && searchStr.isNotEmpty()) {
-                        EmptyText(text = if (vm.appFilter.showAllAppFlow.collectAsState().value) "暂无搜索结果" else "暂无搜索结果，或修改筛选")
+                        EmptyText(text = if (vm.appFilter.showAllAppFlow.collectAsState().value) pageResources.getString(R.string.i18n_pages_no_results) else pageResources.getString(R.string.i18n_pages_no_matches_try_different_filters))
                         Spacer(modifier = Modifier.height(EmptyHeight / 2))
                     }
                 }
@@ -399,12 +400,4 @@ fun getGlobalGroupChecked(
     return group.matchAnyApp ?: true
 }
 
-private val tipText = """
-以换行或英文逗号分割每条禁用
-示例1-禁用单个页面
-appId/activityId
-示例2-禁用整个应用(移除/)
-appId
-示例3-开启此应用(前置!)
-!appId
-""".trimIndent()
+private val tipText: String get() = pagesText(R.string.i18n_pages_separate_entries_with_a_new_line).trimIndent()

@@ -1,5 +1,6 @@
 package io.github.wskeei.swipegap.ui.home
 
+import androidx.compose.ui.platform.LocalResources
 import android.view.KeyEvent
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
@@ -118,6 +119,7 @@ import io.github.wskeei.swipegap.util.toast
 
 @Composable
 fun useSettingsPage(): ScaffoldExt {
+    val homeResources = LocalResources.current
     val mainVm = LocalMainViewModel.current
     val context = LocalActivity.current as MainActivity
     val store by storeFlow.collectAsState()
@@ -138,11 +140,11 @@ fun useSettingsPage(): ScaffoldExt {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(text = "触发提示")
+                    Text(text = homeResources.getString(R.string.i18n_home_rule_notifications))
                     PerfIconButton(
                         imageVector = PerfIcon.HelpOutline,
-                        contentDescription = "文案规则",
-                        onClickLabel = "打开文案规则弹窗",
+                        contentDescription = homeResources.getString(R.string.i18n_home_template_variables),
+                        onClickLabel = homeResources.getString(R.string.i18n_home_show_template_variables),
                         onClick = throttle {
                             showToastInputDlg = false
                             val confirmAction = {
@@ -150,8 +152,8 @@ fun useSettingsPage(): ScaffoldExt {
                                 showToastInputDlg = true
                             }
                             mainVm.dialogFlow.updateDialogOptions(
-                                title = "文案规则",
-                                text = $$"触发文案支持变量替换，规则如下\n${1} 子规则名称\n${2} 规则名称\n${3} 触发次数\n\n示例模板\n${1}/${2}/${3}\n\n替换结果\n子规则a/规则A/3",
+                                title = homeResources.getString(R.string.i18n_home_template_variables),
+                                text = homeResources.getString(R.string.i18n_home_use_variables_in_the_notification_text_n),
                                 confirmAction = confirmAction,
                                 onDismissRequest = confirmAction,
                             )
@@ -163,7 +165,7 @@ fun useSettingsPage(): ScaffoldExt {
                 LiquidGlassTextField(
                     value = value,
                     placeholder = {
-                        Text(text = "请输入提示内容")
+                        Text(text = homeResources.getString(R.string.i18n_home_enter_notification_text))
                     },
                     onValueChange = {
                         value = it.take(maxCharLen)
@@ -186,16 +188,16 @@ fun useSettingsPage(): ScaffoldExt {
                 TextButton(enabled = value.isNotEmpty(), onClick = {
                     if (value != storeFlow.value.actionToast) {
                         storeFlow.update { it.copy(actionToast = value) }
-                        toast("更新成功")
+                        toast(homeResources.getString(R.string.i18n_home_updated))
                     }
                     showToastInputDlg = false
                 }) {
-                    Text(text = "确认")
+                    Text(text = homeResources.getString(R.string.i18n_home_confirm))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showToastInputDlg = false }) {
-                    Text(text = "取消")
+                    Text(text = homeResources.getString(R.string.i18n_home_cancel))
                 }
             }
         )
@@ -213,11 +215,11 @@ fun useSettingsPage(): ScaffoldExt {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(text = "通知文案")
+                    Text(text = homeResources.getString(R.string.i18n_home_notification_text))
                     PerfIconButton(
                         imageVector = PerfIcon.HelpOutline,
-                        contentDescription = "文案规则",
-                        onClickLabel = "打开文案规则弹窗",
+                        contentDescription = homeResources.getString(R.string.i18n_home_template_variables),
+                        onClickLabel = homeResources.getString(R.string.i18n_home_show_template_variables),
                         onClick = throttle {
                             showNotifTextInputDlg = false
                             val confirmAction = {
@@ -225,8 +227,8 @@ fun useSettingsPage(): ScaffoldExt {
                                 showNotifTextInputDlg = true
                             }
                             mainVm.dialogFlow.updateDialogOptions(
-                                title = "文案规则",
-                                text = $$"通知文案支持变量替换，规则如下\n${i} 全局规则数\n${k} 应用数\n${u} 应用规则数\n${n} 触发次数\n\n示例模板\n${i}全局/${k}应用/${u}规则/${n}触发\n\n替换结果\n0全局/1应用/2规则/3触发",
+                                title = homeResources.getString(R.string.i18n_home_template_variables),
+                                text = homeResources.getString(R.string.i18n_home_use_variables_in_the_notification_text_n_alt),
                                 confirmAction = confirmAction,
                                 onDismissRequest = confirmAction,
                             )
@@ -241,9 +243,9 @@ fun useSettingsPage(): ScaffoldExt {
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     CustomOutlinedTextField(
-                        label = { Text("主标题") },
+                        label = { Text(homeResources.getString(R.string.i18n_home_title)) },
                         value = titleValue,
-                        placeholder = { Text(text = "请输入内容，支持变量替换") },
+                        placeholder = { Text(text = homeResources.getString(R.string.i18n_home_enter_text_template_variables_are_supported)) },
                         onValueChange = {
                             titleValue = (if (it.length > titleMaxLen) it.take(titleMaxLen) else it)
                                 .filter { c -> c !in "\n\r" }
@@ -261,9 +263,9 @@ fun useSettingsPage(): ScaffoldExt {
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     CustomOutlinedTextField(
-                        label = { Text("副标题") },
+                        label = { Text(homeResources.getString(R.string.i18n_home_subtitle)) },
                         value = textValue,
-                        placeholder = { Text(text = "请输入内容，支持变量替换") },
+                        placeholder = { Text(text = homeResources.getString(R.string.i18n_home_enter_text_template_variables_are_supported)) },
                         onValueChange = {
                             textValue = if (it.length > textMaxLen) it.take(textMaxLen) else it
                         },
@@ -295,19 +297,19 @@ fun useSettingsPage(): ScaffoldExt {
                                 customNotifText = textValue
                             )
                         }
-                        toast("更新成功")
+                        toast(homeResources.getString(R.string.i18n_home_updated))
                     }
                     showNotifTextInputDlg = false
                 }) {
                     Text(
-                        text = "确认",
+                        text = homeResources.getString(R.string.i18n_home_confirm),
                     )
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showNotifTextInputDlg = false }) {
                     Text(
-                        text = "取消",
+                        text = homeResources.getString(R.string.i18n_home_cancel),
                     )
                 }
             })
@@ -322,13 +324,13 @@ fun useSettingsPage(): ScaffoldExt {
         TextListDialog(
             onDismiss = { vm.showBackupDlgFlow.value = false },
             textList = listOf(
-                "导入备份" to vm.viewModelScope.launchAsFn(Dispatchers.IO) {
+                homeResources.getString(R.string.i18n_home_import_backup) to vm.viewModelScope.launchAsFn(Dispatchers.IO) {
                     val uri = context.pickFile("application/zip")
                     if (uri != null) {
                         BackupUtils.importBackUpData(uri)
                     }
                 },
-                "导出备份" to {
+                homeResources.getString(R.string.i18n_home_export_backup) to {
                     vm.showExportBackupDlgFlow.value = true
                 },
             )
@@ -338,11 +340,11 @@ fun useSettingsPage(): ScaffoldExt {
         TextListDialog(
             onDismiss = { vm.showExportBackupDlgFlow.value = false },
             textList = listOf(
-                "分享到其他应用" to vm.viewModelScope.launchAsFn(Dispatchers.IO) {
+                homeResources.getString(R.string.i18n_home_share_with_another_app) to vm.viewModelScope.launchAsFn(Dispatchers.IO) {
                     val file = BackupUtils.exportBackUpData()
-                    context.shareFile(file, "分享备份文件")
+                    context.shareFile(file, homeResources.getString(R.string.i18n_home_share_backup_file))
                 },
-                "保存到下载" to vm.viewModelScope.launchAsFn(Dispatchers.IO) {
+                homeResources.getString(R.string.i18n_home_save_to_downloads) to vm.viewModelScope.launchAsFn(Dispatchers.IO) {
                     val file = BackupUtils.exportBackUpData()
                     context.saveFileToDownloads(file)
                 },
@@ -389,32 +391,32 @@ fun useSettingsPage(): ScaffoldExt {
                     collapseFraction = { largeTitleCollapse },
                     modifier = Modifier.padding(horizontal = itemHorizontalPadding),
                 )
-            LiquidGlassSectionHeader(title = "自律管理")
+            LiquidGlassSectionHeader(title = homeResources.getString(R.string.i18n_home_self_control))
             LiquidGlassGroupedCard(
                 modifier = Modifier.padding(horizontal = itemHorizontalPadding),
             ) {
                 SettingItem(
                     title = APP_LIST_TITLE,
-                    subtitle = "查看应用规则，管理白名单",
+                    subtitle = homeResources.getString(R.string.i18n_home_view_app_rules_and_manage_the_allowlist),
                     onClick = { mainVm.navigatePage(AppListRoute) },
                 )
                 LiquidGlassInsetDivider()
                 SettingItem(
-                    title = "数字自律",
+                    title = homeResources.getString(R.string.i18n_home_digital_self_control),
                     onClick = { mainVm.navigatePage(FocusLockRoute) },
                 )
             }
 
-            LiquidGlassSectionHeader(title = "常规")
+            LiquidGlassSectionHeader(title = homeResources.getString(R.string.i18n_home_general))
             LiquidGlassGroupedCard(
                 modifier = Modifier.padding(horizontal = itemHorizontalPadding),
             ) {
                 val showToastSettingsDlg by vm.showToastSettingsDlgFlow.asMutableState()
                 TextSwitch(
-                    title = "触发提示",
+                    title = homeResources.getString(R.string.i18n_home_rule_notifications),
                     subtitle = store.actionToast,
                     checked = store.toastWhenClick,
-                    onClickLabel = "打开触发提示弹窗",
+                    onClickLabel = homeResources.getString(R.string.i18n_home_edit_rule_notifications),
                     onClick = {
                         showToastInputDlg = true
                     },
@@ -422,10 +424,10 @@ fun useSettingsPage(): ScaffoldExt {
                         PerfCustomIconButton(
                             size = 32.dp,
                             iconSize = 20.dp,
-                            onClickLabel = "打开提示设置弹窗",
+                            onClickLabel = homeResources.getString(R.string.i18n_home_open_notification_options),
                             onClick = { vm.showToastSettingsDlgFlow.update { !it } },
                             id = R.drawable.ic_page_info,
-                            contentDescription = "提示设置",
+                            contentDescription = homeResources.getString(R.string.i18n_home_notification_options),
                             tint = if (showToastSettingsDlg) MaterialTheme.colorScheme.primary else LocalContentColor.current,
                         )
                     },
@@ -439,13 +441,13 @@ fun useSettingsPage(): ScaffoldExt {
                     Column {
                         LiquidGlassInsetDivider()
                         TextSwitch(
-                            title = "提示样式",
-                            subtitle = "使用系统样式",
-                            suffix = "查看限制",
+                            title = homeResources.getString(R.string.i18n_home_notification_style),
+                            subtitle = homeResources.getString(R.string.i18n_home_use_system_style),
+                            suffix = homeResources.getString(R.string.i18n_home_view_limitations),
                             onSuffixClick = {
                                 mainVm.dialogFlow.updateDialogOptions(
-                                    title = "限制说明",
-                                    text = "系统 Toast 存在频率限制, 触发过于频繁会被系统强制不显示\n\n如果只使用开屏一类低频率规则可使用系统提示, 否则建议关闭此项使用自定义样式提示",
+                                    title = homeResources.getString(R.string.i18n_home_system_limitations),
+                                    text = homeResources.getString(R.string.i18n_home_android_limits_how_often_system_toasts_appear),
                                 )
                             },
                             checked = store.useSystemToast,
@@ -456,15 +458,15 @@ fun useSettingsPage(): ScaffoldExt {
                             })
                         LiquidGlassInsetDivider()
                         TextSwitch(
-                            title = "轨迹提示",
-                            subtitle = "显示触发位置信息",
+                            title = homeResources.getString(R.string.i18n_home_show_touch_trails),
+                            subtitle = homeResources.getString(R.string.i18n_home_show_where_an_action_occurred),
                             checked = TrackService.isRunning.collectAsState().value,
                             onCheckedChange = vm.viewModelScope.launchAsFn<Boolean> {
                                 if (it) {
                                     mainVm.dialogFlow.waitResult(
-                                        title = "使用须知",
-                                        text = "开启「轨迹提示」后点击或滑动后会在屏幕上使用悬浮窗绘制轨迹(一段时间后消失)，如果新触摸事件恰好在悬浮窗区域内，可能会被目标应用拒绝，从而导致点击或滑动无响应",
-                                        confirmText = "继续",
+                                        title = homeResources.getString(R.string.i18n_home_before_you_enable_this),
+                                        text = homeResources.getString(R.string.i18n_home_shows_a_temporary_overlay_marking_each_tap),
+                                        confirmText = homeResources.getString(R.string.i18n_home_continue),
                                     )
                                     requiredPermission(context, foregroundServiceSpecialUseState)
                                     requiredPermission(context, notificationState)
@@ -481,14 +483,14 @@ fun useSettingsPage(): ScaffoldExt {
                 LiquidGlassInsetDivider()
                 val subsStatus by vm.subsStatusFlow.collectAsState()
                 TextSwitch(
-                    title = "通知文案",
+                    title = homeResources.getString(R.string.i18n_home_notification_text),
                     subtitle = if (store.useCustomNotifText) {
                         store.customNotifTitle + " / " + store.customNotifText
                     } else {
                         subsStatus
                     },
                     checked = store.useCustomNotifText,
-                    onClickLabel = "打开修改通知文案弹窗",
+                    onClickLabel = homeResources.getString(R.string.i18n_home_edit_notification_text),
                     onClick = { showNotifTextInputDlg = true },
                     onCheckedChange = {
                         storeFlow.value = store.copy(
@@ -498,15 +500,15 @@ fun useSettingsPage(): ScaffoldExt {
 
                 LiquidGlassInsetDivider()
                 TextSwitch(
-                    title = "后台隐藏",
-                    subtitle = "在「最近任务」隐藏卡片",
+                    title = homeResources.getString(R.string.i18n_home_hide_from_recents),
+                    subtitle = homeResources.getString(R.string.i18n_home_hide_the_task_card_in_recents),
                     checked = store.excludeFromRecents,
                     onCheckedChange = vm.viewModelScope.launchAsFn<Boolean> {
                         if (it) {
                             mainVm.dialogFlow.waitResult(
-                                title = "后台隐藏",
-                                text = "隐藏卡片后可能导致部分设备无法给任务卡片加锁后台，建议先加锁后再隐藏，若已加锁或没有锁后台机制请继续",
-                                confirmText = "继续",
+                                title = homeResources.getString(R.string.i18n_home_hide_from_recents),
+                                text = homeResources.getString(R.string.i18n_home_hiding_the_card_can_prevent_some_devices),
+                                confirmText = homeResources.getString(R.string.i18n_home_continue),
                             )
                         }
                         storeFlow.value = store.copy(
@@ -520,13 +522,13 @@ fun useSettingsPage(): ScaffoldExt {
                 storeFlow.mapState(scope) { it.enableBlockA11yAppList }.debounce(300)
                     .stateIn(scope, SharingStarted.Eagerly, store.enableBlockA11yAppList)
             }.collectAsState()
-            LiquidGlassSectionHeader(title = "无障碍")
+            LiquidGlassSectionHeader(title = homeResources.getString(R.string.i18n_home_accessibility))
             LiquidGlassGroupedCard(
                 modifier = Modifier.padding(horizontal = itemHorizontalPadding),
             ) {
                 TextSwitch(
-                    title = "局部关闭",
-                    subtitle = "白名单内关闭服务",
+                    title = homeResources.getString(R.string.i18n_home_pause_for_selected_apps),
+                    subtitle = homeResources.getString(R.string.i18n_home_pause_the_service_in_allowlisted_apps),
                     checked = store.enableBlockA11yAppList && shizukuContextFlow.collectAsState().value.ok,
                     onCheckedChange = vm.viewModelScope.launchAsFn<Boolean> {
                         if (it) {
@@ -540,19 +542,19 @@ fun useSettingsPage(): ScaffoldExt {
                 AnimatedVisibility(visible = lazyOn.value) {
                     Column {
                         LiquidGlassInsetDivider()
-                        SettingItem(title = "白名单", onClickLabel = "进入无障碍白名单页面", onClick = {
+                        SettingItem(title = homeResources.getString(R.string.i18n_home_allowlist), onClickLabel = homeResources.getString(R.string.i18n_home_open_the_accessibility_allowlist), onClick = {
                             mainVm.navigatePage(BlockA11yAppListRoute)
                         })
                     }
                 }
             }
 
-            LiquidGlassSectionHeader(title = "外观")
+            LiquidGlassSectionHeader(title = homeResources.getString(R.string.i18n_home_appearance))
             LiquidGlassGroupedCard(
                 modifier = Modifier.padding(horizontal = itemHorizontalPadding),
             ) {
                 TextMenu(
-                    title = "深色模式",
+                    title = homeResources.getString(R.string.i18n_home_dark_mode),
                     option = DarkThemeOption.objects.findOption(store.enableDarkTheme),
                     onOptionChange = {
                         storeFlow.update { s -> s.copy(enableDarkTheme = it.value) }
@@ -562,8 +564,8 @@ fun useSettingsPage(): ScaffoldExt {
                 if (AndroidTarget.S) {
                     LiquidGlassInsetDivider()
                     TextSwitch(
-                        title = "动态配色",
-                        subtitle = "将系统主题强调色融合到液态玻璃外观",
+                        title = homeResources.getString(R.string.i18n_home_dynamic_colors),
+                        subtitle = homeResources.getString(R.string.i18n_home_use_the_system_accent_color_in_liquid),
                         checked = store.enableDynamicColor,
                         onCheckedChange = {
                             storeFlow.update { s -> s.copy(enableDynamicColor = it) }
@@ -573,8 +575,8 @@ fun useSettingsPage(): ScaffoldExt {
 
                 LiquidGlassInsetDivider()
                 TextSwitch(
-                    title = "降低透明度",
-                    subtitle = "将液态玻璃浮层切换为高对比度不透明材质",
+                    title = homeResources.getString(R.string.i18n_home_reduce_transparency),
+                    subtitle = homeResources.getString(R.string.i18n_home_use_high_contrast_opaque_surfaces_for_liquid),
                     checked = store.reduceTransparency,
                     onCheckedChange = {
                         storeFlow.update { s -> s.copy(reduceTransparency = it) }
@@ -582,19 +584,19 @@ fun useSettingsPage(): ScaffoldExt {
                 )
             }
 
-            LiquidGlassSectionHeader(title = "其他")
+            LiquidGlassSectionHeader(title = homeResources.getString(R.string.i18n_home_other))
             LiquidGlassGroupedCard(
                 modifier = Modifier.padding(horizontal = itemHorizontalPadding),
             ) {
-                SettingItem(title = "高级设置", onClick = {
+                SettingItem(title = homeResources.getString(R.string.i18n_home_advanced_settings), onClick = {
                     mainVm.navigatePage(AdvancedPageRoute)
                 })
                 LiquidGlassInsetDivider()
-                SettingItem(title = "备份恢复", onClick = {
+                SettingItem(title = homeResources.getString(R.string.i18n_home_backup_and_restore), onClick = {
                     vm.showBackupDlgFlow.value = true
                 })
                 LiquidGlassInsetDivider()
-                SettingItem(title = "关于", onClick = {
+                SettingItem(title = homeResources.getString(R.string.i18n_home_about), onClick = {
                     mainVm.navigatePage(AboutRoute)
                 })
             }
@@ -607,6 +609,7 @@ fun useSettingsPage(): ScaffoldExt {
 
 @Composable
 private fun BlockA11yDialog(onDismissRequest: () -> Unit) = FullscreenDialog(onDismissRequest) {
+    val homeResources = LocalResources.current
     val mainVm = LocalMainViewModel.current
     val statusRunning by StatusService.isRunning.collectAsState()
     val shizukuContext by shizukuContextFlow.collectAsState()
@@ -618,12 +621,12 @@ private fun BlockA11yDialog(onDismissRequest: () -> Unit) = FullscreenDialog(onD
                 navigationIcon = {
                     PerfIconButton(
                         imageVector = PerfIcon.Close,
-                        onClickLabel = "关闭弹窗",
+                        onClickLabel = homeResources.getString(R.string.i18n_home_close_dialog),
                         onClick = onDismissRequest,
                     )
                 },
                 title = {
-                    Text(text = "局部关闭")
+                    Text(text = homeResources.getString(R.string.i18n_home_pause_for_selected_apps))
                 },
             )
         },
@@ -638,7 +641,7 @@ private fun BlockA11yDialog(onDismissRequest: () -> Unit) = FullscreenDialog(onD
                         storeFlow.update { it.copy(enableBlockA11yAppList = true) }
                     },
                 ) {
-                    Text(text = "继续")
+                    Text(text = homeResources.getString(R.string.i18n_home_continue))
                 }
             }
         },
@@ -651,23 +654,23 @@ private fun BlockA11yDialog(onDismissRequest: () -> Unit) = FullscreenDialog(onD
                 .padding(horizontal = itemHorizontalPadding)
         ) {
             CompositionLocalProvider(LocalTextStyle provides MaterialTheme.typography.bodyMedium) {
-                Text(text = "「局部关闭」可在白名单应用内关闭服务，来解决界面异常，游戏掉帧或无障碍检测的问题")
+                Text(text = homeResources.getString(R.string.i18n_home_pause_the_service_in_allowlisted_apps_to))
                 Spacer(modifier = Modifier.height(16.dp))
-                Text(text = "使用须知", style = MaterialTheme.typography.titleMedium)
+                Text(text = homeResources.getString(R.string.i18n_home_before_you_enable_this), style = MaterialTheme.typography.titleMedium)
                 Column(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    RequiredTextItem(text = "切换服务会造成短暂触摸卡顿，请自行测试后再编辑白名单")
-                    RequiredTextItem(text = "使用其它无障碍应用可能导致优化无效，可在服务关闭后自行确认")
-                    RequiredTextItem(text = "必须确保服务关闭后的持续后台运行，否则会被系统暂停或结束运行导致重启失败")
+                    RequiredTextItem(text = homeResources.getString(R.string.i18n_home_switching_the_service_may_briefly_interrupt_touch))
+                    RequiredTextItem(text = homeResources.getString(R.string.i18n_home_other_accessibility_apps_may_prevent_this_optimization))
+                    RequiredTextItem(text = homeResources.getString(R.string.i18n_home_swipegap_must_keep_running_in_the_background))
                 }
                 Spacer(modifier = Modifier.height(16.dp))
-                Text(text = "使用条件", style = MaterialTheme.typography.titleMedium)
+                Text(text = homeResources.getString(R.string.i18n_home_requirements), style = MaterialTheme.typography.titleMedium)
                 Column(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     RequiredTextItem(
-                        text = "Shizuku 授权",
+                        text = homeResources.getString(R.string.i18n_home_shizuku_permission),
                         enabled = !shizukuContext.ok,
                         imageVector = if (shizukuContext.ok) PerfIcon.Check else PerfIcon.ArrowForward,
                         onClick = mainVm.viewModelScope.launchAsFn(Dispatchers.IO) {
@@ -675,7 +678,7 @@ private fun BlockA11yDialog(onDismissRequest: () -> Unit) = FullscreenDialog(onD
                         },
                     )
                     RequiredTextItem(
-                        text = "开启「常驻通知」",
+                        text = homeResources.getString(R.string.i18n_home_enable_the_persistent_notification),
                         enabled = !statusRunning,
                         imageVector = if (statusRunning) PerfIcon.Check else PerfIcon.ArrowForward,
                         onClick = mainVm.viewModelScope.launchAsFn {
@@ -683,40 +686,40 @@ private fun BlockA11yDialog(onDismissRequest: () -> Unit) = FullscreenDialog(onD
                         },
                     )
                     RequiredTextItem(
-                        text = "省电策略设置为无限制",
+                        text = homeResources.getString(R.string.i18n_home_set_battery_usage_to_unrestricted),
                         enabled = !ignoreBatteryOptimizations,
                         imageVector = if (ignoreBatteryOptimizations) PerfIcon.Check else PerfIcon.ArrowForward,
-                        onClickLabel = "打开忽略电池优化设置页面",
+                        onClickLabel = homeResources.getString(R.string.i18n_home_open_battery_optimization_settings),
                         onClick = mainVm.viewModelScope.launchAsFn {
                             requiredPermission(context, ignoreBatteryOptimizationsState)
                         },
                     )
                     RequiredTextItem(
-                        text = "(可选) 允许自启动",
+                        text = homeResources.getString(R.string.i18n_home_optional_allow_automatic_startup),
                         enabled = true,
                         imageVector = PerfIcon.OpenInNew,
-                        onClickLabel = "打开应用详情页面",
+                        onClickLabel = homeResources.getString(R.string.i18n_home_open_app_info),
                         onClick = {
                             openAppDetailsSettings()
                         },
                     )
                     RequiredTextItem(
-                        text = "(可选) 在「最近任务」锁定",
+                        text = homeResources.getString(R.string.i18n_home_optional_pin_the_app_in_recents),
                         enabled = true,
                         imageVector = PerfIcon.OpenInNew,
-                        onClickLabel = "打开应用详情页面",
+                        onClickLabel = homeResources.getString(R.string.i18n_home_open_app_info),
                         onClick = {
                             val m = shizukuContextFlow.value.inputManager
                             if (m != null) {
                                 m.key(KeyEvent.KEYCODE_APP_SWITCH)
                             } else {
-                                toast("请先授权 Shizuku")
+                                toast(homeResources.getString(R.string.i18n_home_grant_shizuku_permission_first))
                             }
                         },
                     )
                 }
                 Spacer(modifier = Modifier.height(16.dp))
-                Text(text = "某些场景下服务刚启动时概率不工作，如多次遇到此情况则不建议使用此功能")
+                Text(text = homeResources.getString(R.string.i18n_home_the_service_may_occasionally_fail_to_work))
             }
             Spacer(modifier = Modifier.height(EmptyHeight))
         }

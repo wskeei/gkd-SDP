@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.service
 
+import io.github.wskeei.swipegap.app
+import io.github.wskeei.swipegap.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -42,7 +44,7 @@ class ButtonService : OverlayWindowService(
 
     init {
         useAliveFlow(isRunning)
-        useAliveToast("快照按钮服务")
+        useAliveToast(app.getString(R.string.i18n_overlay_snapshot_button_service))
         onCreated { buttonNotif.notifyService() }
         StopServiceReceiver.autoRegister()
     }
