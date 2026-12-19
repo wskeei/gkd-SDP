@@ -6,16 +6,20 @@ All notable SwipeGap changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [3.6.0] - 2026-12-20
+
 ### 中文
 
-- 首页优先显示运行问题和当前专注。今日简报直达今日分析，触发记录移至运行详情，常驻通知移至设置。
+- 首页优先显示运行问题和当前专注。今日简报直达今日分析，触发记录移至运行详情，常驻通知移至设置；系统未允许通知时，可直达 Android 通知设置。
 - 分析页区分加载失败和空记录，支持重试。分列成功申请、取消和拦截展示，修正授权时长名称、排名、高峰和缺样本趋势。可从时段或排名查看筛选后的复盘记录。
+- 授权到期后，即使系统延迟执行结束操作，也不会多计授权时长。
 - 底栏顺序调整为「首页、知止、分析、设置」，原有快捷方式保持可用。
 
 ### English
 
-- Home prioritizes runtime issues and active focus. The daily summary opens today’s analytics. Find trigger history in runtime details and the persistent notification in Settings.
+- Home prioritizes runtime issues and active focus. The daily summary opens today’s analytics. Find trigger history in runtime details and the persistent notification in Settings. If Android blocks these notifications, open its notification settings directly.
 - Analytics separates failed queries from empty results and supports retry. Requests, cancellations and displayed blocks have separate counts. Updated grant duration labels, rankings, peaks and trend gaps. Open matching records from a period or ranking.
+- Delayed expiry callbacks no longer inflate total grant duration.
 - Reordered the bottom tabs to Home, Pause, Analytics, and Settings. Existing shortcuts still work.
 
 ## [3.5.0] - 2026-12-19
@@ -440,7 +444,8 @@ since that base rather than repeating upstream release notes.
   when the required service permission is disabled.
 - Added screenshot protection for the usage reason overlay.
 
-[Unreleased]: https://github.com/wskeei/SwipeGap/compare/v3.0.0...HEAD
+[Unreleased]: https://github.com/wskeei/SwipeGap/compare/v3.6.0...HEAD
+[3.6.0]: https://github.com/wskeei/SwipeGap/compare/v3.5.0...v3.6.0
 [3.0.0]: https://github.com/wskeei/SwipeGap/compare/v2.3.0...v3.0.0
 [2.3.0]: https://github.com/wskeei/SwipeGap/compare/v2.1.0...v2.3.0
 [2.1.0]: https://github.com/wskeei/SwipeGap/compare/v2.0.0-beta.6...v2.1.0
