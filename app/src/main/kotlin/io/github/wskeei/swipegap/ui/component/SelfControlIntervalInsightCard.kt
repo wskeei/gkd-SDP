@@ -220,7 +220,7 @@ data class SelfControlInsightPresentation(
             return "总记录 ${series.rawSampleCount} 条 · 有效样本 ${series.stats.sampleCount} 条 · 图形点 ${series.points.size} 个$excluded"
         }
 
-        private fun comparisonText(
+        internal fun comparisonText(
             current: SelfControlInsightCurrentReference?,
             series: SelfControlInsightWindowPolicy.Series,
             metric: SelfControlInsightWindowPolicy.Metric,
@@ -304,13 +304,17 @@ fun SelfControlIntervalInsightCard(
             supportsUsageRatio = supportsUsageRatio,
         )
     }
-    val presentation = SelfControlInsightPresentation.withCurrentReference(
-        base = basePresentation,
-        samples = samples,
-        insightAnchorAt = insightAnchorAt,
-        selectedWindow = selectedWindow,
-        currentReference = currentReference,
+    // The clock changes the comparison, not the selected historical event or any chart row.
+    val marked = remember(basePresentation, currentReference?.eventId) {
+        if (currentReference?.eventId == null) basePresentation
+        else SelfControlInsightPresentation.withCurrentReference(
+            basePresentation, samples, insightAnchorAt, selectedWindow, currentReference,
+        )
+    }
+    val comparison = SelfControlInsightPresentation.comparisonText(
+        currentReference, marked.selectedSeries, marked.selectedMetric,
     )
+    val presentation = if (comparison == marked.comparisonText) marked else marked.copy(comparisonText = comparison)
 
     var sectionExpanded by remember(defaultExpanded) { mutableStateOf(defaultExpanded) }
     var detailsExpanded by remember(selectedWindow, presentation.selectedMetric) { mutableStateOf(false) }

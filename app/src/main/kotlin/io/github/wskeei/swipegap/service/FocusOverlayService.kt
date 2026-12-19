@@ -26,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -530,22 +531,13 @@ private fun WhitelistAppItem(
     packageName: String,
     onClick: () -> Unit,
 ) {
-    val appInfo = remember(packageName) {
-        try {
-            app.packageManager.getApplicationInfo(packageName, 0)
-        } catch (e: Exception) {
-            null
+    val appName by produceState(packageName, packageName) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val pm = app.packageManager
+                pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString()
+            }.getOrDefault(packageName)
         }
-    }
-
-    val appName = remember(appInfo) {
-        appInfo?.let {
-            try {
-                app.packageManager.getApplicationLabel(it).toString()
-            } catch (e: Exception) {
-                packageName
-            }
-        } ?: packageName
     }
 
     OverlayInsetPanel(

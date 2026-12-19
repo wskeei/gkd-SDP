@@ -45,6 +45,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
@@ -679,27 +684,20 @@ private fun UsageGuardRequestContent(
 
                             // Subtle live completion progress bar
                             if (minReasonLength > 0) {
+                                val completionTint = if (reasonProgress.satisfied) overlaySemanticPositiveColor() else cs.primary
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(4.dp)
                                         .clip(CircleShape)
-                                        .background(cs.surfaceContainerHighest),
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth(animatedReasonFraction)
-                                            .fillMaxHeight()
-                                            .clip(CircleShape)
-                                            .background(
-                                                if (reasonProgress.satisfied) {
-                                                    overlaySemanticPositiveColor()
-                                                } else {
-                                                    cs.primary
-                                                },
-                                            ),
-                                    )
-                                }
+                                        .background(cs.surfaceContainerHighest)
+                                        .drawBehind {
+                                            val width = size.width * animatedReasonFraction.coerceIn(0f, 1f)
+                                            val left = if (layoutDirection == LayoutDirection.Rtl) size.width - width else 0f
+                                            val radius = minOf(width, size.height) / 2f
+                                            drawRoundRect(completionTint, Offset(left, 0f), Size(width, size.height), CornerRadius(radius))
+                                        },
+                                )
                             }
 
                             reasonError?.let {

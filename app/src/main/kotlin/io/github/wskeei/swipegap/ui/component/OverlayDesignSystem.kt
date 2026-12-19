@@ -31,6 +31,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -434,13 +438,17 @@ fun OverlayCountdownExitButton(
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 52.dp)
-            .height(52.dp)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
             }
             .clip(CircleShape)
-            .background(baseColor.copy(alpha = if (palette.isDark) 0.72f else 0.78f))
+            .drawBehind {
+                drawRect(baseColor.copy(alpha = if (palette.isDark) 0.72f else 0.78f))
+                val width = size.width * animatedProgress.coerceIn(0f, 1f)
+                val left = if (layoutDirection == LayoutDirection.Rtl) size.width - width else 0f
+                drawRect(baseColor, Offset(left, 0f), Size(width, size.height))
+            }
             .border(
                 width = 0.75.dp,
                 color = Color.White.copy(alpha = 0.30f),
@@ -460,18 +468,11 @@ fun OverlayCountdownExitButton(
                 },
             ),
     ) {
-        // Subtle remaining-time sweep fill
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(animatedProgress)
-                .fillMaxHeight()
-                .background(baseColor),
-        )
-
         Row(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 20.dp),
+                .fillMaxWidth()
+                .align(Alignment.Center)
+                .padding(horizontal = 20.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -485,7 +486,7 @@ fun OverlayCountdownExitButton(
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontWeight = FontWeight.SemiBold,
                     ),
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (!homeRejected && !autoExitPaused) {
@@ -515,7 +516,7 @@ internal fun overlaySemanticPositiveColor(): Color {
     return if (LocalLiquidGlassPalette.current.isDark) {
         LiquidGlassColors.DarkGreen
     } else {
-        LiquidGlassColors.LightGreen
+        LiquidGlassColors.LightOnGreenContainer
     }
 }
 
@@ -534,7 +535,7 @@ internal fun overlaySemanticWarningColor(): Color {
     return if (LocalLiquidGlassPalette.current.isDark) {
         LiquidGlassColors.DarkOrange
     } else {
-        LiquidGlassColors.LightOrange
+        Color(0xFF8C5100)
     }
 }
 

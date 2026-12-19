@@ -1,6 +1,11 @@
 package io.github.wskeei.swipegap.ui.component
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -75,6 +80,13 @@ fun SelfControlWindowChart(
     }
     val safeInspectedIndex = inspectedIndex.coerceIn(0, points.lastIndex)
     val inspectedPoint = points[safeInspectedIndex]
+
+    fun inspect(index: Int): Boolean {
+        if (index !in points.indices || index == inspectedIndex) return false
+        inspectedIndex = index
+        onPointSelected?.invoke()
+        return true
+    }
 
     val maxDataValue = remember(points, averageValue) {
         val peakPoint = points.maxOf { it.value }.coerceAtLeast(0.0)
@@ -220,11 +232,28 @@ fun SelfControlWindowChart(
                 )
             }
 
-            Canvas(
+            Box(
                 modifier = Modifier
                     .weight(1f)
                     .height(112.dp)
-                    .pointerInput(points) {
+                    .semantics {
+                        stateDescription = inspectedPoint.label + "：" +
+                            SelfControlInsightPresentation.formatValue(inspectedPoint.value, metric)
+                        customActions = buildList {
+                            if (safeInspectedIndex > 0) add(CustomAccessibilityAction("上一项") { inspect(safeInspectedIndex - 1) })
+                            if (safeInspectedIndex < points.lastIndex) add(CustomAccessibilityAction("下一项") { inspect(safeInspectedIndex + 1) })
+                        }
+                    }
+                    .onKeyEvent {
+                        if (it.type != KeyEventType.KeyDown) false
+                        else when (it.key) {
+                            Key.DirectionLeft -> inspect(safeInspectedIndex - 1)
+                            Key.DirectionRight -> inspect(safeInspectedIndex + 1)
+                            else -> false
+                        }
+                    }
+                    .focusable()
+                    .pointerInput(points, metric, onPointSelected) {
                         detectTapGestures { offset ->
                             if (size.width <= 0 || points.isEmpty()) return@detectTapGestures
                             val tapped = ((offset.x / size.width.toFloat()) * points.size)
@@ -236,95 +265,106 @@ fun SelfControlWindowChart(
                             }
                             onPointSelected?.invoke()
                         }
-                    },
-            ) {
-                val topInset = 8.dp.toPx()
-                val bottomInset = 4.dp.toPx()
-                val plotHeight = (size.height - topInset - bottomInset).coerceAtLeast(1f)
-                val baselineY = size.height - bottomInset
-
-                // Horizontal grid lines (top, mid, baseline)
-                val dashGrid = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f)
-                drawLine(
-                    color = gridColor,
-                    start = Offset(0f, topInset),
-                    end = Offset(size.width, topInset),
-                    strokeWidth = 1f,
-                    pathEffect = dashGrid,
-                )
-                drawLine(
-                    color = gridColor,
-                    start = Offset(0f, topInset + plotHeight * 0.5f),
-                    end = Offset(size.width, topInset + plotHeight * 0.5f),
-                    strokeWidth = 1f,
-                    pathEffect = dashGrid,
-                )
-                drawLine(
-                    color = gridColor,
-                    start = Offset(0f, baselineY),
-                    end = Offset(size.width, baselineY),
-                    strokeWidth = 1.2f,
-                )
-
-                val slotWidth = size.width / points.size.toFloat()
-                val maxBarWidth = 22.dp.toPx()
-                val barWidth = (slotWidth * 0.58f).coerceIn(4.dp.toPx(), maxBarWidth)
-                val cornerRadius = CornerRadius(
-                    x = (barWidth * 0.42f).coerceAtMost(7.dp.toPx()),
-                    y = (barWidth * 0.42f).coerceAtMost(7.dp.toPx()),
-                )
-
-                points.forEachIndexed { index, point ->
-                    val normalized = (point.value / maxDataValue).toFloat().coerceIn(0f, 1f)
-                    val barHeight = max(plotHeight * normalized, if (point.value > 0.0) 4.dp.toPx() else 2.dp.toPx())
-                    val centerX = slotWidth * (index + 0.5f)
-                    val left = centerX - barWidth * 0.5f
-                    val top = baselineY - barHeight
-
-                    val isSelected = index == safeInspectedIndex
-                    val barTint = when {
-                        point.isCurrent -> currentHighlightColor
-                        isSelected -> primaryColor
-                        else -> primaryColor.copy(alpha = if (palette.isDark) 0.48f else 0.42f)
                     }
-                    val barBrush = Brush.verticalGradient(
-                        colors = listOf(
-                            barTint,
-                            barTint.copy(alpha = (barTint.alpha * 0.68f).coerceAtLeast(0.24f)),
-                        ),
-                        startY = top,
-                        endY = baselineY,
-                    )
+                    .drawWithCache {
+                        val topInset = 8.dp.toPx()
+                        val bottomInset = 4.dp.toPx()
+                        val plotHeight = (size.height - topInset - bottomInset).coerceAtLeast(1f)
+                        val baselineY = size.height - bottomInset
 
-                    drawRoundRect(
-                        brush = barBrush,
-                        topLeft = Offset(left, top),
-                        size = Size(barWidth, barHeight),
-                        cornerRadius = cornerRadius,
-                    )
-
-                    if (point.isCurrent || isSelected) {
-                        drawCircle(
-                            color = if (point.isCurrent) currentHighlightColor else primaryColor,
-                            radius = 2.6.dp.toPx(),
-                            center = Offset(centerX, (top - 4.5.dp.toPx()).coerceAtLeast(3.dp.toPx())),
+                        // Horizontal grid lines (top, mid, baseline)
+                        val dashGrid = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f)
+                        val slotWidth = size.width / points.size.toFloat()
+                        val maxBarWidth = 22.dp.toPx()
+                        val barWidth = (slotWidth * 0.58f).coerceIn(4.dp.toPx(), maxBarWidth)
+                        val cornerRadius = CornerRadius(
+                            x = (barWidth * 0.42f).coerceAtMost(7.dp.toPx()),
+                            y = (barWidth * 0.42f).coerceAtMost(7.dp.toPx()),
                         )
-                    }
-                }
 
-                // Average dashed reference line
-                if (averageValue != null && averageValue > 0.0) {
-                    val avgFraction = (averageValue / maxDataValue).toFloat().coerceIn(0f, 1f)
-                    val avgY = baselineY - plotHeight * avgFraction
-                    drawLine(
-                        color = averageLineColor.copy(alpha = 0.85f),
-                        start = Offset(0f, avgY),
-                        end = Offset(size.width, avgY),
-                        strokeWidth = 1.6.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 6f), 0f),
-                    )
-                }
-            }
+                        val bars = points.mapIndexed { index, point ->
+                            val normalized = (point.value / maxDataValue).toFloat().coerceIn(0f, 1f)
+                            val barHeight = max(plotHeight * normalized, if (point.value > 0.0) 4.dp.toPx() else 2.dp.toPx())
+                            val centerX = slotWidth * (index + 0.5f)
+                            val left = centerX - barWidth * 0.5f
+                            val top = baselineY - barHeight
+
+                            val isSelected = index == safeInspectedIndex
+                            val barTint = when {
+                                point.isCurrent -> currentHighlightColor
+                                isSelected -> primaryColor
+                                else -> primaryColor.copy(alpha = if (palette.isDark) 0.48f else 0.42f)
+                            }
+                            val barBrush = Brush.verticalGradient(
+                                colors = listOf(
+                                    barTint,
+                                    barTint.copy(alpha = (barTint.alpha * 0.68f).coerceAtLeast(0.24f)),
+                                ),
+                                startY = top,
+                                endY = baselineY,
+                            )
+
+                            Triple(Offset(left, top), Size(barWidth, barHeight), barBrush)
+                        }
+                        val averageDash = PathEffect.dashPathEffect(floatArrayOf(10f, 6f), 0f)
+                        onDrawBehind {
+                        drawLine(
+                            color = gridColor,
+                            start = Offset(0f, topInset),
+                            end = Offset(size.width, topInset),
+                            strokeWidth = 1f,
+                            pathEffect = dashGrid,
+                        )
+                        drawLine(
+                            color = gridColor,
+                            start = Offset(0f, topInset + plotHeight * 0.5f),
+                            end = Offset(size.width, topInset + plotHeight * 0.5f),
+                            strokeWidth = 1f,
+                            pathEffect = dashGrid,
+                        )
+                        drawLine(
+                            color = gridColor,
+                            start = Offset(0f, baselineY),
+                            end = Offset(size.width, baselineY),
+                            strokeWidth = 1.2f,
+                        )
+
+                        points.forEachIndexed { index, point ->
+                            val (position, barSize, barBrush) = bars[index]
+                            val isSelected = index == safeInspectedIndex
+                            val centerX = position.x + barWidth * 0.5f
+                            val top = position.y
+                            drawRoundRect(
+                                brush = barBrush,
+                                topLeft = position,
+                                size = barSize,
+                                cornerRadius = cornerRadius,
+                            )
+
+                            if (point.isCurrent || isSelected) {
+                                drawCircle(
+                                    color = if (point.isCurrent) currentHighlightColor else primaryColor,
+                                    radius = 2.6.dp.toPx(),
+                                    center = Offset(centerX, (top - 4.5.dp.toPx()).coerceAtLeast(3.dp.toPx())),
+                                )
+                            }
+                        }
+
+                        // Average dashed reference line
+                        if (averageValue != null && averageValue > 0.0) {
+                            val avgFraction = (averageValue / maxDataValue).toFloat().coerceIn(0f, 1f)
+                            val avgY = baselineY - plotHeight * avgFraction
+                            drawLine(
+                                color = averageLineColor.copy(alpha = 0.85f),
+                                start = Offset(0f, avgY),
+                                end = Offset(size.width, avgY),
+                                strokeWidth = 1.6.dp.toPx(),
+                                pathEffect = averageDash,
+                            )
+                        }
+                        }
+                    },
+            )
         }
 
         // Clean bottom X-axis labels

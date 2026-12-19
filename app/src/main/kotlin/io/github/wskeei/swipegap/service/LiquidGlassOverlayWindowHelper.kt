@@ -23,7 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -183,20 +183,19 @@ fun LiquidGlassOverlayBackdrop(
         modifier = modifier
             .fillMaxSize()
             .background(backdropColor)
-            .drawBehind {
-                if (glowAlpha > 0f && size.width > 1f && size.height > 1f) {
+            .drawWithCache {
+                val glow = if (glowAlpha > 0f && size.width > 1f && size.height > 1f) {
                     val radius = maxOf(size.width, size.height) * 0.72f
-                    drawRect(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                accentColor.copy(alpha = glowAlpha),
-                                Color.Transparent,
-                            ),
-                            center = Offset(size.width * 0.5f, size.height * 0.16f),
-                            radius = radius,
+                    Brush.radialGradient(
+                        colors = listOf(
+                            accentColor.copy(alpha = glowAlpha),
+                            Color.Transparent,
                         ),
+                        center = Offset(size.width * 0.5f, size.height * 0.16f),
+                        radius = radius,
                     )
-                }
+                } else null
+                onDrawBehind { if (glow != null) drawRect(glow) }
             },
         contentAlignment = contentAlignment,
         content = content,
@@ -259,19 +258,18 @@ fun LiquidGlassOverlayCard(
                 spotColor = palette.ambientShadow,
             )
             .background(bodyBrush)
-            .drawBehind {
-                if (innerGlowAlpha > 0f && size.height > 2f) {
-                    drawRect(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                palette.innerTopGlow.copy(alpha = innerGlowAlpha),
-                                Color.Transparent,
-                            ),
-                            startY = 0f,
-                            endY = (size.height * 0.24f).coerceAtLeast(1f),
+            .drawWithCache {
+                val glow = if (innerGlowAlpha > 0f && size.height > 2f) {
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            palette.innerTopGlow.copy(alpha = innerGlowAlpha),
+                            Color.Transparent,
                         ),
+                        startY = 0f,
+                        endY = (size.height * 0.24f).coerceAtLeast(1f),
                     )
-                }
+                } else null
+                onDrawBehind { if (glow != null) drawRect(glow) }
             }
             .border(
                 border = BorderStroke(

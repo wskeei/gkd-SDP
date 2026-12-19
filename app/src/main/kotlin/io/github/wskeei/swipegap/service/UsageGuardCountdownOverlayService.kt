@@ -10,7 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -568,9 +568,7 @@ private fun UsageGuardCountdownPill(
         border = BorderStroke(0.75.dp, pillRim),
         shadowElevation = 0.dp,
         modifier = Modifier
-            .pointerInput(Unit) {
-                detectTapGestures(onTap = { onTap() })
-            }
+            .clickable(role = Role.Button, onClickLabel = "查看使用申请并管理倒计时", onClick = onTap)
             .pointerInput(Unit) {
                 detectDragGestures { change, dragAmount ->
                     change.consume()
