@@ -63,7 +63,7 @@ fun RuleGroupDialog(
     }.collectAsState(initial = null)
     val scope = rememberCoroutineScope()
 
-    AlertDialog(
+    LiquidGlassAlertDialog(
         onDismissRequest = onDismissRequest,
         title = { Text(text = "规则组详情") },
         text = {

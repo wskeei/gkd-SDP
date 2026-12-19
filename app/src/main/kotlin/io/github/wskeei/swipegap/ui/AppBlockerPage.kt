@@ -16,20 +16,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -59,6 +54,11 @@ import io.github.wskeei.swipegap.data.AppGroup
 import io.github.wskeei.swipegap.data.BlockTimeRule
 import io.github.wskeei.swipegap.ui.component.AppIcon
 import io.github.wskeei.swipegap.ui.component.AppPickerDialog
+import io.github.wskeei.swipegap.ui.component.LiquidGlassAlertDialog
+import io.github.wskeei.swipegap.ui.component.LiquidGlassChip
+import io.github.wskeei.swipegap.ui.component.LiquidGlassModalBottomSheet
+import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
+import io.github.wskeei.swipegap.ui.component.LiquidGlassTextField
 import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.component.PerfIconButton
 import io.github.wskeei.swipegap.ui.component.PerfTopAppBar
@@ -87,7 +87,7 @@ fun AppBlockerPage() {
     var lockTargetGroup by remember { mutableStateOf<AppGroup?>(null) }
     var lockTargetRule by remember { mutableStateOf<BlockTimeRule?>(null) }
 
-    Scaffold(
+    LiquidGlassScaffold(
         topBar = {
             PerfTopAppBar(
                 navigationIcon = {
@@ -518,11 +518,11 @@ private fun AppGroupCard(
                                 packageName.split(".").lastOrNull() ?: packageName
                             }
                         }
-                        FilterChip(
+                        LiquidGlassChip(
+                            label = appName,
                             selected = true,
                             onClick = { /* 只读显示，点击无操作或可跳转 */ },
-                            label = { Text(appName) },
-                            enabled = true // 保持激活状态以便查看，或者根据需要调整
+                            enabled = true,
                         )
                     }
                 }
@@ -640,7 +640,7 @@ private fun AppGroupCard(
     }
 
     if (showDeleteConfirm) {
-        AlertDialog(
+        LiquidGlassAlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text("删除应用组") },
             text = { Text("确定要删除应用组「${group.name}」吗？相关的时间规则也会被删除。") },
@@ -815,7 +815,7 @@ private fun AppRulesCard(
                 
                 // 删除确认对话框
                 if (showDeleteConfirm) {
-                    AlertDialog(
+                    LiquidGlassAlertDialog(
                         onDismissRequest = { showDeleteConfirm = false },
                         title = { Text("删除规则") },
                         text = { Text("确定要删除这条时间规则吗？") },
@@ -880,7 +880,7 @@ private fun GroupEditorSheet(
         skipPartiallyExpanded = true,
     )
 
-    ModalBottomSheet(
+    LiquidGlassModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
     ) {
@@ -904,7 +904,7 @@ private fun GroupEditorSheet(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            OutlinedTextField(
+            LiquidGlassTextField(
                 value = vm.groupName,
                 onValueChange = { vm.groupName = it },
                 label = { Text("应用组名称") },
@@ -956,15 +956,15 @@ private fun GroupEditorSheet(
                                 packageName.split(".").lastOrNull() ?: packageName
                             }
                         }
-                        FilterChip(
+                        LiquidGlassChip(
+                            label = appName,
                             selected = true,
                             onClick = {
                                 if (!appsReadOnly && !isLocked) {
                                     vm.removeAppFromGroup(packageName)
                                 }
                             },
-                            label = { Text(appName) },
-                            enabled = !isLocked && !appsReadOnly
+                            enabled = !isLocked && !appsReadOnly,
                         )
                     }
                 }
@@ -1044,7 +1044,7 @@ private fun RuleEditorSheet(
         skipPartiallyExpanded = true,
     )
 
-    ModalBottomSheet(
+    LiquidGlassModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
     ) {
@@ -1075,23 +1075,23 @@ private fun RuleEditorSheet(
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    FilterChip(
+                    LiquidGlassChip(
+                        label = "单独应用",
                         selected = vm.ruleTargetType == BlockTimeRule.TARGET_TYPE_APP,
                         onClick = {
                             vm.ruleTargetType = BlockTimeRule.TARGET_TYPE_APP
                             vm.ruleTargetId = ""
                         },
-                        label = { Text("单独应用") },
-                        enabled = !isLocked
+                        enabled = !isLocked,
                     )
-                    FilterChip(
+                    LiquidGlassChip(
+                        label = "应用组",
                         selected = vm.ruleTargetType == BlockTimeRule.TARGET_TYPE_GROUP,
                         onClick = {
                             vm.ruleTargetType = BlockTimeRule.TARGET_TYPE_GROUP
                             vm.ruleTargetId = ""
                         },
-                        label = { Text("应用组") },
-                        enabled = !isLocked
+                        enabled = !isLocked,
                     )
                 }
 
@@ -1141,11 +1141,11 @@ private fun RuleEditorSheet(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             allGroups.forEach { group ->
-                                FilterChip(
+                                LiquidGlassChip(
+                                    label = group.name,
                                     selected = vm.ruleTargetId == group.id.toString(),
                                     onClick = { vm.ruleTargetId = group.id.toString() },
-                                    label = { Text(group.name) },
-                                    enabled = !isLocked
+                                    enabled = !isLocked,
                                 )
                             }
                         }
@@ -1183,17 +1183,17 @@ private fun RuleEditorSheet(
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    FilterChip(
+                    LiquidGlassChip(
+                        label = "🚫 禁止时间段",
                         selected = !vm.ruleIsAllowMode,
                         onClick = { vm.ruleIsAllowMode = false },
-                        label = { Text("🚫 禁止时间段") },
-                        enabled = !isLocked
+                        enabled = !isLocked,
                     )
-                    FilterChip(
+                    LiquidGlassChip(
+                        label = "✓ 允许时间段",
                         selected = vm.ruleIsAllowMode,
                         onClick = { vm.ruleIsAllowMode = true },
-                        label = { Text("✓ 允许时间段") },
-                        enabled = !isLocked
+                        enabled = !isLocked,
                     )
                 }
                 if (vm.ruleIsAllowMode) {
@@ -1210,7 +1210,7 @@ private fun RuleEditorSheet(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    OutlinedTextField(
+                    LiquidGlassTextField(
                         value = vm.ruleStartTime,
                         onValueChange = { vm.ruleStartTime = it },
                         label = { Text("开始时间") },
@@ -1219,7 +1219,7 @@ private fun RuleEditorSheet(
                         singleLine = true,
                         enabled = !isLocked
                     )
-                    OutlinedTextField(
+                    LiquidGlassTextField(
                         value = vm.ruleEndTime,
                         onValueChange = { vm.ruleEndTime = it },
                         label = { Text("结束时间") },
@@ -1244,7 +1244,8 @@ private fun RuleEditorSheet(
                 ) {
                     val dayNames = listOf("一", "二", "三", "四", "五", "六", "日")
                     (1..7).forEach { day ->
-                        FilterChip(
+                        LiquidGlassChip(
+                            label = "周${dayNames[day - 1]}",
                             selected = vm.ruleDaysOfWeek.contains(day),
                             onClick = {
                                 vm.ruleDaysOfWeek = if (vm.ruleDaysOfWeek.contains(day)) {
@@ -1253,8 +1254,7 @@ private fun RuleEditorSheet(
                                     (vm.ruleDaysOfWeek + day).sorted()
                                 }
                             },
-                            label = { Text("周${dayNames[day - 1]}") },
-                            enabled = !isLocked
+                            enabled = !isLocked,
                         )
                     }
                 }
@@ -1262,7 +1262,7 @@ private fun RuleEditorSheet(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // 拦截消息
-                OutlinedTextField(
+                LiquidGlassTextField(
                     value = vm.ruleInterceptMessage,
                     onValueChange = { vm.ruleInterceptMessage = it },
                     label = { Text("拦截提示语") },

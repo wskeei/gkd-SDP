@@ -44,17 +44,18 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassPalette
 import kotlinx.coroutines.launch
 
 // ---------------------------------------------------------------------------
 // Dimension constants  (inlined from SwitchTokens / M3 spec)
 // ---------------------------------------------------------------------------
 
-private val TrackWidth = 52.dp
-private val TrackHeight = 32.dp
-private val TrackOutlineWidth = 2.dp
+private val TrackWidth = 54.dp
+private val TrackHeight = 30.dp
+private val TrackOutlineWidth = 0.75.dp
 private val ThumbDiameter = 24.dp          // selected handle width
-private val UncheckedThumbDiameter = 16.dp        // unselected handle width
+private val UncheckedThumbDiameter = 22.dp // Apple capsule pill handle width
 private val PressedHandleWidth = 28.dp
 private val StateLayerSize = 40.dp
 private val ThumbPadding = (TrackHeight - ThumbDiameter) / 2
@@ -370,20 +371,20 @@ object TriStateSwitchDefaults {
     @Composable
     fun colors(
         // --- enabled checked ---
-        checkedThumbColor: Color = MaterialTheme.colorScheme.onPrimary,
-        checkedTrackColor: Color = MaterialTheme.colorScheme.primary,
-        checkedBorderColor: Color = Color.Transparent,
-        checkedIconColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+        checkedThumbColor: Color = LocalLiquidGlassPalette.current.switchThumb,
+        checkedTrackColor: Color = LocalLiquidGlassPalette.current.activeSwitchTrack,
+        checkedBorderColor: Color = Color.White.copy(alpha = 0.22f),
+        checkedIconColor: Color = LocalLiquidGlassPalette.current.activeSwitchTrack,
         // --- enabled unchecked ---
-        uncheckedThumbColor: Color = MaterialTheme.colorScheme.outline,
-        uncheckedTrackColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
-        uncheckedBorderColor: Color = MaterialTheme.colorScheme.outline,
-        uncheckedIconColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
-        // --- enabled indeterminate (null) — default = midpoint blend ---
-        indeterminateThumbColor: Color = lerp(uncheckedThumbColor, checkedThumbColor, 0.5f),
-        indeterminateTrackColor: Color = lerp(uncheckedTrackColor, checkedTrackColor, 0.5f),
-        indeterminateBorderColor: Color = lerp(uncheckedBorderColor, checkedBorderColor, 0.5f),
-        indeterminateIconColor: Color = lerp(uncheckedIconColor, checkedIconColor, 0.5f),
+        uncheckedThumbColor: Color = LocalLiquidGlassPalette.current.switchThumb,
+        uncheckedTrackColor: Color = LocalLiquidGlassPalette.current.inactiveSwitchTrack,
+        uncheckedBorderColor: Color = LocalLiquidGlassPalette.current.cardHairlineBorder,
+        uncheckedIconColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+        // --- enabled indeterminate (null) ---
+        indeterminateThumbColor: Color = LocalLiquidGlassPalette.current.switchThumb,
+        indeterminateTrackColor: Color = MaterialTheme.colorScheme.primary,
+        indeterminateBorderColor: Color = Color.White.copy(alpha = 0.22f),
+        indeterminateIconColor: Color = MaterialTheme.colorScheme.primary,
         // --- disabled checked ---
         disabledCheckedThumbColor: Color =
             MaterialTheme.colorScheme.surface

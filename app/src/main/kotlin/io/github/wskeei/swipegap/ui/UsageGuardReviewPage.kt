@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Card
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
@@ -53,12 +54,17 @@ import io.github.wskeei.swipegap.data.UsageReviewRow
 import io.github.wskeei.swipegap.data.SelfControlIntervalRepository
 import io.github.wskeei.swipegap.ui.component.DigitalSelfDisciplineReviewPresentation
 import io.github.wskeei.swipegap.ui.component.DigitalSelfDisciplineTrendChart
+import io.github.wskeei.swipegap.ui.component.LiquidGlassChip
+import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
+import io.github.wskeei.swipegap.ui.component.LiquidGlassSegmentedControl
 import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.component.PerfIconButton
 import io.github.wskeei.swipegap.ui.component.PerfTopAppBar
 import io.github.wskeei.swipegap.ui.share.BaseViewModel
 import io.github.wskeei.swipegap.ui.share.LocalMainViewModel
+import io.github.wskeei.swipegap.ui.style.LiquidGlassShapes
 import io.github.wskeei.swipegap.ui.style.itemPadding
+import io.github.wskeei.swipegap.ui.style.liquidGlassContentBorder
 import io.github.wskeei.swipegap.ui.style.scaffoldPadding
 import io.github.wskeei.swipegap.ui.style.surfaceCardColors
 import io.github.wskeei.swipegap.ui.style.AppTheme
@@ -179,7 +185,7 @@ fun UsageGuardReviewPage() {
         mutableIntStateOf(if (selectedType == DigitalSelfDisciplineReviewPolicy.ReviewType.UsageRequest) 0 else 1)
     }
 
-    Scaffold(
+    LiquidGlassScaffold(
         topBar = {
             PerfTopAppBar(
                 navigationIcon = {
@@ -195,49 +201,36 @@ fun UsageGuardReviewPage() {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item(key = "filters") {
-                ElevatedCard(
-                    modifier = Modifier.fillMaxWidth().widthIn(max = 840.dp).itemPadding(),
+                Card(
+                    modifier = Modifier.fillMaxWidth().widthIn(max = 680.dp).itemPadding(),
+                    shape = LiquidGlassShapes.Card,
                     colors = surfaceCardColors,
+                    border = liquidGlassContentBorder(),
                 ) {
                     Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        PrimaryTabRow(selectedTabIndex = selectedTab) {
-                            DigitalSelfDisciplineReviewPolicy.ReviewType.entries.forEachIndexed { index, type ->
-                                Tab(
-                                    selected = selectedTab == index,
-                                    onClick = {
-                                        selectedTab = index
-                                        vm.updateReviewType(type)
-                                    },
-                                    modifier = Modifier
-                                        .minimumInteractiveComponentSize()
-                                        .semantics { stateDescription = if (selectedTab == index) "已选择" else "未选择" },
-                                    text = { Text(type.label) },
-                                )
-                            }
-                        }
+                        val reviewTypes = DigitalSelfDisciplineReviewPolicy.ReviewType.entries
+                        LiquidGlassSegmentedControl(
+                            items = reviewTypes,
+                            selectedIndex = selectedTab.coerceIn(0, reviewTypes.lastIndex),
+                            labelProvider = { it.label },
+                            onSelect = { index, type ->
+                                selectedTab = index
+                                vm.updateReviewType(type)
+                            },
+                            modifier = Modifier.minimumInteractiveComponentSize(),
+                        )
                         Text("复盘范围", style = MaterialTheme.typography.titleSmall)
-                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                            DigitalSelfDisciplineReviewPolicy.Range.entries.forEach { range ->
-                                SegmentedButton(
-                                    selected = selectedRange == range,
-                                    onClick = { vm.updateRange(range) },
-                                    shape = SegmentedButtonDefaults.itemShape(
-                                        index = range.ordinal,
-                                        count = DigitalSelfDisciplineReviewPolicy.Range.entries.size,
-                                    ),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .minimumInteractiveComponentSize()
-                                        .semantics {
-                                            stateDescription = if (selectedRange == range) "${range.label}，已选择" else "${range.label}，未选择"
-                                        },
-                                    label = { Text(range.label) },
-                                )
-                            }
-                        }
+                        val ranges = DigitalSelfDisciplineReviewPolicy.Range.entries
+                        LiquidGlassSegmentedControl(
+                            items = ranges,
+                            selectedIndex = ranges.indexOf(selectedRange).coerceAtLeast(0),
+                            labelProvider = { it.label },
+                            onSelect = { _, range -> vm.updateRange(range) },
+                            modifier = Modifier.minimumInteractiveComponentSize(),
+                        )
                         if (DigitalSelfDisciplineReviewPresentation.showInterceptFilters(selectedType)) {
                             Text("拦截类型", style = MaterialTheme.typography.titleSmall)
                             FlowRow(
@@ -245,7 +238,8 @@ fun UsageGuardReviewPage() {
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 DigitalSelfDisciplineReviewPolicy.InterceptKindFilter.entries.forEach { filter ->
-                                    FilterChip(
+                                    LiquidGlassChip(
+                                        label = filter.label,
                                         selected = selectedFilter == filter,
                                         onClick = { vm.updateInterceptFilter(filter) },
                                         modifier = Modifier
@@ -253,7 +247,6 @@ fun UsageGuardReviewPage() {
                                             .semantics {
                                                 stateDescription = if (selectedFilter == filter) "${filter.label}，已选择" else "${filter.label}，未选择"
                                             },
-                                        label = { Text(filter.label) },
                                     )
                                 }
                             }
@@ -278,32 +271,16 @@ fun UsageGuardReviewPage() {
                     item(key = "trend") {
                         ReviewSectionCard("趋势 · ${page.trend.metricLabel}", "本期与上一周期保持同一口径") {
                             if (selectedType == DigitalSelfDisciplineReviewPolicy.ReviewType.UsageRequest) {
-                                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                                    SegmentedButton(
-                                        selected = selectedMetric == DigitalSelfDisciplineReviewPolicy.ReviewMetric.USAGE_RATIO,
-                                        onClick = { vm.updateMetric(DigitalSelfDisciplineReviewPolicy.ReviewMetric.USAGE_RATIO) },
-                                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .minimumInteractiveComponentSize()
-                                            .semantics {
-                                                stateDescription = if (selectedMetric == DigitalSelfDisciplineReviewPolicy.ReviewMetric.USAGE_RATIO) "间用比，已选择" else "间用比，未选择"
-                                            },
-                                        label = { Text("间用比") },
-                                    )
-                                    SegmentedButton(
-                                        selected = selectedMetric == DigitalSelfDisciplineReviewPolicy.ReviewMetric.USAGE_GAP,
-                                        onClick = { vm.updateMetric(DigitalSelfDisciplineReviewPolicy.ReviewMetric.USAGE_GAP) },
-                                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .minimumInteractiveComponentSize()
-                                            .semantics {
-                                                stateDescription = if (selectedMetric == DigitalSelfDisciplineReviewPolicy.ReviewMetric.USAGE_GAP) "未使用间隔，已选择" else "未使用间隔，未选择"
-                                            },
-                                        label = { Text("未使用间隔") },
-                                    )
-                                }
+                                val metrics = listOf(
+                                    DigitalSelfDisciplineReviewPolicy.ReviewMetric.USAGE_RATIO to "间用比",
+                                    DigitalSelfDisciplineReviewPolicy.ReviewMetric.USAGE_GAP to "未使用间隔",
+                                )
+                                LiquidGlassSegmentedControl(
+                                    items = metrics,
+                                    selectedIndex = if (selectedMetric == DigitalSelfDisciplineReviewPolicy.ReviewMetric.USAGE_RATIO) 0 else 1,
+                                    labelProvider = { it.second },
+                                    onSelect = { _, (metric, _) -> vm.updateMetric(metric) },
+                                )
                             }
                             DigitalSelfDisciplineTrendChart(page.trend)
                         }
@@ -396,9 +373,11 @@ private fun ReviewSectionCard(
     subtitle: String,
     content: @Composable () -> Unit,
 ) {
-    ElevatedCard(
-        modifier = Modifier.fillMaxWidth().widthIn(max = 840.dp).itemPadding(),
+    Card(
+        modifier = Modifier.fillMaxWidth().widthIn(max = 680.dp).itemPadding(),
+        shape = LiquidGlassShapes.Card,
         colors = surfaceCardColors,
+        border = liquidGlassContentBorder(),
     ) {
         Column(
             modifier = Modifier.padding(18.dp),

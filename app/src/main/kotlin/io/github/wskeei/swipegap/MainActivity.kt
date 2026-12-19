@@ -8,6 +8,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -137,16 +139,23 @@ import io.github.wskeei.swipegap.ui.UsageGuardRoute
 import io.github.wskeei.swipegap.ui.UsageGuardReviewPage
 import io.github.wskeei.swipegap.ui.UsageGuardReviewRoute
 import io.github.wskeei.swipegap.ui.component.BuildDialog
+import io.github.wskeei.swipegap.ui.component.LiquidGlassAlertDialog
 import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.component.ShareLogDlg
 import io.github.wskeei.swipegap.ui.component.SubsSheet
 import io.github.wskeei.swipegap.ui.component.TermsAcceptDialog
 import io.github.wskeei.swipegap.ui.component.TextDialog
+import io.github.wskeei.swipegap.ui.home.AppListPage
+import io.github.wskeei.swipegap.ui.home.AppListRoute
 import io.github.wskeei.swipegap.ui.home.HomePage
 import io.github.wskeei.swipegap.ui.home.HomeRoute
+import io.github.wskeei.swipegap.ui.home.SleepEstimatePage
+import io.github.wskeei.swipegap.ui.home.SleepEstimateRoute
 import io.github.wskeei.swipegap.ui.share.FixedWindowInsets
 import io.github.wskeei.swipegap.ui.share.LocalMainViewModel
 import io.github.wskeei.swipegap.ui.style.AppTheme
+import io.github.wskeei.swipegap.ui.style.LiquidGlassMotion
+import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassAccessibility
 import io.github.wskeei.swipegap.util.AndroidTarget
 import io.github.wskeei.swipegap.util.BarUtils
 import io.github.wskeei.swipegap.util.KeyboardUtils
@@ -278,6 +287,9 @@ class MainActivity : ComponentActivity() {
                 LocalMainViewModel provides mainVm
             ) {
                 AppTheme {
+                    val reduceMotion = LocalLiquidGlassAccessibility.current.reduceMotion
+                    val pageOffsetSpec = LiquidGlassMotion.pageTransitionOffsetSpec(reduceMotion)
+                    val pageFadeSpec = LiquidGlassMotion.pageFadeSpec(reduceMotion)
                     NavDisplay(
                         entryDecorators = listOf(
                             rememberSaveableStateHolderNavEntryDecorator(),
@@ -287,6 +299,7 @@ class MainActivity : ComponentActivity() {
                         onBack = mainVm::popPage,
                         entryProvider = entryProvider {
                             entry<HomeRoute> { HomePage() }
+                            entry<AppListRoute> { AppListPage() }
                             entry<AuthA11yRoute> { AuthA11yPage() }
                             entry<AboutRoute> { AboutPage() }
                             entry<BlockA11yAppListRoute> { BlockA11yAppListPage() }
@@ -315,19 +328,53 @@ class MainActivity : ComponentActivity() {
                             entry<AppBlockerRoute> { AppBlockerPage() }
                             entry<UsageGuardRoute> { UsageGuardPage() }
                             entry<UsageGuardReviewRoute> { UsageGuardReviewPage() }
+                            entry<SleepEstimateRoute> { SleepEstimatePage() }
                             entry<AppInstallMonitorRoute> { AppInstallMonitorPage() }
                         },
                         transitionSpec = {
-                            slideInHorizontally(initialOffsetX = { it }) togetherWith
-                                    slideOutHorizontally(targetOffsetX = { -it })
+                            if (reduceMotion) {
+                                fadeIn(pageFadeSpec) togetherWith fadeOut(pageFadeSpec)
+                            } else {
+                                (slideInHorizontally(
+                                    animationSpec = pageOffsetSpec,
+                                    initialOffsetX = { it },
+                                ) + fadeIn(pageFadeSpec, initialAlpha = 0.92f)) togetherWith (
+                                    slideOutHorizontally(
+                                        animationSpec = pageOffsetSpec,
+                                        targetOffsetX = { -(it * 0.28f).toInt() },
+                                    ) + fadeOut(pageFadeSpec, targetAlpha = 0.84f)
+                                )
+                            }
                         },
                         popTransitionSpec = {
-                            slideInHorizontally(initialOffsetX = { -it }) togetherWith
-                                    slideOutHorizontally(targetOffsetX = { it })
+                            if (reduceMotion) {
+                                fadeIn(pageFadeSpec) togetherWith fadeOut(pageFadeSpec)
+                            } else {
+                                (slideInHorizontally(
+                                    animationSpec = pageOffsetSpec,
+                                    initialOffsetX = { -(it * 0.28f).toInt() },
+                                ) + fadeIn(pageFadeSpec, initialAlpha = 0.84f)) togetherWith (
+                                    slideOutHorizontally(
+                                        animationSpec = pageOffsetSpec,
+                                        targetOffsetX = { it },
+                                    ) + fadeOut(pageFadeSpec, targetAlpha = 0.95f)
+                                )
+                            }
                         },
                         predictivePopTransitionSpec = {
-                            slideInHorizontally(initialOffsetX = { -it }) togetherWith
-                                    slideOutHorizontally(targetOffsetX = { it })
+                            if (reduceMotion) {
+                                fadeIn(pageFadeSpec) togetherWith fadeOut(pageFadeSpec)
+                            } else {
+                                (slideInHorizontally(
+                                    animationSpec = pageOffsetSpec,
+                                    initialOffsetX = { -(it * 0.28f).toInt() },
+                                ) + fadeIn(pageFadeSpec, initialAlpha = 0.86f)) togetherWith (
+                                    slideOutHorizontally(
+                                        animationSpec = pageOffsetSpec,
+                                        targetOffsetX = { it },
+                                    )
+                                )
+                            }
                         },
                     )
                     if (!mainVm.termsAcceptedFlow.collectAsState().value) {
@@ -437,7 +484,7 @@ private fun ShizukuErrorDialog(stateFlow: MutableStateFlow<Throwable?>) {
         val errorText = remember { state.stackTraceToString() }
         val appInfoCache = appInfoMapFlow.collectAsState().value
         val installed = appInfoCache.contains(shizukuAppId)
-        AlertDialog(
+        LiquidGlassAlertDialog(
             onDismissRequest = { stateFlow.value = null },
             title = { Text(text = "授权错误") },
             text = {
@@ -530,7 +577,7 @@ fun AccessRestrictedSettingsDlg() {
         }
     }
     if (accessRestrictedSettingsShow && !isA11yPage && !a11yRunning) {
-        AlertDialog(
+        LiquidGlassAlertDialog(
             title = {
                 Text(text = "权限受限")
             },
@@ -562,7 +609,7 @@ fun AccessRestrictedSettingsDlg() {
 @Composable
 fun UiAutomationAlreadyRegisteredDlg() {
     if (automationRegisteredExceptionFlow.collectAsState().value != null) {
-        AlertDialog(
+        LiquidGlassAlertDialog(
             onDismissRequest = {
                 automationRegisteredExceptionFlow.value = null
             },

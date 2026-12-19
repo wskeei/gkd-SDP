@@ -22,11 +22,7 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -65,6 +61,9 @@ import io.github.wskeei.swipegap.data.SelfControlAttempt
 import io.github.wskeei.swipegap.data.SelfControlIntervalRepository
 import io.github.wskeei.swipegap.db.DbSet
 import io.github.wskeei.swipegap.store.storeFlow
+import io.github.wskeei.swipegap.ui.component.LiquidGlassButton
+import io.github.wskeei.swipegap.ui.component.LiquidGlassChip
+import io.github.wskeei.swipegap.ui.component.LiquidGlassTextField
 import io.github.wskeei.swipegap.ui.component.SelfControlElapsedCard
 import io.github.wskeei.swipegap.ui.component.UsageRequestRhythmPresentation
 import io.github.wskeei.swipegap.ui.component.UsageDurationRatioFeedback
@@ -91,6 +90,8 @@ sealed interface UsageRequestDatasetState {
 class UsageGuardRequestOverlayService : LifecycleService(), SavedStateRegistryOwner {
     private val windowManager by lazy { getSystemService(WINDOW_SERVICE) as WindowManager }
     private var view: ComposeView? = null
+    private var layoutParams: WindowManager.LayoutParams? = null
+    private val blurController = LiquidGlassOverlayBlurController()
 
     private val savedStateRegistryController = SavedStateRegistryController.create(this)
     override val savedStateRegistry = savedStateRegistryController.savedStateRegistry
@@ -199,6 +200,7 @@ class UsageGuardRequestOverlayService : LifecycleService(), SavedStateRegistryOw
                 AppTheme {
                     val tags by DbSet.usageGuardTagDao.queryAll().collectAsState(initial = emptyList())
                     val settings by storeFlow.collectAsState()
+                    val isWindowBlurActive by blurController.isWindowBlurActiveFlow.collectAsState()
                     UsageGuardRequestContent(
                         appName = appName,
                         tags = tags,
@@ -217,6 +219,7 @@ class UsageGuardRequestOverlayService : LifecycleService(), SavedStateRegistryOw
                         durationOptions = UsageGuardUiStatePolicy.normalizeDurationOptions(
                             settings.usageGuardDurationOptionsMinutes,
                         ),
+                        isWindowBlurActive = isWindowBlurActive,
                         onAddTag = { name, existing ->
                             lifecycleScope.launch(Dispatchers.IO) {
                                 addCustomTag(name, existing)
@@ -302,9 +305,15 @@ class UsageGuardRequestOverlayService : LifecycleService(), SavedStateRegistryOw
             coverDisplayEdges()
             softInputMode = USAGE_GUARD_REQUEST_OVERLAY_SOFT_INPUT_MODE
         }
-        runCatching { windowManager.addView(view, params) }.onFailure { error ->
+        blurController.applyToParams(this, windowManager, params)
+        layoutParams = params
+        runCatching { windowManager.addView(view, params) }.onSuccess {
+            blurController.attachListener(this, windowManager, { view }, { layoutParams })
+        }.onFailure { error ->
+            blurController.detach(windowManager)
             view?.let { runCatching { windowManager.removeViewImmediate(it) } }
             view = null
+            layoutParams = null
             LogUtils.d("usage guard request overlay mount rejected", error::class.java.simpleName)
             UsageGuardEngine.onOverlayMountFailed("request", appId)
             stopSelf()
@@ -325,8 +334,10 @@ class UsageGuardRequestOverlayService : LifecycleService(), SavedStateRegistryOw
     override fun onDestroy() {
         super.onDestroy()
         tickerJob?.cancel()
+        blurController.detach(windowManager)
         view?.let { runCatching { windowManager.removeView(it) } }
         view = null
+        layoutParams = null
         UsageGuardEngine.onRequestOverlayStopped(appId.ifBlank { null })
     }
 }
@@ -363,6 +374,7 @@ private fun UsageGuardRequestContent(
     nowEpochMs: Long,
     supportsUsageRatio: Boolean,
     durationOptions: List<Int>,
+    isWindowBlurActive: Boolean = false,
     onAddTag: (String, List<UsageGuardTag>) -> Unit,
     isSubmitting: Boolean,
     submitError: String?,
@@ -407,17 +419,14 @@ private fun UsageGuardRequestContent(
         cachedHistory = rhythmHistory,
     )
 
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background,
-    ) {
+    LiquidGlassOverlayBackdrop(isWindowBlurActive = isWindowBlurActive) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .safeDrawingPadding()
                 .imePadding()
                 .verticalScroll(formScrollState)
-                .padding(24.dp),
+                .padding(horizontal = 20.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             BlockingOverlayHeader(
@@ -450,7 +459,8 @@ private fun UsageGuardRequestContent(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 tags.forEach { tag ->
-                    FilterChip(
+                    LiquidGlassChip(
+                        label = tag.name,
                         selected = selectedTags.contains(tag.name),
                         enabled = !isSubmitting,
                         onClick = {
@@ -461,7 +471,6 @@ private fun UsageGuardRequestContent(
                                 selectedTags + tag.name
                             }
                         },
-                        label = { Text(tag.name) },
                     )
                 }
             }
@@ -481,7 +490,7 @@ private fun UsageGuardRequestContent(
             }
             if (showAddTagEditor) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
+                    LiquidGlassTextField(
                         value = newTagText,
                         onValueChange = { newTagText = it },
                         modifier = Modifier
@@ -491,11 +500,11 @@ private fun UsageGuardRequestContent(
                         singleLine = true,
                         enabled = !isSubmitting,
                     )
-                    Button(
+                    LiquidGlassButton(
                         enabled = !isSubmitting,
                         onClick = {
                             val normalized = newTagText.trim()
-                            if (normalized.isBlank()) return@Button
+                            if (normalized.isBlank()) return@LiquidGlassButton
                             onAddTag(normalized, tags)
                             selectedTags = selectedTags + normalized
                             newTagText = ""
@@ -507,7 +516,7 @@ private fun UsageGuardRequestContent(
                 }
             }
 
-            OutlinedTextField(
+            LiquidGlassTextField(
                 value = reasonText,
                 onValueChange = {
                     reasonError = null
@@ -527,6 +536,7 @@ private fun UsageGuardRequestContent(
                     }
                 },
                 isError = reasonError != null,
+                singleLine = false,
                 minLines = 3,
                 enabled = !isSubmitting,
             )
@@ -544,7 +554,8 @@ private fun UsageGuardRequestContent(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 durationOptions.forEach { minutes ->
-                    FilterChip(
+                    LiquidGlassChip(
+                        label = "${minutes}分钟",
                         selected = selectedDuration == minutes && !showCustomDuration,
                         enabled = !isSubmitting,
                         onClick = {
@@ -553,7 +564,6 @@ private fun UsageGuardRequestContent(
                             customMinutesText = ""
                             showCustomDuration = false
                         },
-                        label = { Text("${minutes}分钟") },
                     )
                 }
             }
@@ -565,7 +575,7 @@ private fun UsageGuardRequestContent(
                 Text(if (showCustomDuration) "收起自定义时长" else "自定义时长")
             }
             if (showCustomDuration) {
-                OutlinedTextField(
+                LiquidGlassTextField(
                     value = customMinutesText,
                     onValueChange = {
                         durationError = null
@@ -605,7 +615,7 @@ private fun UsageGuardRequestContent(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            Button(
+            LiquidGlassButton(
                 enabled = !isSubmitting,
                 onClick = {
                     val requestedDurationMinutes = if (showCustomDuration) {

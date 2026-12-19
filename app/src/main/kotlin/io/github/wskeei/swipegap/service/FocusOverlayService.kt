@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -51,7 +52,11 @@ import io.github.wskeei.swipegap.a11y.FocusModeEngine
 import io.github.wskeei.swipegap.data.SelfControlAttempt
 import io.github.wskeei.swipegap.data.SelfControlIntervalRepository
 import io.github.wskeei.swipegap.ui.component.AppIcon
+import io.github.wskeei.swipegap.ui.component.LiquidGlassButton
 import io.github.wskeei.swipegap.ui.style.AppTheme
+import io.github.wskeei.swipegap.ui.style.LiquidGlassShapes
+import io.github.wskeei.swipegap.ui.style.liquidGlassContentBorder
+import io.github.wskeei.swipegap.ui.style.surfaceCardColors
 import io.github.wskeei.swipegap.util.LogUtils
 import io.github.wskeei.swipegap.util.FocusTimeFormatter
 import io.github.wskeei.swipegap.util.json
@@ -69,6 +74,8 @@ class FocusOverlayService : LifecycleService(), SavedStateRegistryOwner {
 
     private val windowManager by lazy { getSystemService(WINDOW_SERVICE) as WindowManager }
     private var view: ComposeView? = null
+    private var layoutParams: WindowManager.LayoutParams? = null
+    private val blurController = LiquidGlassOverlayBlurController()
 
     private val savedStateRegistryController = SavedStateRegistryController.create(this)
     override val savedStateRegistry = savedStateRegistryController.savedStateRegistry
@@ -138,12 +145,14 @@ class FocusOverlayService : LifecycleService(), SavedStateRegistryOwner {
             setViewTreeSavedStateRegistryOwner(this@FocusOverlayService)
             setContent {
                 AppTheme {
+                    val isWindowBlurActive by blurController.isWindowBlurActiveFlow.collectAsState()
                     FocusInterceptScreen(
                         message = message,
                         whitelist = whitelist,
                         blockedApp = blockedApp,
                         isLocked = isLocked,
                         endTime = endTime,
+                        isWindowBlurActive = isWindowBlurActive,
                         onSessionExpired = { stopSelf() },
                         onOpenApp = { packageName ->
                             try {
@@ -183,12 +192,19 @@ class FocusOverlayService : LifecycleService(), SavedStateRegistryOwner {
                     WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT
         )
+        blurController.applyToParams(this, windowManager, params)
+        layoutParams = params
 
         return runCatching { windowManager.addView(view, params) }.fold(
-            onSuccess = { true },
+            onSuccess = {
+                blurController.attachListener(this, windowManager, { view }, { layoutParams })
+                true
+            },
             onFailure = { error ->
+                blurController.detach(windowManager)
                 view?.let { runCatching { windowManager.removeViewImmediate(it) } }
                 view = null
+                layoutParams = null
                 LogUtils.d("focus overlay mount rejected", error::class.java.simpleName)
                 FocusModeEngine.clearCooldown()
                 stopSelf()
@@ -199,8 +215,10 @@ class FocusOverlayService : LifecycleService(), SavedStateRegistryOwner {
 
     override fun onDestroy() {
         super.onDestroy()
+        blurController.detach(windowManager)
         view?.let { runCatching { windowManager.removeView(it) } }
         view = null
+        layoutParams = null
     }
 }
 
@@ -211,15 +229,13 @@ fun FocusInterceptScreen(
     blockedApp: String,
     isLocked: Boolean,
     endTime: Long,
+    isWindowBlurActive: Boolean = false,
     onSessionExpired: () -> Unit,
     onOpenApp: (String) -> Unit
 ) {
     var showWhitelistPicker by remember { mutableStateOf(false) }
 
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background
-    ) {
+    LiquidGlassOverlayBackdrop(isWindowBlurActive = isWindowBlurActive) {
         if (showWhitelistPicker) {
             WhitelistPickerContent(
                 whitelist = whitelist,
@@ -266,52 +282,61 @@ private fun MainInterceptContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(32.dp),
+            .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(
-            text = message,
-            style = MaterialTheme.typography.headlineMedium,
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onBackground
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        FocusTimeFormatter.formatRemainingText(endTime = endTime, now = now)?.let { remaining ->
-            Text(
-                text = remaining,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-        }
-
-        if (isLocked) {
-            Text(
-                text = "（已锁定，无法提前结束）",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error.copy(alpha = 0.8f)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(48.dp))
-
-        if (whitelist.isNotEmpty()) {
-            Button(
-                onClick = onShowWhitelist,
-                modifier = Modifier.fillMaxWidth()
+        LiquidGlassOverlayCard {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("打开白名单应用")
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.headlineMedium,
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                FocusTimeFormatter.formatRemainingText(endTime = endTime, now = now)?.let { remaining ->
+                    Text(
+                        text = remaining,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+
+                if (isLocked) {
+                    Text(
+                        text = "（已锁定，无法提前结束）",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(28.dp))
+
+                if (whitelist.isNotEmpty()) {
+                    LiquidGlassButton(
+                        onClick = onShowWhitelist,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("打开白名单应用")
+                    }
+                } else {
+                    Text(
+                        text = "暂无白名单应用",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
-        } else {
-            Text(
-                text = "暂无白名单应用",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
-                textAlign = TextAlign.Center
-            )
         }
     }
 }
@@ -401,7 +426,10 @@ private fun WhitelistAppItem(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
-            .clickable(onClick = onClick)
+            .clickable(onClick = onClick),
+        shape = LiquidGlassShapes.Tile,
+        colors = surfaceCardColors,
+        border = liquidGlassContentBorder(),
     ) {
         Row(
             modifier = Modifier

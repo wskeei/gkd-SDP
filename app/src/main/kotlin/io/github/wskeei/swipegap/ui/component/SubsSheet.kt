@@ -45,6 +45,9 @@ import io.github.wskeei.swipegap.ui.SubsCategoryRoute
 import io.github.wskeei.swipegap.ui.SubsGlobalGroupListRoute
 import io.github.wskeei.swipegap.ui.share.LocalMainViewModel
 import io.github.wskeei.swipegap.ui.style.EmptyHeight
+import io.github.wskeei.swipegap.ui.style.LiquidGlassShapes
+import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassAccessibility
+import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassPalette
 import io.github.wskeei.swipegap.ui.style.itemHorizontalPadding
 import io.github.wskeei.swipegap.util.LOCAL_SUBS_ID
 import io.github.wskeei.swipegap.util.checkSubsUpdate
@@ -104,11 +107,11 @@ fun SubsSheet(
                 swipeEnabled = a.value
             }
         }
-        ModalBottomSheet(
+        LiquidGlassModalBottomSheet(
             onDismissRequest = {
                 sheetSubsIdFlow.value = null
             },
-            sheetState = sheetState
+            sheetState = sheetState,
         ) {
             val subscription = subsIdToRaw[subsItem.id]
             val showName = subscription?.name ?: "id=${subsItem.id}"

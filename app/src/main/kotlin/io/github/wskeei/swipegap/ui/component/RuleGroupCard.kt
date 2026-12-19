@@ -44,6 +44,8 @@ import io.github.wskeei.swipegap.db.DbSet
 import io.github.wskeei.swipegap.ui.getGlobalGroupChecked
 import io.github.wskeei.swipegap.ui.icon.ResetSettings
 import io.github.wskeei.swipegap.ui.share.LocalMainViewModel
+import io.github.wskeei.swipegap.ui.style.LiquidGlassShapes
+import io.github.wskeei.swipegap.ui.style.liquidGlassContentBorder
 import io.github.wskeei.swipegap.util.FocusLockUtils
 import io.github.wskeei.swipegap.util.getGroupEnable
 import io.github.wskeei.swipegap.util.launchAsFn
@@ -176,14 +178,15 @@ fun RuleGroupCard(
     )
     Card(
         modifier = modifier
-            .padding(horizontal = 8.dp)
+            .padding(horizontal = 12.dp)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick,
                 onClickLabel = "打开规则详情弹窗",
                 onLongClickLabel = "进入多选模式"
             ),
-        shape = MaterialTheme.shapes.extraSmall,
+        shape = LiquidGlassShapes.Control,
+        border = liquidGlassContentBorder(),
         colors = CardDefaults.cardColors(
             containerColor = containerColor.value
         ),
@@ -202,7 +205,7 @@ fun RuleGroupCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(8.dp),
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {

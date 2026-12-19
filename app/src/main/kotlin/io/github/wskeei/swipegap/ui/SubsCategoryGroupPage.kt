@@ -39,6 +39,8 @@ import kotlinx.serialization.Serializable
 import io.github.wskeei.swipegap.data.CategoryConfig
 import io.github.wskeei.swipegap.db.DbSet
 import io.github.wskeei.swipegap.ui.component.AppNameText
+import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
+import io.github.wskeei.swipegap.ui.component.LiquidGlassDropdownMenu
 import io.github.wskeei.swipegap.ui.component.EmptyText
 import io.github.wskeei.swipegap.ui.component.MenuGroupCard
 import io.github.wskeei.swipegap.ui.component.MenuItemCheckbox
@@ -84,7 +86,7 @@ fun SubsCategoryGroupPage(route: SubsCategoryGroupRoute) {
     val scrollKey = rememberSaveable { mutableIntStateOf(0) }
     val groupSize = apps.sumOf { it.groups.size }
     val (scrollBehavior, listState) = useListScrollState(scrollKey, groupSize)
-    Scaffold(modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection), topBar = {
+    LiquidGlassScaffold(modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection), topBar = {
         PerfTopAppBar(scrollBehavior = scrollBehavior, navigationIcon = {
             PerfIconButton(
                 imageVector = PerfIcon.ArrowBack,
@@ -155,7 +157,7 @@ fun SubsCategoryGroupPage(route: SubsCategoryGroupRoute) {
                     modifier = Modifier
                         .wrapContentSize(Alignment.TopStart)
                 ) {
-                    DropdownMenu(
+                    LiquidGlassDropdownMenu(
                         expanded = expanded,
                         onDismissRequest = { expanded = false },
                     ) {
@@ -223,7 +225,7 @@ fun SubsCategoryGroupPage(route: SubsCategoryGroupRoute) {
             Box(
                 modifier = Modifier.wrapContentSize(Alignment.TopStart)
             ) {
-                DropdownMenu(expanded = sortExpanded, onDismissRequest = { sortExpanded = false }) {
+                LiquidGlassDropdownMenu(expanded = sortExpanded, onDismissRequest = { sortExpanded = false }) {
                     MenuGroupCard(inTop = true, title = "排序") {
                         var sortType by vm.sortTypeFlow.asMutableState()
                         AppSortOption.objects.forEach { option ->

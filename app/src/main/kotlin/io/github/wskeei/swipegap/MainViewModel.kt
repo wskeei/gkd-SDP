@@ -39,6 +39,7 @@ import io.github.wskeei.swipegap.ui.SnapshotPageRoute
 import io.github.wskeei.swipegap.ui.component.AlertDialogOptions
 import io.github.wskeei.swipegap.ui.component.InputSubsLinkOption
 import io.github.wskeei.swipegap.ui.component.RuleGroupState
+import io.github.wskeei.swipegap.ui.home.AppListRoute
 import io.github.wskeei.swipegap.ui.home.BottomNavItem
 import io.github.wskeei.swipegap.ui.home.HomeRoute
 import io.github.wskeei.swipegap.ui.share.BaseViewModel
@@ -222,8 +223,15 @@ class MainViewModel : BaseViewModel(), OnSimpleLife by DefaultSimpleLifeImpl() {
             "page" -> when (uri.path) {
                 "" -> {
                     val tab = uri.getQueryParameter("tab")?.toIntOrNull()
-                    if (tab != null && BottomNavItem.allSubObjects.any { it.key == tab }) {
-                        tabFlow.value = tab
+                    when {
+                        tab == BottomNavItem.LEGACY_APP_LIST_KEY -> {
+                            tabFlow.value = BottomNavItem.Settings.key
+                            navigatePage(AppListRoute)
+                        }
+
+                        tab != null && BottomNavItem.allSubObjects.any { it.key == tab } -> {
+                            tabFlow.value = tab
+                        }
                     }
                 }
 

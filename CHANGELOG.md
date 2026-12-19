@@ -15,15 +15,61 @@ All notable SwipeGap changes are documented here. The format follows
 
 ### Fixed
 
+- Dismiss the blocker on manual Home immediately after a rejected Home request,
+  even before the user taps retry or the countdown ends.
 - Ask again after a resumable grant expires in the background, preserving the
   actual departure time. Refresh the expiry timer after same-app reconciliation.
 - Show the 15-second auto-reenable option explicitly and reschedule a pending
   check when the interval changes.
 
+## [3.3.0] - 2026-12-19
+
+### Added
+
+- Add on-device sleep estimates under Analytics, with a recent trend and manual
+  corrections. Ignore alarm-only screen wakes and briefly checking the phone at
+  night; leave days empty when there is not enough evidence.
+
+### Changed
+
+- Keep Home, Analytics, Subscriptions, and Settings in the bottom navigation.
+  Move the Applications list and the Digital Self-Discipline entry to the top
+  of Settings, and omit lock-status text from shortcuts while retaining
+  the underlying protection.
+
+### Fixed
+
+- Avoid recomposing the main screen on every scroll update just to animate the
+  title. Calculate analytics summaries in the background and reuse glass drawing
+  layers without reducing blur, refraction, or animation fidelity.
+
+## [3.2.0] - 2026-12-18
+
 ### Added
 
 - Add an optional X rule that returns from the immersive video feed while
   leaving inline timeline videos alone.
+- Add a "降低透明度" (Reduce Transparency) appearance setting in Settings so
+  floating bars, sheets, dialogs, and overlays switch to high-contrast opaque
+  surfaces on demand.
+
+### Changed
+
+- Adopt the Liquid Glass design language across primary tabs, secondary pages,
+  shared controls (dialogs, bottom sheets, menus, switches, segmented controls,
+  chips, text fields, and grouped top-bar pills), and system overlays with
+  tiered Android 12+/13+ backdrop blur, adaptive accessibility fallbacks, and
+  cross-window blur behind where supported by the system while preserving
+  `FLAG_SECURE` and existing runtime invariants.
+
+### Fixed
+
+- Make live glass blur follow scrolling content with less rendering work.
+  Reuse blur layers and effects, keep edge fades softer, and concentrate
+  color refraction near the glass rim.
+- Make the floating tab bar and segmented selectors follow the finger without
+  repeatedly loading intermediate pages; settle on the chosen destination
+  when released.
 
 ## [3.1.0] - 2026-12-14
 

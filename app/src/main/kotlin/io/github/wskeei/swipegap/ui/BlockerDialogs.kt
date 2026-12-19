@@ -1,6 +1,5 @@
 package io.github.wskeei.swipegap.ui
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,15 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -30,13 +23,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import io.github.wskeei.swipegap.ui.component.LiquidGlassAlertDialog
+import io.github.wskeei.swipegap.ui.component.LiquidGlassButton
+import io.github.wskeei.swipegap.ui.component.LiquidGlassChip
+import io.github.wskeei.swipegap.ui.component.LiquidGlassModalBottomSheet
+import io.github.wskeei.swipegap.ui.component.LiquidGlassTextField
+import io.github.wskeei.swipegap.ui.component.PerfSwitch
 
 @Composable
 internal fun TemplatePickerDialog(
     onDismiss: () -> Unit,
     onSelect: (TimeTemplate) -> Unit
 ) {
-    AlertDialog(
+    LiquidGlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("选择时间模板") },
         text = {
@@ -58,7 +57,7 @@ internal fun TemplatePickerDialog(
                             Text(
                                 text = template.description,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
@@ -89,14 +88,14 @@ internal fun BlockerLockSheet(
         4320 to "3天"
     )
 
-    ModalBottomSheet(
+    LiquidGlassModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState()
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(24.dp)
+                .padding(horizontal = 24.dp, vertical = 12.dp)
         ) {
             Text(
                 text = title,
@@ -109,7 +108,7 @@ internal fun BlockerLockSheet(
                 val remainingMinutes = (remaining / 60000).coerceAtLeast(0)
                 Text(
                     text = "当前剩余: ${if (remainingMinutes >= 60) "${remainingMinutes / 60}小时${remainingMinutes % 60}分钟" else "${remainingMinutes}分钟"}",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(bottom = 16.dp)
                 )
@@ -125,6 +124,7 @@ internal fun BlockerLockSheet(
             Text(
                 text = "选择时长",
                 style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 8.dp)
             )
 
@@ -134,22 +134,13 @@ internal fun BlockerLockSheet(
             ) {
                 durationOptions.forEach { (minutes, label) ->
                     val isSelected = !state.isCustomLockDuration && state.selectedLockDuration == minutes
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier
-                            .border(
-                                width = if (isSelected) 2.dp else 1.dp,
-                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                                shape = CircleShape
-                            )
-                            .clickable {
-                                state.isCustomLockDuration = false
-                                state.selectedLockDuration = minutes
-                            }
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                    LiquidGlassChip(
+                        label = label,
+                        selected = isSelected,
+                        onClick = {
+                            state.isCustomLockDuration = false
+                            state.selectedLockDuration = minutes
+                        },
                     )
                 }
             }
@@ -160,11 +151,11 @@ internal fun BlockerLockSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.clickable { state.isCustomLockDuration = !state.isCustomLockDuration }
             ) {
-                Switch(
+                PerfSwitch(
                     checked = state.isCustomLockDuration,
                     onCheckedChange = { state.isCustomLockDuration = it }
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(12.dp))
                 Text("自定义时长", style = MaterialTheme.typography.bodyMedium)
             }
 
@@ -174,30 +165,30 @@ internal fun BlockerLockSheet(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    OutlinedTextField(
+                    LiquidGlassTextField(
                         value = state.customLockDaysText,
                         onValueChange = { state.customLockDaysText = it },
                         label = { Text("天") },
                         modifier = Modifier.weight(1f),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true
+                        singleLine = true,
                     )
-                    OutlinedTextField(
+                    LiquidGlassTextField(
                         value = state.customLockHoursText,
                         onValueChange = { state.customLockHoursText = it },
                         label = { Text("小时") },
                         modifier = Modifier.weight(1f),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true
+                        singleLine = true,
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            Button(
+            LiquidGlassButton(
                 onClick = onLock,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("确认锁定")
             }

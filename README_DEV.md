@@ -239,8 +239,8 @@ The guard's production schedule is fixed at cumulative offsets of
 `[15, 25, 30, 33, 35, 36]` minutes after accessibility is disabled. At `T+0`
 the coordinator posts one ongoing status notification with a SystemUI
 chronometer to the next checkpoint; the six high-priority stage notifications
-remain separate. The notification opens `gkd://page/4`, which routes to the
-Digital Self-Discipline page. It uses local notifications and the existing
+remain separate. Stage reminders open Home. The ongoing notification opens
+`swipegap://page/4`, which routes to the Digital Self-Discipline page. It uses local notifications and the existing
 foreground service; it does not use FCM, WorkManager, exact alarms, or a
 full-screen notification intent. The `StatusService` is therefore part of the
 guard's runtime contract and should remain enabled while the feature is in use.

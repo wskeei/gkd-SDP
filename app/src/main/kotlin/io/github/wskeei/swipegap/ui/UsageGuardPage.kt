@@ -20,14 +20,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
-import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -67,9 +63,17 @@ import io.github.wskeei.swipegap.data.UsageGuardRecord
 import io.github.wskeei.swipegap.store.storeFlow
 import io.github.wskeei.swipegap.ui.component.AppIcon
 import io.github.wskeei.swipegap.ui.component.AppPickerDialog
+import io.github.wskeei.swipegap.ui.component.LiquidGlassChip
+import io.github.wskeei.swipegap.ui.component.LiquidGlassModalBottomSheet
+import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
+import io.github.wskeei.swipegap.ui.component.LiquidGlassSegmentedControl
+import io.github.wskeei.swipegap.ui.component.LiquidGlassTextField
 import io.github.wskeei.swipegap.ui.component.PerfIcon
 import io.github.wskeei.swipegap.ui.component.PerfIconButton
+import io.github.wskeei.swipegap.ui.component.PerfSwitch
 import io.github.wskeei.swipegap.ui.component.PerfTopAppBar
+import io.github.wskeei.swipegap.ui.style.LiquidGlassShapes
+import io.github.wskeei.swipegap.ui.style.liquidGlassContentBorder
 import io.github.wskeei.swipegap.ui.share.LocalMainViewModel
 import io.github.wskeei.swipegap.ui.style.itemPadding
 import io.github.wskeei.swipegap.ui.style.scaffoldPadding
@@ -138,7 +142,7 @@ fun UsageGuardPage() {
         vm.updateSelectedHistoryDate(selectedDate)
     }
 
-    Scaffold(
+    LiquidGlassScaffold(
         topBar = {
             PerfTopAppBar(
                 navigationIcon = {
@@ -168,7 +172,7 @@ fun UsageGuardPage() {
                             "未启用，当前不会拦截受控应用"
                         },
                         trailing = {
-                            Switch(
+                            PerfSwitch(
                                 checked = settings.usageGuardEnabled,
                                 onCheckedChange = vm::updateEnabled,
                             )
@@ -212,42 +216,32 @@ fun UsageGuardPage() {
                         title = "生效范围",
                         supporting = "选中应用适合精细控制；全局模式适合高压场景。",
                     ) {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            FilterChip(
-                                selected = settings.usageGuardScopeMode == UsageGuardPolicy.SCOPE_SELECTED_ONLY,
-                                onClick = { vm.updateScopeMode(UsageGuardPolicy.SCOPE_SELECTED_ONLY) },
-                                label = { Text("仅选中应用") },
-                            )
-                            FilterChip(
-                                selected = settings.usageGuardScopeMode == UsageGuardPolicy.SCOPE_GLOBAL_EXCEPT_WHITELIST,
-                                onClick = { vm.updateScopeMode(UsageGuardPolicy.SCOPE_GLOBAL_EXCEPT_WHITELIST) },
-                                label = { Text("全局生效") },
-                            )
-                        }
+                        val scopes = listOf(
+                            UsageGuardPolicy.SCOPE_SELECTED_ONLY to "仅选中应用",
+                            UsageGuardPolicy.SCOPE_GLOBAL_EXCEPT_WHITELIST to "全局生效",
+                        )
+                        LiquidGlassSegmentedControl(
+                            items = scopes,
+                            selectedIndex = if (settings.usageGuardScopeMode == UsageGuardPolicy.SCOPE_SELECTED_ONLY) 0 else 1,
+                            labelProvider = { it.second },
+                            onSelect = { _, (mode, _) -> vm.updateScopeMode(mode) },
+                        )
                     }
                     HorizontalDivider()
                     PreferenceBlock(
                         title = "默认授权模式",
                         supporting = "严格模式离开即失效，普通模式在到时前可继续返回。",
                     ) {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            FilterChip(
-                                selected = settings.usageGuardDefaultGrantMode == UsageGuardPolicy.GRANT_MODE_STRICT,
-                                onClick = { vm.updateDefaultGrantMode(UsageGuardPolicy.GRANT_MODE_STRICT) },
-                                label = { Text("严格模式") },
-                            )
-                            FilterChip(
-                                selected = settings.usageGuardDefaultGrantMode == UsageGuardPolicy.GRANT_MODE_RESUMABLE,
-                                onClick = { vm.updateDefaultGrantMode(UsageGuardPolicy.GRANT_MODE_RESUMABLE) },
-                                label = { Text("普通模式") },
-                            )
-                        }
+                        val grantModes = listOf(
+                            UsageGuardPolicy.GRANT_MODE_STRICT to "严格模式",
+                            UsageGuardPolicy.GRANT_MODE_RESUMABLE to "普通模式",
+                        )
+                        LiquidGlassSegmentedControl(
+                            items = grantModes,
+                            selectedIndex = if (settings.usageGuardDefaultGrantMode == UsageGuardPolicy.GRANT_MODE_STRICT) 0 else 1,
+                            labelProvider = { it.second },
+                            onSelect = { _, (mode, _) -> vm.updateDefaultGrantMode(mode) },
+                        )
                     }
                     HorizontalDivider()
                     PreferenceBlock(
@@ -258,7 +252,7 @@ fun UsageGuardPage() {
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            OutlinedTextField(
+                            LiquidGlassTextField(
                                 value = minReasonLengthText,
                                 onValueChange = { value ->
                                     if (value.all(Char::isDigit)) minReasonLengthText = value
@@ -289,7 +283,7 @@ fun UsageGuardPage() {
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             durationOptionTexts.forEachIndexed { index, text ->
-                                OutlinedTextField(
+                                LiquidGlassTextField(
                                     value = text,
                                     onValueChange = { value ->
                                         if (value.all(Char::isDigit)) {
@@ -324,16 +318,10 @@ fun UsageGuardPage() {
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             tags.forEach { tag ->
-                                FilterChip(
+                                LiquidGlassChip(
+                                    label = if (tag.isPreset) tag.name else "${tag.name} ×",
                                     selected = false,
                                     onClick = { if (!tag.isPreset) vm.deleteCustomTag(tag) },
-                                    label = {
-                                        Text(
-                                            if (tag.isPreset) tag.name else "${tag.name} ×",
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    },
                                 )
                             }
                         }
@@ -342,7 +330,7 @@ fun UsageGuardPage() {
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            OutlinedTextField(
+                            LiquidGlassTextField(
                                 value = customTagText,
                                 onValueChange = { customTagText = it },
                                 modifier = Modifier.width(132.dp),
@@ -574,7 +562,7 @@ fun UsageGuardPage() {
     appAction?.let { target ->
         val currentGrantMode = profileMap[target.appId]?.grantMode ?: settings.usageGuardDefaultGrantMode
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(onDismissRequest = { appAction = null }, sheetState = sheetState) {
+        LiquidGlassModalBottomSheet(onDismissRequest = { appAction = null }, sheetState = sheetState) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -582,21 +570,21 @@ fun UsageGuardPage() {
                 Text(appInfoMap[target.appId]?.name ?: target.appId, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 if (target.scope != UsageGuardActionScope.Whitelist) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(
+                        LiquidGlassChip(
+                            label = "严格模式",
                             selected = currentGrantMode == UsageGuardPolicy.GRANT_MODE_STRICT,
                             onClick = {
                                 vm.moveSelectedAppToGrantMode(target.appId, UsageGuardPolicy.GRANT_MODE_STRICT)
                                 appAction = null
                             },
-                            label = { Text("严格模式") },
                         )
-                        FilterChip(
+                        LiquidGlassChip(
+                            label = "普通模式",
                             selected = currentGrantMode == UsageGuardPolicy.GRANT_MODE_RESUMABLE,
                             onClick = {
                                 vm.moveSelectedAppToGrantMode(target.appId, UsageGuardPolicy.GRANT_MODE_RESUMABLE)
                                 appAction = null
                             },
-                            label = { Text("普通模式") },
                         )
                     }
                 }
@@ -630,8 +618,10 @@ private fun SectionCard(
     subtitle: String,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    ElevatedCard(
+    Card(
+        shape = LiquidGlassShapes.Card,
         colors = surfaceCardColors,
+        border = liquidGlassContentBorder(),
         modifier = Modifier.fillMaxWidth().itemPadding(),
     ) {
         Column(

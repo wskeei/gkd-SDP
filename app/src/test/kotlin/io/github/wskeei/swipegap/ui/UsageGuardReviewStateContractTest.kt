@@ -21,12 +21,15 @@ class UsageGuardReviewStateContractTest {
     @Test
     fun reviewPageUsesAccessibleSegmentedFiltersAndAdaptiveWidth() {
         val source = sourceFile("app/src/main/kotlin/io/github/wskeei/swipegap/ui/UsageGuardReviewPage.kt").readText()
+        val segmentedControlSource = sourceFile(
+            "app/src/main/kotlin/io/github/wskeei/swipegap/ui/component/LiquidGlassSegmentedControl.kt"
+        ).readText()
 
-        assertTrue(source.contains("SingleChoiceSegmentedButtonRow"))
-        assertTrue(source.contains("SegmentedButtonDefaults.itemShape"))
+        assertTrue(source.contains("LiquidGlassSegmentedControl"))
+        assertTrue(segmentedControlSource.contains("stateDescription"))
         assertTrue(source.contains("minimumInteractiveComponentSize"))
         assertTrue(source.contains("stateDescription"))
-        assertTrue(source.contains("widthIn(max = 840.dp)"))
+        assertTrue(source.contains("widthIn(max = 680.dp)"))
         assertTrue(source.contains("horizontalAlignment = Alignment.CenterHorizontally"))
         assertTrue(source.contains("UsageGuardReviewPagePreviewUsageData"))
         assertTrue(source.contains("UsageGuardReviewPagePreviewUsageEmpty"))

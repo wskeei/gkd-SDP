@@ -32,7 +32,7 @@ fun ManualAuthDialog(
 ) {
     if (show) {
         val mainVm = LocalMainViewModel.current
-        AlertDialog(
+        LiquidGlassAlertDialog(
             onDismissRequest = { onUpdateShow(false) },
             title = { Text(text = "命令授权") },
             text = {

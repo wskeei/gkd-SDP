@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import io.github.wskeei.swipegap.ui.component.LiquidGlassAlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -164,7 +165,7 @@ class UpdateStatus(val scope: CoroutineScope) {
                     changelog
                 }".trimEnd()
             }
-            AlertDialog(
+            LiquidGlassAlertDialog(
                 title = {
                     Text(text = "新版本")
                 },
@@ -208,7 +209,7 @@ class UpdateStatus(val scope: CoroutineScope) {
         downloadStatusFlow.collectAsState().value?.let { downloadStatusVal ->
             when (downloadStatusVal) {
                 is LoadStatus.Loading -> {
-                    AlertDialog(
+                    LiquidGlassAlertDialog(
                         title = { Text(text = "下载中") },
                         text = {
                             LinearProgressIndicator(
@@ -230,7 +231,7 @@ class UpdateStatus(val scope: CoroutineScope) {
                 }
 
                 is LoadStatus.Failure -> {
-                    AlertDialog(
+                    LiquidGlassAlertDialog(
                         title = { Text(text = "下载失败") },
                         text = {
                             Text(text = downloadStatusVal.exception.let {
@@ -249,7 +250,7 @@ class UpdateStatus(val scope: CoroutineScope) {
                 }
 
                 is LoadStatus.Success -> {
-                    AlertDialog(
+                    LiquidGlassAlertDialog(
                         title = { Text(text = "下载完毕") },
                         text = {
                             Text(text = "可继续选择安装新版本")

@@ -78,7 +78,7 @@ class InputSubsLinkOption {
             val mainVm = LocalMainViewModel.current
             val value by valueFlow.collectAsState()
             val initValue by initValueFlow.collectAsState()
-            AlertDialog(
+            LiquidGlassAlertDialog(
                 properties = DialogProperties(dismissOnClickOutside = false),
                 title = {
                     Row(
@@ -97,11 +97,12 @@ class InputSubsLinkOption {
                     }
                 },
                 text = {
-                    OutlinedTextField(
+                    LiquidGlassTextField(
                         value = value,
                         onValueChange = {
                             valueFlow.value = it.trim()
                         },
+                        singleLine = false,
                         maxLines = 8,
                         modifier = Modifier
                             .fillMaxWidth()

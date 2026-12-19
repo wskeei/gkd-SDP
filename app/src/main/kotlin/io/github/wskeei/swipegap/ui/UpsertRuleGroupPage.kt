@@ -32,6 +32,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import io.github.wskeei.swipegap.MainActivity
 import io.github.wskeei.swipegap.ui.component.PerfIcon
+import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
 import io.github.wskeei.swipegap.ui.component.PerfIconButton
 import io.github.wskeei.swipegap.ui.component.PerfTopAppBar
 import io.github.wskeei.swipegap.ui.component.autoFocus
@@ -98,7 +99,7 @@ fun UpsertRuleGroupPage(route: UpsertRuleGroupRoute) {
         }
     })
     BackHandler(true, checkIfSaveText)
-    Scaffold(modifier = Modifier, topBar = {
+    LiquidGlassScaffold(modifier = Modifier, topBar = {
         PerfTopAppBar(
             modifier = Modifier.fillMaxWidth(),
             navigationIcon = {

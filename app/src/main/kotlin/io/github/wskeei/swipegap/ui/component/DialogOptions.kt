@@ -11,6 +11,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
+import io.github.wskeei.swipegap.ui.style.LiquidGlassShapes
+import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassAccessibility
+import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassPalette
 import io.github.wskeei.swipegap.util.stopCoroutine
 import io.github.wskeei.swipegap.util.throttle
 import kotlin.coroutines.resume
@@ -65,7 +68,7 @@ private fun buildDialogOptions(
 fun BuildDialog(stateFlow: MutableStateFlow<AlertDialogOptions?>) {
     val options by stateFlow.collectAsState()
     options?.let {
-        AlertDialog(
+        LiquidGlassAlertDialog(
             text = it.text,
             title = it.title,
             onDismissRequest = it.onDismissRequest ?: { stateFlow.value = null },
