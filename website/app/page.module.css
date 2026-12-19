@@ -92,7 +92,8 @@
   letter-spacing: 1px;
   font-size: 14px;
 }
-.site i {
+.copy > small i,
+.chapterBody > small i {
   width: 7px;
   height: 7px;
   border-radius: 100%;
@@ -106,11 +107,11 @@
   margin: 30px 0;
   font-weight: 600;
 }
-.site span,
+.site h1 span,
 .faq p a {
   color: var(--accent);
 }
-.site p {
+:where(.site) p {
   color: #aaa8a5;
   line-height: 1.85;
   margin: 0;
@@ -304,51 +305,6 @@
   outline: 2px solid #ffa782;
   outline-offset: 4px;
 }
-.sample {
-  margin: 30px 0 0;
-  background: linear-gradient(118deg, #1e1c1b, #171719 75%);
-  border: 1px solid #ffffff20;
-  border-radius: 15px;
-  padding: 20px 22px 17px;
-  max-width: 27em;
-}
-.sample small {
-  font: 11px/1.4 monospace;
-  color: #a9a6a0;
-  letter-spacing: 0.1em;
-}
-.sample h3 {
-  margin: 9px 0 10px;
-  font-size: 19px;
-  line-height: 1.35;
-}
-.sampleMain,
-.sampleFoot {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  font-size: 14px;
-}
-.sampleMain strong {
-  background: #ff733c1c;
-  color: #ffac8c;
-  padding: 2px 9px;
-  border-radius: 5px;
-}
-.sampleMain span {
-  color: #babab7;
-}
-.sampleFoot {
-  justify-content: space-between;
-  border-top: 1px solid var(--line);
-  padding-top: 12px;
-  margin-top: 15px;
-  color: #aaa8a5;
-}
-.sampleFoot b {
-  color: #ebe7df;
-}
 .art {
   width: min(100%, 69svh, 590px);
   margin: 0;
@@ -517,10 +473,6 @@
   .chapterBody > h2 {
     font-size: clamp(34px, 8.5vw, 55px);
   }
-  .sample {
-    margin-top: 18px;
-    padding: 15px;
-  }
   .headerLinks {
     gap: 12px;
   }
@@ -560,4 +512,47 @@
   .site * {
     scroll-behavior: auto;
   }
+}
+
+/* The exhibition uses one GPU stage. Paper, rule cards and the instruments below
+   are static: no second canvas, animation library, remote fonts or blur passes. */
+.site {font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; --accent:#ffa071; --line:#e9e8d92e; color:#f4f0e6}
+.site header {background:#19201c; border-color:#d8eada23; border-radius:20px}
+.site .github {background:#d5e8dc; color:#19231c}
+.skip {position:absolute; z-index:4; top:4px; left:4px; padding:8px; color:#111!important; background:#fff; clip-path:inset(50%)}
+.skip:focus {clip-path:none}
+.site h1 {line-height:1.02; font-weight:660; letter-spacing:-.07em; margin:.32em 0 .23em; text-wrap:balance}
+.copy .promise {font-size:clamp(1.12rem,1.8vw,1.6rem); font-weight:560; color:#e6ece3; line-height:1.45; margin:0 0 .65em; max-width:26em}
+.copy .intro {font-size:1rem; max-width:33em; line-height:1.6}
+.actions {flex-wrap:wrap; gap:10px; margin-top:25px}
+.actions a {border-radius:999px; text-align:center}
+.actions a:first-child {background:#b6efd3; color:#12271b}
+.actions a:first-child:hover {background:#d5f8e5}
+.trust {display:flex; align-items:center; flex-wrap:wrap; gap:6px 16px; margin-top:18px; color:#c4d0c6; font-size:.77rem}
+.trust > :not(:first-child) {border-left:1px solid #84968c65; padding-left:14px}
+.trust a:hover {text-decoration:underline}
+.sceneFrame {border-radius:24px; border-color:#a0b7a433; background:radial-gradient(ellipse at 48% 46%,#32251f 0%,#1a2320 54%,#141916 86%); box-shadow:inset 0 1px 0 #e7ffdc1c}
+.sceneFrame::before {background:radial-gradient(circle,#d1d2b750 0.7px,transparent .9px) center/20px 20px; opacity:.4}
+.artMeta span {color:#b2c1b7}
+.art .caption button {height:40px; width:40px; background:#18201c}
+.site footer {justify-content:flex-end; gap:12px 24px; flex-wrap:wrap}
+@media(min-width:851px) {
+  .chapters .hero, .chapter {padding-inline:0}
+  .copy, .chapterBody {padding-left:0}
+  .art {width:min(100%,75svh,625px)}
+  .chapter {min-height:80svh}
+}
+@media(max-width:850px) {
+  .site {width:min(93%,700px); padding-top:9px}
+  .site header {border-radius:14px}
+  .copy .promise {font-size:1.15rem}
+  .copy .intro {font-size:.92rem}
+  .trust {margin-top:12px; gap:5px 10px}
+  .trust > :not(:first-child) {padding-left:9px}
+  .site h1 {font-size:clamp(44px,11.8vw,76px)}
+  .actions a {padding:10px 14px}
+  .art .caption button {height:38px; width:38px}
+  .sceneFrame {border-radius:16px}
+  .site footer {justify-content:start}
+  .site footer .brand {flex-basis:100%}
 }

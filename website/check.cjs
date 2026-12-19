@@ -11,15 +11,18 @@ const prefix = process.env.NEXT_PUBLIC_BASE_PATH ??
   (host === name.toLowerCase() ? "" : "/" + name);
 const publicBase = new URL("https://" + host + prefix + "/");
 const locales = { "zh-CN": publicBase.href, en: new URL("en/", publicBase).href };
-const alternates = { ...locales, "x-default": locales["zh-CN"] };
+const guideLocales = Object.fromEntries(Object.entries(locales).map(([lang, url]) =>
+  [lang, new URL("start/", url).href]));
+const alternateSet = (pages) => ({ ...pages, "x-default": pages["zh-CN"] });
 
 function previewUrl(publicUrl) {
   assert.ok(publicUrl.startsWith(publicBase.href), "Outside the project: " + publicUrl);
   return new URL(publicUrl.slice(publicBase.href.length), base).href;
 }
 
-async function checkSeo(page, en, jsEnabled) {
-  const canonical = locales[en ? "en" : "zh-CN"];
+async function checkMetadata(page, en, pages) {
+  const canonical = pages[en ? "en" : "zh-CN"];
+  const alternates = alternateSet(pages);
   assert.deepEqual(await page.locator('head link[rel="canonical"]').evaluateAll(ns =>
     ns.map(n => n.href)), [canonical]);
   const links = await page.locator('head link[rel="alternate"][hreflang]').evaluateAll(ns =>
@@ -48,6 +51,11 @@ async function checkSeo(page, en, jsEnabled) {
   const robots = await page.locator('head meta[name="robots"], head meta[name="googlebot"]').evaluateAll(ns =>
     ns.map(n => n.content).join(" "));
   assert.doesNotMatch(robots, /\b(?:noindex|nosnippet|none)\b/i);
+  return { canonical, description: await meta("description") };
+}
+
+async function checkHomeSeo(page, en) {
+  const { canonical, description } = await checkMetadata(page, en, locales);
   const source = await page.locator('script[type="application/ld+json"]').allTextContents();
   const apps = source.map(value => JSON.parse(value)).filter(schema => schema["@type"] === "SoftwareApplication");
   assert.equal(apps.length, 1);
@@ -55,7 +63,7 @@ async function checkSeo(page, en, jsEnabled) {
   assert.equal(app["@context"], "https://schema.org");
   assert.equal(app.name, "SwipeGap");
   assert.equal(app.url, canonical);
-  assert.equal(app.description, await meta("description"));
+  assert.equal(app.description, description);
   assert.match(app.operatingSystem, /Android 8\.0/i);
   assert.equal(app.applicationCategory, "UtilitiesApplication");
   assert.ok(app.offers.price === 0 || app.offers.price === "0");
@@ -70,7 +78,9 @@ async function checkSeo(page, en, jsEnabled) {
   const guide = en ? "guide.en.md" : "guide.md";
   assert.ok(await page.locator('a[href*="/docs/' + guide + '"]').count(), "Localized guide missing");
 
-  if (jsEnabled || !en) return;
+}
+
+async function checkSitemap(page) {
   const sitemap = await page.request.get(new URL("sitemap.xml", base).href, { maxRedirects: 0 });
   assert.equal(sitemap.status(), 200);
   assert.match(sitemap.headers()["content-type"], /\bxml\b/);
@@ -84,8 +94,10 @@ async function checkSeo(page, en, jsEnabled) {
         .map(link => [link.getAttribute("hreflang"), link.getAttribute("href")]),
     }));
   }, await sitemap.text());
-  assert.deepEqual(entries.map(entry => entry.url).sort(), Object.values(locales).sort());
+  const allPages = [...Object.values(locales), ...Object.values(guideLocales)].sort();
+  assert.deepEqual(entries.map(entry => entry.url).sort(), allPages);
   for (const entry of entries) {
+    const alternates = alternateSet(Object.values(locales).includes(entry.url) ? locales : guideLocales);
     assert.equal(entry.links.length, Object.keys(alternates).length);
     assert.deepEqual(Object.fromEntries(entry.links), alternates);
     const response = await page.request.get(previewUrl(entry.url), { maxRedirects: 0 });
@@ -94,7 +106,78 @@ async function checkSeo(page, en, jsEnabled) {
   }
 }
 
+async function checkVisibleAnchors(page) {
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+            "No horizontal overflow");
+  assert.deepEqual(await page.locator('a[href^="#"]').evaluateAll(ns =>
+    ns.filter(n => n.hash && !document.getElementById(decodeURIComponent(n.hash.slice(1))))
+      .map(n => n.hash)), [], "Every local anchor must exist");
+}
 
+async function checkDownload(page) {
+  const download = page.getByRole("link", { name: /下载 APK|download apk|获取正式版 APK|get the stable apk/i }).first();
+  await download.waitFor();
+  assert.equal(await download.getAttribute("href"), releaseUrl,
+               "APK CTA must go to the official stable release, not an install guide or a hardcoded version");
+}
+
+async function checkDemo(page) {
+  const demo = page.locator("[data-request-demo]");
+  await demo.waitFor();
+  const choices = demo.locator('input[type=radio][name=example-duration]');
+  assert.equal(await choices.count(), 3);
+  const choose = (value) => demo.locator('input[name=example-duration][value="' + value + '"]');
+  const initialUrl = page.url();
+  const result = (v, time) => demo.locator('[data-demo-result="' + v + '"]').filter({ hasText: time });
+  assert.ok(await choose(10).isChecked());
+  assert.ok(await result(10, "09:10").isVisible());
+
+  // Native keyboard behaviors also run when all application scripts are blocked.
+  await choose(10).focus();
+  await page.keyboard.press("ArrowRight");
+  assert.ok(await choose(15).isChecked());
+  assert.ok(await result(15, "09:15").isVisible());
+  assert.equal(await demo.locator("[data-demo-result]:visible").count(), 1);
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  assert.ok(await choose(5).isChecked());
+  assert.ok(await result(5, "09:05").isVisible());
+  assert.equal(await demo.locator("[data-demo-result]:visible").count(), 1);
+  await page.keyboard.press("ArrowRight");
+  assert.ok(await choose(10).isChecked());
+  assert.ok(await result(10, "09:10").isVisible());
+  assert.equal(page.url(), initialUrl, "Demo input must stay on the homepage");
+}
+
+async function checkGuide(page, en) {
+  const lang = en ? "en" : "zh-CN";
+  const otherLang = en ? "zh-CN" : "en";
+  const guideUrl = previewUrl(guideLocales[lang]);
+  const guidePath = new URL(guideUrl).pathname;
+  const links = page.locator('a[href="./start/"], a[href="start/"], a[href="' + guidePath + '"]');
+  const guideLink = links.filter({ visible: true }).first();
+  await guideLink.waitFor();
+  const navigation = page.waitForURL(guideUrl);
+  await guideLink.click();
+  await navigation;
+  assert.match(await page.locator("html").getAttribute("lang"), en ? /^en/i : /^zh/i);
+  await checkMetadata(page, en, guideLocales);
+  await checkDownload(page);
+  await checkVisibleAnchors(page);
+  for (const id of ["install", "first-rule", "permissions", "troubleshooting", "project"]) {
+    await page.locator("#" + id).waitFor();
+  }
+  await page.locator("h1").waitFor();
+  const faq = page.locator("details").first();
+  await faq.locator("summary").waitFor();
+  const wasOpen = await faq.evaluate(n => n.open);
+  await faq.locator("summary").click();
+  assert.notEqual(await faq.evaluate(n => n.open), wasOpen);
+  const languageLink = page.locator('a[hreflang="' + otherLang + '"]').first();
+  await languageLink.click();
+  await page.waitForURL(previewUrl(guideLocales[otherLang]));
+  assert.match(await page.locator("html").getAttribute("lang"), en ? /^zh/i : /^en/i);
+}
 
 async function check(browser, { locale, mobile, javaScriptEnabled = true }) {
   const context = await browser.newContext({
@@ -118,21 +201,18 @@ async function check(browser, { locale, mobile, javaScriptEnabled = true }) {
     assert.equal(response.status(), 200);
     assert.equal(page.url(), url.href);
     assert.equal(response.request().redirectedFrom(), null, "Locale URLs must not redirect");
-    await checkSeo(page, en, javaScriptEnabled);
+    await checkHomeSeo(page, en);
+    if (!javaScriptEnabled && en) await checkSitemap(page);
     assert.match(await page.locator("html").getAttribute("lang"), en ? /^en/i : /^zh/i);
     await page.locator("h1").waitFor();
     assert.deepEqual(await page.locator("[data-story-step]").evaluateAll(ns =>
       ns.map(n => n.dataset.storyStep)), ids);
-    const downloads = page.locator('a[href="https://github.com/wskeei/SwipeGap/releases/latest"]');
-    assert.ok(await downloads.count(), "A stable APK release link is required");
+    await checkDownload(page);
+    await checkDemo(page);
     const other = new URL(en ? "./" : "en/", base);
     assert.ok(await page.locator('a[href]').evaluateAll((ns, href) =>
       ns.some(n => n.href === href), other.href), "Cross-language route respects Pages base path");
-    assert.deepEqual(await page.locator('a[href^="#"]').evaluateAll(ns =>
-      ns.filter(n => n.hash && !document.getElementById(decodeURIComponent(n.hash.slice(1))))
-        .map(n => n.hash)), [], "Every local anchor exists");
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
-              "No horizontal overflow");
+    await checkVisibleAnchors(page);
     const faq = page.locator("details").last();
     const wasOpen = await faq.evaluate(n => n.open);
     await faq.locator("summary").click();
@@ -160,6 +240,8 @@ async function check(browser, { locale, mobile, javaScriptEnabled = true }) {
     await page.locator('a[hreflang="' + (en ? "zh-CN" : "en") + '"]').first().click();
     await page.waitForURL(other.href);
     assert.match(await page.locator("html").getAttribute("lang"), en ? /^zh/i : /^en/i);
+    await page.goto(url.href);
+    await checkGuide(page, en);
     assert.deepEqual(problems, []);
     console.log(`PASS: ${locale}, ${mobile ? "mobile / reduced motion" : "desktop"}, JavaScript ${javaScriptEnabled ? "on" : "off"}`);
   } finally {
