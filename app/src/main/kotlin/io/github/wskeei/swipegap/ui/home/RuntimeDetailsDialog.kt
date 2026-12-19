@@ -84,6 +84,7 @@ internal data class RuntimeDetailsActions(
     val onServiceCheckedChange: (Boolean) -> Unit,
     val onOpenAllowlist: () -> Unit,
     val onOpenNotificationSettings: () -> Unit,
+    val onOpenNotificationPermission: () -> Unit,
     val onOpenActionLog: () -> Unit,
     val onOpenLatestTrigger: () -> Unit,
     val onOpenAppOps: () -> Unit,
@@ -112,6 +113,7 @@ internal fun RuntimeDetailsDialog(
     onServiceCheckedChange: (Boolean) -> Unit,
     onOpenOverlaySettings: () -> Unit,
     onOpenNotificationSettings: () -> Unit,
+    onOpenNotificationPermission: () -> Unit,
     onOpenPauseTab: () -> Unit,
 ) {
     val homeResources = LocalResources.current
@@ -173,6 +175,7 @@ internal fun RuntimeDetailsDialog(
             onDismissRequest()
             mainVm.navigatePage(BlockA11yAppListRoute)
         },
+        onOpenNotificationPermission = onOpenNotificationPermission,
         onOpenNotificationSettings = {
             onDismissRequest()
             onOpenNotificationSettings()
@@ -351,6 +354,15 @@ internal fun RuntimeDetailsDialogContent(
                                     subtitle = homeResources.getString(R.string.home_details_issue_overlay_body),
                                     onClickLabel = homeResources.getString(R.string.i18n_home_open_overlay_permission_settings),
                                     onClick = actions.onOpenOverlaySettings,
+                                )
+
+                                HomeOverviewPolicy.Problem.NotificationPermission -> RuntimeIssueRow(
+                                    icon = PerfIcon.Notifications,
+                                    iconTint = MaterialTheme.colorScheme.tertiary,
+                                    title = homeResources.getString(R.string.home_details_notification_permission_title),
+                                    subtitle = homeResources.getString(R.string.home_details_notification_permission_body),
+                                    onClickLabel = homeResources.getString(R.string.home_details_notification_permission_action),
+                                    onClick = actions.onOpenNotificationPermission,
                                 )
 
                                 HomeOverviewPolicy.Problem.Notification -> RuntimeIssueRow(
@@ -586,6 +598,7 @@ private val previewNoOpActions = RuntimeDetailsActions(
     onServiceCheckedChange = {},
     onOpenAllowlist = {},
     onOpenNotificationSettings = {},
+    onOpenNotificationPermission = {},
     onOpenActionLog = {},
     onOpenLatestTrigger = {},
     onOpenAppOps = {},

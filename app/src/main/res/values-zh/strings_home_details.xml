@@ -40,4 +40,7 @@
 
     <string name="home_details_latest_trigger_title">"定位最近触发规则"</string>
     <string name="home_details_no_recent_trigger">"暂无最近触发记录，仍可通过上方入口查看全部触发记录。"</string>
+    <string name="home_details_notification_permission_title">"系统通知未允许"</string>
+    <string name="home_details_notification_permission_body">"请在系统设置中允许 SwipeGap 发送通知。此操作不会更改守护设置。"</string>
+    <string name="home_details_notification_permission_action">"打开系统通知设置"</string>
 </resources>

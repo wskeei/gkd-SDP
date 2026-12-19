@@ -108,6 +108,26 @@ class UsageGuardReviewPolicyTest {
         assertEquals("主动终止", UsageGuardReviewPolicy.endReasonLabel(UsageGuardRecord.END_REASON_USER_TERMINATED))
     }
 
+    @Test
+    fun delayedExpiryDoesNotExtendTheGrantInDashboardOrWidgetTotals() {
+        val grant = recordAt(10, "a", "Sample", emptyList(), 5, UsageGuardRecord.END_REASON_EXPIRED)
+        val lateClose = grant.copy(endedAt = grant.grantedAt + 30 * 60_000L)
+
+        assertEquals(300L, UsageGuardReviewPolicy.effectiveUsedSeconds(lateClose, at(11)))
+        assertEquals(300L, UsageGuardReviewPolicy.summarize(listOf(lateClose), at(11), zoneId).totalUsedSeconds)
+        assertEquals(120L, UsageGuardReviewPolicy.effectiveUsedSeconds(lateClose, grant.grantedAt + 120_000L))
+        assertEquals(0L, UsageGuardReviewPolicy.effectiveUsedSeconds(lateClose, grant.grantedAt - 1L))
+    }
+
+    @Test
+    fun missingExpiryDoesNotEraseARecordedGrantOrAnOngoingSpan() {
+        val grant = recordAt(10, "a", "Sample", emptyList(), 5, UsageGuardRecord.END_REASON_USER_TERMINATED)
+        val legacy = grant.copy(expiresAt = 0L, endedAt = grant.grantedAt + 10_000L)
+        assertEquals(10L, UsageGuardReviewPolicy.effectiveUsedSeconds(legacy, at(11)))
+        val active = legacy.copy(endedAt = 0L, endReason = UsageGuardRecord.END_REASON_ACTIVE)
+        assertEquals(75L, UsageGuardReviewPolicy.effectiveUsedSeconds(active, grant.grantedAt + 75_000L))
+    }
+
     private fun recordAt(
         hour: Int,
         appId: String,

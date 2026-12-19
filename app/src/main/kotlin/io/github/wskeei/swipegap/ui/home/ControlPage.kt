@@ -31,6 +31,7 @@ import io.github.wskeei.swipegap.permission.accessRestrictedSettingsState
 import io.github.wskeei.swipegap.permission.appOpsRestrictedFlow
 import io.github.wskeei.swipegap.permission.canDrawOverlaysState
 import io.github.wskeei.swipegap.permission.notificationState
+import io.github.wskeei.swipegap.permission.openNotificationPermissionSettings
 import io.github.wskeei.swipegap.permission.writeSecureSettingsState
 import io.github.wskeei.swipegap.service.A11yService
 import io.github.wskeei.swipegap.service.StatusService
@@ -166,6 +167,7 @@ fun useControlPage(): ScaffoldExt {
             appOpsRestricted = appOpsRestricted,
             a11yAccessBlocked = a11yAccessBlocked,
             notificationFailed = notificationFailed,
+            notificationPermissionDenied = !notificationGranted,
             subscriptionFailed = subscriptionFailed,
             configuration = configuration,
         )
@@ -306,6 +308,7 @@ fun useControlPage(): ScaffoldExt {
                 onServiceCheckedChange = onServiceCheckedChange,
                 onOpenOverlaySettings = openOverlayPermissionSettings,
                 onOpenNotificationSettings = { mainVm.handleClickTab(BottomNavItem.Settings) },
+                onOpenNotificationPermission = { openNotificationPermissionSettings(localContext) },
                 onOpenPauseTab = { mainVm.openPauseTab() },
             )
         }

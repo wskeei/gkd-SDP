@@ -11,7 +11,7 @@ internal object HomeOverviewPolicy {
     }
 
     enum class Action { Details, Wait, AppOps, EnableService, OverlaySettings, Focus, PauseTab }
-    enum class Problem { AppOps, Notification, Subscription, Overlay }
+    enum class Problem { AppOps, Notification, NotificationPermission, Subscription, Overlay }
 
     data class Facts(
         val issue: Issue?,
@@ -28,6 +28,7 @@ internal object HomeOverviewPolicy {
         val notificationFailed: Boolean,
         val subscriptionFailed: Boolean,
         val configuration: Configuration = Configuration.Unknown,
+        val notificationPermissionDenied: Boolean = false,
     )
 
     data class Decision(
@@ -71,7 +72,7 @@ internal object HomeOverviewPolicy {
         Decision(status, action, focusActive && action != Action.Focus, buildList {
             if ((appOpsRestricted || a11yAccessBlocked) && status != Status.Restricted) add(Problem.AppOps)
             if (issue != null && !overlayAllowed && status != Status.OverlayMissing) add(Problem.Overlay)
-            if (notificationFailed) add(Problem.Notification)
+            if (notificationFailed) add(if (notificationPermissionDenied) Problem.NotificationPermission else Problem.Notification)
             if (subscriptionFailed) add(Problem.Subscription)
         })
     }

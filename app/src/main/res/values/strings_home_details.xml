@@ -40,4 +40,7 @@
 
     <string name="home_details_latest_trigger_title">"Locate latest trigger"</string>
     <string name="home_details_no_recent_trigger">"No recent triggers recorded yet. You can still view global rule activity above."</string>
+    <string name="home_details_notification_permission_title">"Notifications are blocked by Android"</string>
+    <string name="home_details_notification_permission_body">"Allow SwipeGap notifications in Android settings. Your protection settings will not change."</string>
+    <string name="home_details_notification_permission_action">"Open Android notification settings"</string>
 </resources>

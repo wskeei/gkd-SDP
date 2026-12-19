@@ -43,6 +43,17 @@ def terms(labels):
     return expected
 
 
+def selected_control(node, parents):
+    """Android exposes Compose selection as selected (tab) or checked (radio)."""
+    while node is not None:
+        if node.get("checked") == "true" or node.get("selected") == "true":
+            return True
+        if node.get("clickable") == "true":
+            return False
+        node = parents.get(node)
+    return False
+
+
 def device(args):
     def adb(*parts, timeout=25):
         return subprocess.check_output(
@@ -67,7 +78,8 @@ def device(args):
 
     dump = "/data/local/tmp/swipegap-bilingual-smoke.xml"
 
-    def locate(expected, *, english=False):
+    def locate(expected, *, english=False, selected=None, scroll_to_brief=False):
+        swipes = 0
         limit = time.monotonic() + 35
         observed = []
         while time.monotonic() < limit:
@@ -75,6 +87,7 @@ def device(args):
             try:
                 adb("shell", "uiautomator", "dump", dump, timeout=12)
                 root = ET.fromstring(adb("exec-out", "cat", dump))
+                parents = {child: parent for parent in root.iter() for child in parent}
                 hits = {}
                 observed = []
                 for node in root.iter("node"):
@@ -86,6 +99,8 @@ def device(args):
                             observed.append(value)
                         for key, options in expected.items():
                             if key not in hits and value in options:
+                                if key == selected and not selected_control(node, parents):
+                                    continue
                                 bounds = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
                                 if bounds:
                                     l, t, r, b = map(int, bounds.groups())
@@ -95,6 +110,20 @@ def device(args):
                     if english and any(re.search(r"[\u3400-\u9fff]", s) for s in observed):
                         raise RuntimeError("Chinese text leaked into English first-run consent UI")
                     return hits
+                # Only the Home overview scrolls here; restrict gestures to its viewport.
+                if scroll_to_brief and swipes < 3:
+                    for viewport in root.iter("node"):
+                        if viewport.get("package") != PKG or viewport.get("scrollable") != "true":
+                            continue
+                        bounds = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", viewport.get("bounds", ""))
+                        if bounds:
+                            l, t, r, b = map(int, bounds.groups())
+                            x, h = (l + r) // 2, b - t
+                            if h > 0:
+                                adb("shell", "input", "swipe", str(x), str(t + h * 3 // 4),
+                                    str(x), str(t + h // 4), "350")
+                                swipes += 1
+                                break
             except (ET.ParseError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
                 pass
             time.sleep(.35)
@@ -117,6 +146,29 @@ def device(args):
             raise RuntimeError(f"Shortcut failed: {result}")
         locate(labels(HUB, *TABS))
 
+    def verify_brief(folder):
+        tr = strings(RES / folder)
+
+        def tap(hits, key):
+            adb("shell", "input", "tap", *hits[key])
+
+        analytics, home, today, month, review = (
+            tr[key] for key in ("i18n_home_analytics", "i18n_home_home", "i18n_core_today",
+                                "i18n_core_last_30_days", "i18n_home_full_review")
+        )
+        # Start with a different, verified choice. A broken link which merely switches
+        # tabs while retaining the previous period must not pass this check.
+        tap(locate(zh(analytics)), analytics)
+        tap(locate(zh(review, month)), month)
+        tap(locate(zh(month, home), selected=month), home)
+
+        # Both test APKs are clean installations. The card deliberately replaces
+        # the visible texts with a localized TalkBack summary in its semantics.
+        summary = re.sub(r"%[123]\$d", "0", tr["home_overview_briefing_a11y_summary"])
+        summary += " " + tr["home_overview_briefing_empty_hint"]
+        tap(locate(zh(summary), scroll_to_brief=True), summary)
+        locate(zh(review, today), selected=today)
+
     # Navigation only on the disposable AVD; never grant permissions, enable
     # accessibility, add subscriptions, or modify enforcement settings.
     try:
@@ -126,10 +178,12 @@ def device(args):
         for title in (TITLE, A11Y):
             hit = locate(terms((title, ACCEPT)), english=True)
             adb("shell", "input", "tap", *hit[ACCEPT])
+        verify_brief("values")
         verify_hub(lambda *labels: terms(labels), "swipegap://page?tab=1")
         switch("zh-CN")
+        verify_brief("values-zh")
         verify_hub(zh, "gkd://page/4")
-        print("Verified zh/en consent, Pause hub, Settings app list and legacy links on " + args.serial)
+        print("Verified zh/en consent, Home summary to Today, Pause hub, Settings app list and legacy links on " + args.serial)
     finally:
         # No locales argument = empty, returning to the system language.
         adb("shell", "cmd", "locale", "set-app-locales", PKG, "--user", "0")

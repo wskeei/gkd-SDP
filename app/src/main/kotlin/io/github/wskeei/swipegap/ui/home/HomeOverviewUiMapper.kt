@@ -351,6 +351,7 @@ internal object HomeOverviewUiMapper {
             when (problem) {
                 Problem.AppOps -> resources.getString(R.string.home_actions_problem_app_ops)
                 Problem.Overlay -> resources.getString(R.string.home_actions_problem_overlay)
+                Problem.NotificationPermission -> resources.getString(R.string.home_details_notification_permission_title)
                 Problem.Notification -> resources.getString(R.string.home_actions_problem_notification)
                 Problem.Subscription -> resources.getString(R.string.home_actions_problem_subscription)
             }

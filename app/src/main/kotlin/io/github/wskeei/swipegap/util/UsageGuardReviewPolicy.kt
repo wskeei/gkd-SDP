@@ -93,11 +93,13 @@ object UsageGuardReviewPolicy {
     }
 
     fun effectiveUsedSeconds(record: UsageGuardRecord, now: Long = System.currentTimeMillis()): Long {
-        val endAt = when {
-            record.endedAt > 0L -> record.endedAt
-            record.expiresAt > 0L -> minOf(now, record.expiresAt)
-            else -> now
-        }
+        // The expiry callback may run late after sleep. Count only the grant window,
+        // not the delay; historical rows with no positive expiry still use their end time.
+        val endAt = minOf(
+            now,
+            record.endedAt.takeIf { it > 0L } ?: now,
+            record.expiresAt.takeIf { it > 0L } ?: now,
+        )
         return ((endAt - record.grantedAt).coerceAtLeast(0L) / 1_000L)
     }
 

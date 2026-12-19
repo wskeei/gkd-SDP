@@ -55,6 +55,21 @@ class HomeOverviewPolicyTest {
     }
 
     @Test
+    fun deniedOsNotificationsDoNotLeadToThePersistentServiceSwitch() {
+        // Notifications can be disabled in OS settings on every supported Android version.
+        val denied = off.copy(notificationPermissionDenied = true)
+        assertEquals(emptyList<Problem>(), HomeOverviewPolicy.evaluate(denied).otherProblems)
+        assertEquals(
+            listOf(Problem.NotificationPermission),
+            HomeOverviewPolicy.evaluate(denied.copy(notificationFailed = true)).otherProblems,
+        )
+        assertEquals(
+            listOf(Problem.Notification),
+            HomeOverviewPolicy.evaluate(off.copy(notificationFailed = true)).otherProblems,
+        )
+    }
+
+    @Test
     fun switchingKeepsFocusAndOutstandingIssues() {
         val input = off.copy(
             issue = Issue.Switching, focusActive = true, overlayAllowed = false,
@@ -63,6 +78,6 @@ class HomeOverviewPolicyTest {
         val result = HomeOverviewPolicy.evaluate(input)
         assertEquals(true, result.showCurrentFocus)
         assertEquals(Action.Wait, result.action)
-        assertEquals(Problem.entries.toSet(), result.otherProblems.toSet())
+        assertEquals(Problem.entries.toSet() - Problem.NotificationPermission, result.otherProblems.toSet())
     }
 }
