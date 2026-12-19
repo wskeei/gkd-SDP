@@ -55,7 +55,7 @@ import io.github.wskeei.swipegap.util.LogUtils
 import io.github.wskeei.swipegap.util.OnSimpleLife
 import io.github.wskeei.swipegap.util.SnapshotExt
 import io.github.wskeei.swipegap.util.SnapshotExt.getMinSnapshot
-import io.github.wskeei.swipegap.util.deleteSubscription
+import io.github.wskeei.swipegap.util.clearTemporaryHttpSubscription
 import io.github.wskeei.swipegap.util.getIpAddressInLocalNetwork
 import io.github.wskeei.swipegap.util.isPortAvailable
 import io.github.wskeei.swipegap.util.keepNullJson
@@ -89,7 +89,7 @@ class HttpService : Service(), OnSimpleLife by DefaultSimpleLifeImpl() {
         }
         onDestroyed {
             if (storeFlow.value.autoClearMemorySubs) {
-                deleteSubscription(LOCAL_HTTP_SUBS_ID)
+                clearTemporaryHttpSubscription()
             }
             httpServerFlow.value = null
         }
@@ -158,7 +158,7 @@ fun clearHttpSubs() {
     appScope.launchTry {
         delay(1000)
         if (storeFlow.value.autoClearMemorySubs) {
-            deleteSubscription(LOCAL_HTTP_SUBS_ID)
+            clearTemporaryHttpSubscription()
         }
     }
 }

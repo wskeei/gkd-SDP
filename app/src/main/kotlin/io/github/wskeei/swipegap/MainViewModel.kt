@@ -36,7 +36,6 @@ import io.github.wskeei.swipegap.store.storeFlow
 import io.github.wskeei.swipegap.ui.AdvancedPageRoute
 import io.github.wskeei.swipegap.ui.AppOpsAllowRoute
 import io.github.wskeei.swipegap.ui.CrashReportRoute
-import io.github.wskeei.swipegap.ui.FocusLockRoute
 import io.github.wskeei.swipegap.ui.SnapshotPageRoute
 import io.github.wskeei.swipegap.ui.component.AlertDialogOptions
 import io.github.wskeei.swipegap.ui.component.InputSubsLinkOption
@@ -219,6 +218,12 @@ class MainViewModel : BaseViewModel(), OnSimpleLife by DefaultSimpleLifeImpl() {
         lastClickTabTime = t
     }
 
+    /** Resolve both historical subscription and self-control links to the same home destination. */
+    fun openPauseTab() = runMainPost {
+        tabFlow.value = BottomNavItem.SubsManage.key
+        while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
+    }
+
     fun handleGkdUri(uri: Uri) {
         val notFoundToast = { toast(localizedCoreText(R.string.i18n_core_unknown_uri_n, uri)) }
         when (uri.host) {
@@ -226,6 +231,7 @@ class MainViewModel : BaseViewModel(), OnSimpleLife by DefaultSimpleLifeImpl() {
                 "" -> {
                     val tab = uri.getQueryParameter("tab")?.toIntOrNull()
                     when {
+                        tab == BottomNavItem.SubsManage.key -> openPauseTab()
                         tab == BottomNavItem.LEGACY_APP_LIST_KEY -> {
                             tabFlow.value = BottomNavItem.Settings.key
                             navigatePage(AppListRoute)
@@ -240,7 +246,7 @@ class MainViewModel : BaseViewModel(), OnSimpleLife by DefaultSimpleLifeImpl() {
                 "/1" -> navigatePage(AdvancedPageRoute)
                 "/2" -> navigatePage(SnapshotPageRoute)
                 "/3" -> navigatePage(AppOpsAllowRoute)
-                "/4" -> navigatePage(FocusLockRoute)
+                "/4" -> openPauseTab()
                 else -> notFoundToast()
             }
 

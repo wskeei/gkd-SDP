@@ -167,26 +167,41 @@ internal fun updateSubscription(resolve: () -> RawSubscription?) {
     }
 }
 
-fun deleteSubscription(vararg subsIds: Long) {
+fun deleteSubscription(vararg subsIds: Long) = removeSubscriptions(subsIds, userRequest = true)
+
+/** The temporary HTTP subscription follows the lifetime of the local debugger, not the management UI. */
+fun clearTemporaryHttpSubscription() = removeSubscriptions(longArrayOf(LOCAL_HTTP_SUBS_ID), userRequest = false)
+
+private fun removeSubscriptions(requested: LongArray, userRequest: Boolean) {
     appScope.launchTry(Dispatchers.IO) {
         updateSubsMutex.mutex.withLock {
-            val deleteSize = DbSet.subsItemDao.deleteById(*subsIds)
-            if (deleteSize > 0) {
-                DbSet.subsConfigDao.deleteBySubsId(*subsIds)
-                DbSet.actionLogDao.deleteBySubsId(*subsIds)
-                DbSet.categoryConfigDao.deleteBySubsId(*subsIds)
+            val removed = DbSet.withTransaction {
+                val ids = if (userRequest) {
+                    DbSet.subsItemDao.userDeletableIds(requested.toList(), LOCAL_SUBS_ID, System.currentTimeMillis()).toLongArray()
+                } else {
+                    requested
+                }
+                if (ids.isEmpty() || DbSet.subsItemDao.deleteById(*ids) == 0) return@withTransaction longArrayOf()
+                DbSet.subsConfigDao.deleteBySubsId(*ids)
+                DbSet.actionLogDao.deleteBySubsId(*ids)
+                DbSet.categoryConfigDao.deleteBySubsId(*ids)
+                ids
+            }
+            if (removed.isNotEmpty()) {
                 val newMap = subsMapFlow.value.toMutableMap()
-                subsIds.forEach { id ->
+                removed.forEach { id ->
                     newMap.remove(id)
                     subsFolder.resolve("$id.json").apply {
-                        if (exists()) {
-                            delete()
-                        }
+                        if (exists()) delete()
                     }
                 }
                 subsMapFlow.value = newMap
+                LogUtils.d("deleteSubscription", removed)
+            }
+            if (userRequest && removed.size < requested.size) {
+                toast(localizedCoreText(R.string.pause_protected_subscriptions_kept))
+            } else if (removed.isNotEmpty()) {
                 toast(localizedCoreText(R.string.i18n_core_deleted))
-                LogUtils.d("deleteSubscription", subsIds)
             }
         }
     }

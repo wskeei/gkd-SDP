@@ -110,7 +110,6 @@ import io.github.wskeei.swipegap.ui.CrashReportPage
 import io.github.wskeei.swipegap.ui.CrashReportRoute
 import io.github.wskeei.swipegap.ui.EditBlockAppListPage
 import io.github.wskeei.swipegap.ui.EditBlockAppListRoute
-import io.github.wskeei.swipegap.ui.FocusLockPage
 import io.github.wskeei.swipegap.ui.FocusLockRoute
 import io.github.wskeei.swipegap.ui.FocusModePage
 import io.github.wskeei.swipegap.ui.FocusModeRoute
@@ -324,7 +323,7 @@ class MainActivity : ComponentActivity() {
                             entry<AppConfigRoute> { AppConfigPage(it) }
                             entry<CrashReportRoute> { CrashReportPage() }
                             entry<SubsCategoryGroupRoute> { SubsCategoryGroupPage(it) }
-                            entry<FocusLockRoute> { FocusLockPage() }
+                            entry<FocusLockRoute> { LaunchedEffect(Unit) { mainVm.openPauseTab() } }
                             entry<FocusModeRoute> { FocusModePage() }
                             entry<UrlBlockRoute> { UrlBlockPage() }
                             entry<AppBlockerRoute> { AppBlockerPage() }

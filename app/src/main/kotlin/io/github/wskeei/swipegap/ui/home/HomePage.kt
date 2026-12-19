@@ -100,9 +100,8 @@ sealed class BottomNavItem(
 
     object SubsManage : BottomNavItem(
         key = 1,
-        labelRes = R.string.i18n_home_subscriptions,
-        icon = PerfIcon.Subscriptions,
-        selectedIcon = PerfIcon.SubscriptionsFilled,
+        labelRes = R.string.pause_hub_title,
+        icon = PerfIcon.Mindful,
     )
 
     object Settings : BottomNavItem(

@@ -41,6 +41,17 @@ data class SubsItem(
         @Update
         suspend fun update(vararg objects: SubsItem): Int
 
+        @Query("""
+            SELECT EXISTS (
+                SELECT 1 FROM subs_item s
+                WHERE s.id = :id AND s.enable = 1 AND NOT EXISTS (
+                    SELECT 1 FROM constraint_config c
+                    WHERE c.subs_id = s.id AND c.lock_end_time > :now
+                )
+            )
+        """)
+        suspend fun canTurnOff(id: Long, now: Long): Boolean
+
         @Query("UPDATE subs_item SET enable=:enable WHERE id=:id")
         suspend fun updateEnable(id: Long, enable: Boolean): Int
 
@@ -71,6 +82,16 @@ data class SubsItem(
 
         @Query("SELECT * FROM subs_item ORDER BY `order`")
         fun queryAll(): List<SubsItem>
+
+        // Resolve protected descendants inside the same transaction as the destructive write.
+        @Query("""
+            SELECT id FROM subs_item
+            WHERE id IN (:ids) AND id != :localId AND NOT EXISTS (
+                SELECT 1 FROM constraint_config
+                WHERE subs_id = subs_item.id AND lock_end_time > :now
+            )
+        """)
+        suspend fun userDeletableIds(ids: List<Long>, localId: Long, now: Long): List<Long>
 
         @Query("DELETE FROM subs_item WHERE id IN (:ids)")
         suspend fun deleteById(vararg ids: Long): Int

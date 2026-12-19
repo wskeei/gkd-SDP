@@ -176,7 +176,7 @@
     <string name="i18n_home_open_rule_activity">"打开触发记录页面"</string>
     <string name="i18n_home_open_rule_summary">"进入规则汇总页面"</string>
     <string name="i18n_home_open_screen_history">"打开界面日志页面"</string>
-    <string name="i18n_home_open_self_control_settings">"打开数字自律总控页面"</string>
+    <string name="i18n_home_open_self_control_settings">"打开知止"</string>
     <string name="i18n_home_open_settings_dialog">"打开设置弹窗"</string>
     <string name="i18n_home_open_the_accessibility_allowlist">"进入无障碍白名单页面"</string>
     <string name="i18n_home_open_the_app_rule_summary">"前往应用的规则汇总页面"</string>
@@ -297,4 +297,12 @@
     <string name="i18n_home_wake_time">"醒来"</string>
     <string name="i18n_home_wake_time_on">"%1$s醒来 %2$s"</string>
     <string name="i18n_home_website_blocking">"网址拦截"</string>
+    <string name="pause_hub_title">知止</string>
+    <string name="pause_hub_description">管理应用拦截、使用申请和规则订阅。</string>
+    <string name="pause_rule_protection">规则保护</string>
+    <string name="pause_settings_apps">应用</string>
+    <string name="pause_configure_blocking_for">配置%1$s的全屏拦截</string>
+    <string name="pause_configure_lock_for">配置%1$s的锁定</string>
+    <string name="pause_protected_subscriptions_kept">本地订阅和含锁定规则的订阅不会被删除。</string>
+    <string name="pause_cannot_turn_off">此订阅当前不能关闭。</string>
 </resources>

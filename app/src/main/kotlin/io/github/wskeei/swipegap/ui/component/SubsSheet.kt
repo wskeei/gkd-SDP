@@ -391,7 +391,9 @@ fun SubsSheet(
                         mainVm.navigatePage(ActionLogRoute(subsId = subsItem.id))
                     })
                     if (subsItem.id != LOCAL_SUBS_ID) {
+                        val lockedIds by rememberProtectedSubscriptions()
                         PerfIconButton(
+                            enabled = subsItem.id !in lockedIds,
                             imageVector = PerfIcon.Delete,
                             onClick = throttle(
                                 vm.viewModelScope.launchAsFn {

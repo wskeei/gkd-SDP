@@ -73,7 +73,6 @@ import io.github.wskeei.swipegap.store.storeFlow
 import io.github.wskeei.swipegap.ui.AboutRoute
 import io.github.wskeei.swipegap.ui.AdvancedPageRoute
 import io.github.wskeei.swipegap.ui.BlockA11yAppListRoute
-import io.github.wskeei.swipegap.ui.FocusLockRoute
 import io.github.wskeei.swipegap.ui.component.CustomOutlinedTextField
 import io.github.wskeei.swipegap.ui.component.FullscreenDialog
 import io.github.wskeei.swipegap.ui.component.LiquidGlassAlertDialog
@@ -391,7 +390,7 @@ fun useSettingsPage(): ScaffoldExt {
                     collapseFraction = { largeTitleCollapse },
                     modifier = Modifier.padding(horizontal = itemHorizontalPadding),
                 )
-            LiquidGlassSectionHeader(title = homeResources.getString(R.string.i18n_home_self_control))
+            LiquidGlassSectionHeader(title = homeResources.getString(R.string.pause_settings_apps))
             LiquidGlassGroupedCard(
                 modifier = Modifier.padding(horizontal = itemHorizontalPadding),
             ) {
@@ -399,11 +398,6 @@ fun useSettingsPage(): ScaffoldExt {
                     title = APP_LIST_TITLE,
                     subtitle = homeResources.getString(R.string.i18n_home_view_app_rules_and_manage_the_allowlist),
                     onClick = { mainVm.navigatePage(AppListRoute) },
-                )
-                LiquidGlassInsetDivider()
-                SettingItem(
-                    title = homeResources.getString(R.string.i18n_home_digital_self_control),
-                    onClick = { mainVm.navigatePage(FocusLockRoute) },
                 )
             }
 
