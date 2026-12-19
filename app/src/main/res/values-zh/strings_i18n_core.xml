@@ -327,4 +327,24 @@
     <string name="i18n_core_xvideo_rule_1">退出沉浸式视频</string>
     <string name="i18n_core_list_separator">、</string>
     <string name="i18n_core_notification_template" formatted="false">${i}全局/${k}应用/${u}规则/${n}触发</string>
+    <string name="preset_alipay">支付宝</string>
+    <string name="preset_pdd">拼多多</string>
+    <string name="preset_alipay_index_plus">指数+-打开即退出</string>
+    <string name="preset_alipay_index_plus_subtitle">加入本地订阅，打开支付宝「指数+」首页时自动返回</string>
+    <string name="preset_alipay_index_plus_rule">退出指数+首页</string>
+    <string name="preset_alipay_gold">黄金-打开即退出</string>
+    <string name="preset_alipay_gold_subtitle">加入本地订阅，打开支付宝「黄金」首页时自动返回</string>
+    <string name="preset_alipay_gold_rule">退出黄金首页</string>
+    <string name="preset_alipay_stock">股票-打开即退出</string>
+    <string name="preset_alipay_stock_subtitle">加入本地订阅，打开支付宝「股票」首页时自动返回</string>
+    <string name="preset_alipay_stock_rule">退出股票首页</string>
+    <string name="preset_alipay_fund">基金-打开即退出</string>
+    <string name="preset_alipay_fund_subtitle">加入本地订阅，打开支付宝「基金」首页时自动返回</string>
+    <string name="preset_alipay_fund_rule">退出基金首页</string>
+    <string name="preset_alipay_quote_detail">股票与指数详情-打开即退出</string>
+    <string name="preset_alipay_quote_detail_subtitle">加入本地订阅，进入股票或指数行情详情时自动返回，保留搜索和结果列表</string>
+    <string name="preset_alipay_quote_detail_rule">退出股票或指数行情详情</string>
+    <string name="preset_pdd_video">多多视频-打开即退出</string>
+    <string name="preset_pdd_video_subtitle">加入本地订阅，打开底部「多多视频」后自动点击视频页的返回按钮</string>
+    <string name="preset_pdd_video_rule">点击多多视频页内返回按钮</string>
 </resources>

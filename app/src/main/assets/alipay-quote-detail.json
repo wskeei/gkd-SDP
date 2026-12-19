@@ -1,0 +1,21 @@
+{
+  "key": 88087,
+  "name": "股票与指数详情-打开即退出",
+  "matchRoot": true,
+  "fastQuery": false,
+  "actionCd": 400,
+  "rules": [
+    {
+      "key": 1,
+      "name": "退出股票或指数行情详情",
+      "activityIds": [
+        "com.antfortune.wealth.stock.common.cube.page.CubePageActivity"
+      ],
+      "matches": [
+        "[id=\"com.antfortune.wealth.stock:id/stock_detail_titlebar_container\"][visibleToUser=true]",
+        "[id=\"com.antfortune.wealth.stock:id/stockdetail_chart_view_container\"][visibleToUser=true]"
+      ],
+      "action": "back"
+    }
+  ]
+}

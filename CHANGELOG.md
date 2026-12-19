@@ -8,11 +8,15 @@ All notable SwipeGap changes are documented here. The format follows
 
 ### 中文
 
+- 新增支付宝指数+、黄金、股票、基金四项可单独启用的本地订阅预设，进入对应频道首页时自动返回。另可单独开启股票与指数行情详情自动返回，保留搜索和结果列表。
+- 新增拼多多「多多视频-打开即退出」预设，识别视频页后点击页内返回按钮。
 - 应用界面、拦截浮层、权限提示、通知、小组件和使用文档提供中文与英文；从系统选择语言，非中文环境默认英文。
 - 新增中英文资源一致性检查与双语启动验证。
 
 ### English
 
+- Added independent Alipay presets that go back automatically when opening the Index+, Gold, Stocks or Funds landing page. A separate preset exits stock and index quote details while keeping search results accessible.
+- Added an optional Pinduoduo preset that exits Duoduo Video using its in-page back button.
 - Localize the app, overlays, permission guidance, notifications, widgets, and user documentation. Follow Android language settings and default to English for other languages.
 - Require translation parity checks and bilingual Android startup smoke tests.
 

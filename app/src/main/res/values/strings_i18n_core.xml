@@ -327,4 +327,24 @@
     <string name="i18n_core_xvideo_rule_1">Exit the immersive video feed</string>
     <string name="i18n_core_list_separator">,\u0020</string>
     <string name="i18n_core_notification_template" formatted="false">${i} global / ${k} apps / ${u} rules / ${n} triggers</string>
+    <string name="preset_alipay">Alipay</string>
+    <string name="preset_pdd">Pinduoduo</string>
+    <string name="preset_alipay_index_plus">Exit Index+</string>
+    <string name="preset_alipay_index_plus_subtitle">Go back automatically when you open Index+ in Alipay.</string>
+    <string name="preset_alipay_index_plus_rule">Go back from Index+</string>
+    <string name="preset_alipay_gold">Exit Gold</string>
+    <string name="preset_alipay_gold_subtitle">Go back automatically when you open Gold in Alipay.</string>
+    <string name="preset_alipay_gold_rule">Go back from Gold</string>
+    <string name="preset_alipay_stock">Exit Stocks</string>
+    <string name="preset_alipay_stock_subtitle">Go back automatically when you open Stocks in Alipay.</string>
+    <string name="preset_alipay_stock_rule">Go back from Stocks</string>
+    <string name="preset_alipay_fund">Exit Funds</string>
+    <string name="preset_alipay_fund_subtitle">Go back automatically when you open Funds in Alipay.</string>
+    <string name="preset_alipay_fund_rule">Go back from Funds</string>
+    <string name="preset_alipay_quote_detail">Exit stock and index details</string>
+    <string name="preset_alipay_quote_detail_subtitle">Go back from stock and index quote details while keeping search results accessible.</string>
+    <string name="preset_alipay_quote_detail_rule">Go back from stock and index details</string>
+    <string name="preset_pdd_video">Exit Duoduo Video</string>
+    <string name="preset_pdd_video_subtitle">Tap the in-page back button automatically when you open the Duoduo Video tab.</string>
+    <string name="preset_pdd_video_rule">Tap the Duoduo Video back button</string>
 </resources>

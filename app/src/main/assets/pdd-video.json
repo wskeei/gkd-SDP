@@ -1,0 +1,21 @@
+{
+  "key": 88088,
+  "name": "多多视频-打开即退出",
+  "matchRoot": true,
+  "fastQuery": false,
+  "actionCd": 500,
+  "rules": [
+    {
+      "key": 1,
+      "name": "点击多多视频页内返回按钮",
+      "activityIds": [".ui.activity.MainFrameActivity"],
+      "matches": [
+        "TextView[text=\"关注\"][visibleToUser=true] <<n HorizontalScrollView",
+        "TextView[text=\"直播\"][visibleToUser=true] <<n HorizontalScrollView",
+        "TextView[text=\"推荐\"][visibleToUser=true] <<n HorizontalScrollView",
+        "ImageView[desc=\"返回\"][clickable=true][visibleToUser=true]"
+      ],
+      "action": "clickNode"
+    }
+  ]
+}

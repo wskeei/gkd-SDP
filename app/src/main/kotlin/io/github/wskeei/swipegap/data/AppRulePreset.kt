@@ -9,6 +9,9 @@ import kotlinx.serialization.json.jsonObject
 
 const val WECHAT_APP_ID = "com.tencent.mm"
 
+private const val ALIPAY_APP_ID = "com.eg.android.AlipayGphone"
+private const val PDD_APP_ID = "com.xunmeng.pinduoduo"
+
 enum class AppRulePreset(
     val appId: String,
     val appName: String,
@@ -28,16 +31,51 @@ enum class AppRulePreset(
     XVideo(
         "com.twitter.android", "X", 88082, "X 视频-打开即退出", "x-video.json",
         { localizedCoreText(R.string.i18n_core_add_to_the_local_subscription_to_exit_the_swipeable_video_feed) },
+    ),
+    AlipayIndexPlus(
+        ALIPAY_APP_ID, "支付宝", 88083, "指数+-打开即退出", "alipay-index-plus.json",
+        { localizedCoreText(R.string.preset_alipay_index_plus_subtitle) },
+    ),
+    AlipayGold(
+        ALIPAY_APP_ID, "支付宝", 88084, "黄金-打开即退出", "alipay-gold.json",
+        { localizedCoreText(R.string.preset_alipay_gold_subtitle) },
+    ),
+    AlipayStock(
+        ALIPAY_APP_ID, "支付宝", 88085, "股票-打开即退出", "alipay-stock.json",
+        { localizedCoreText(R.string.preset_alipay_stock_subtitle) },
+    ),
+    AlipayFund(
+        ALIPAY_APP_ID, "支付宝", 88086, "基金-打开即退出", "alipay-fund.json",
+        { localizedCoreText(R.string.preset_alipay_fund_subtitle) },
+    ),
+    AlipayQuoteDetail(
+        ALIPAY_APP_ID, "支付宝", 88087, "股票与指数详情-打开即退出", "alipay-quote-detail.json",
+        { localizedCoreText(R.string.preset_alipay_quote_detail_subtitle) },
+    ),
+    PddVideo(
+        PDD_APP_ID, "拼多多", 88088, "多多视频-打开即退出", "pdd-video.json",
+        { localizedCoreText(R.string.preset_pdd_video_subtitle) },
     );
 
     val subtitle: String get() = subtitleText()
 
-    val displayAppName: String get() = if (appId == WECHAT_APP_ID) localizedCoreText(R.string.i18n_core_wechat) else appName
+    val displayAppName: String get() = when (appId) {
+        WECHAT_APP_ID -> localizedCoreText(R.string.i18n_core_wechat)
+        ALIPAY_APP_ID -> localizedCoreText(R.string.preset_alipay)
+        PDD_APP_ID -> localizedCoreText(R.string.preset_pdd)
+        else -> appName
+    }
 
     val displayGroupName: String get() = when (this) {
         Channels -> localizedCoreText(R.string.i18n_core_exit_wechat_channels)
         Zhihu -> localizedCoreText(R.string.i18n_core_exit_the_zhihu_mini_program)
         XVideo -> localizedCoreText(R.string.i18n_core_exit_the_x_video_feed)
+        AlipayIndexPlus -> localizedCoreText(R.string.preset_alipay_index_plus)
+        AlipayGold -> localizedCoreText(R.string.preset_alipay_gold)
+        AlipayStock -> localizedCoreText(R.string.preset_alipay_stock)
+        AlipayFund -> localizedCoreText(R.string.preset_alipay_fund)
+        AlipayQuoteDetail -> localizedCoreText(R.string.preset_alipay_quote_detail)
+        PddVideo -> localizedCoreText(R.string.preset_pdd_video)
     }
 
     /** Preserve custom rules, even when their numeric key happens to match a bundled rule. */
@@ -47,6 +85,18 @@ enum class AppRulePreset(
         this == Channels && rule.key == 3 && rule.name == "视频号作者主页" -> localizedCoreText(R.string.i18n_core_channels_rule_3)
         this == Zhihu && rule.key == 1 && rule.name == "关闭已确认的知乎小程序窗口" -> localizedCoreText(R.string.i18n_core_zhihu_rule_1)
         this == XVideo && rule.key == 1 && rule.name == "退出沉浸式视频" -> localizedCoreText(R.string.i18n_core_xvideo_rule_1)
+        this == AlipayIndexPlus && rule.key == 1 && rule.name == "退出指数+首页" ->
+            localizedCoreText(R.string.preset_alipay_index_plus_rule)
+        this == AlipayGold && rule.key == 1 && rule.name == "退出黄金首页" ->
+            localizedCoreText(R.string.preset_alipay_gold_rule)
+        this == AlipayStock && rule.key == 1 && rule.name == "退出股票首页" ->
+            localizedCoreText(R.string.preset_alipay_stock_rule)
+        this == AlipayFund && rule.key == 1 && rule.name == "退出基金首页" ->
+            localizedCoreText(R.string.preset_alipay_fund_rule)
+        this == AlipayQuoteDetail && rule.key == 1 && rule.name == "退出股票或指数行情详情" ->
+            localizedCoreText(R.string.preset_alipay_quote_detail_rule)
+        this == PddVideo && rule.key == 1 && rule.name == "点击多多视频页内返回按钮" ->
+            localizedCoreText(R.string.preset_pdd_video_rule)
         else -> rule.name
     }
 

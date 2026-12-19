@@ -1,0 +1,20 @@
+{
+  "key": 88085,
+  "name": "股票-打开即退出",
+  "matchRoot": true,
+  "fastQuery": false,
+  "actionCd": 400,
+  "rules": [
+    {
+      "key": 1,
+      "name": "退出股票首页",
+      "activityIds": [
+        "com.antfortune.wealth.stock.StockMainActivity"
+      ],
+      "matches": [
+        "[id=\"com.antfortune.wealth.stock:id/text\"][text=\"自选\" || text=\"行情\"][visibleToUser=true]"
+      ],
+      "action": "back"
+    }
+  ]
+}

@@ -21,6 +21,9 @@ Install the stable APK, open Home and follow the [accessibility setup](docs/guid
 - **Accessibility guard:** In accessibility mode in the direct-download edition, an enabled guard schedules reminders 15, 25, 30, 33, 35 and 36 minutes after the service turns off. After a delay it emits only the latest due reminder. After minute 36 it rechecks the persistent reminder and full-screen prompt each minute while awake and unlocked, and stops once access is restored. It relies on the status service, notification and overlay permissions. It cannot run after Android force-stops the app; manufacturers may freeze background work. The Home service control enables or repairs; Android Settings remains available for manual management.
 - **Rules and subscriptions:** Use [selectors](docs/guide.en.md#selectors) to identify controls and [subscriptions](docs/guide.en.md#subscriptions) to organize rules. For example, open X under Settings → App list and enable its local video exit preset. With local subscription and rule matching enabled, SwipeGap goes back from the swipeable video feed without stopping inline timeline playback.
 
+- **Alipay:** Under Settings → App list → Alipay, enable automatic return separately for Index+, Gold, Stocks and Funds. A separate preset exits stock and index quote details, including those opened from search. Search results and the main finance page remain accessible.
+- **Pinduoduo:** Under Settings → App list → Pinduoduo, enable the Duoduo Video preset to tap the in-page back button when you enter the video tab. Both apps require the local subscription and rule matching to be enabled.
+
 ## Install, build and contribute
 
 Stable versions, APKs and changelogs are on [Releases](https://github.com/wskeei/SwipeGap/releases). [Nightly artifacts](https://github.com/wskeei/SwipeGap/actions/workflows/nightly.yml) expire after seven days. See the [release process](docs/releasing.md) for version and verification policies.

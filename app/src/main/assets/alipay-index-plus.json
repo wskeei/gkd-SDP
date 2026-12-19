@@ -1,0 +1,20 @@
+{
+  "key": 88083,
+  "name": "指数+-打开即退出",
+  "matchRoot": true,
+  "fastQuery": false,
+  "actionCd": 400,
+  "rules": [
+    {
+      "key": 1,
+      "name": "退出指数+首页",
+      "activityIds": [
+        "com.alipay.mobile.nebulax.xriver.activity.XRiverActivity"
+      ],
+      "matches": [
+        "Image[text=\"指数+背景图\"][visibleToUser=true]"
+      ],
+      "action": "back"
+    }
+  ]
+}
