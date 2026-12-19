@@ -39,4 +39,18 @@ class AutoReenableEnforcerTest {
             AutoReenableEnforcer.defaultOperationNames().contains("accessibility_guard_switch")
         )
     }
+
+    @Test
+    fun shorterIntervalInterruptsOldWaitWithoutAnotherEnforcement() = runBlocking {
+        val intervals = kotlinx.coroutines.flow.MutableStateFlow(240)
+        val waits = mutableListOf<Long>()
+        AutoReenableEnforcer.awaitNextCheck(intervals, { waits.add(it) }) { delayMs, changed ->
+            if (delayMs == 14_400_000L) {
+                intervals.value = 0
+                changed()
+                true
+            } else false
+        }
+        assertEquals(listOf(14_400_000L, 15_000L), waits)
+    }
 }

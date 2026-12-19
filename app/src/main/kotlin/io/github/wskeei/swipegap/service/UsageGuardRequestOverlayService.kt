@@ -336,8 +336,9 @@ class UsageGuardRequestOverlayService : LifecycleService(), SavedStateRegistryOw
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             USAGE_GUARD_REQUEST_OVERLAY_FLAGS,
-            PixelFormat.TRANSLUCENT,
+            PixelFormat.OPAQUE,
         ).apply {
+            coverDisplayEdges()
             softInputMode = USAGE_GUARD_REQUEST_OVERLAY_SOFT_INPUT_MODE
         }
         blurController.applyToParams(this, windowManager, params)

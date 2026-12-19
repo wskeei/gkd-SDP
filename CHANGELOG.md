@@ -8,6 +8,9 @@ All notable SwipeGap changes are documented here. The format follows
 
 ### 中文
 
+- 使用申请在离开应用后到期，返回时直接重新申请；在前台到期仍显示超时提醒。
+- 命中应用拦截时先请求返回桌面；系统拒绝时可重试或手动返回。拦截、申请和超时页使用不透明背景。
+- 自动重开设置明确显示 15 秒巡检选项，修改间隔后重新排期。无障碍守护进入最后阶段后，仅在亮屏解锁时每分钟复查；首页关闭提示不再直接跳转系统设置。
 - 应用内更新说明随语言显示中文或英文；GitHub 发布页保留两种语言。
 - 应用拦截、规则拦截、使用申请、超时、专注模式和无障碍提醒采用统一的液态玻璃面板，支持查看图表、切换时间范围和展开详情。
 - 全屏浮层为刘海、系统栏及大字体留出空间；查看图表或规则详情时暂停自动退出，规则拦截返回桌面失败时可重试。
@@ -15,6 +18,9 @@ All notable SwipeGap changes are documented here. The format follows
 
 ### English
 
+- Prompt for a fresh request if a resumable grant expired while away. Foreground expiry still shows the timeout notice.
+- Request Home before showing the app blocker; allow retry or manual Home when rejected. Keep blocking, request, and timeout screens opaque.
+- Show the 15-second auto-reenable option and reschedule interval changes. Recheck the final accessibility guard stage each minute only while awake and unlocked; remove the settings shortcut from the home off dialog.
 - Show update notes in Chinese or English according to the app locale. GitHub releases include both languages.
 - Overhaul all digital self-discipline overlays (App Blocker, Rule/URL Intercept,
   Usage Request, Usage Timeout, Floating Countdown Pill & Control Dialog, Focus

@@ -215,4 +215,23 @@ class SdpRuntimeFeatureCoordinatorTest {
             while (!condition()) delay(5L)
         }
     }
+
+    @Test
+    fun closingBlockerAllowsNextSameAppEventWithoutReplayingStaleForeground() = runBlocking {
+        val foreground = MutableStateFlow("blocked")
+        val seen = mutableListOf<String>()
+        val coordinator = coordinator(foreground) {
+            onAppChanged = { appId, _ -> seen += appId }
+        }
+        coordinator.attach("a11y", AutomatorModeOption.A11yMode)
+        awaitCondition { seen.size == 1 }
+        coordinator.invalidateCurrentApp("blocker-dismissed", expectedAppId = "other")
+        coordinator.onForegroundAppChanged("blocked")
+        assertEquals(listOf("blocked"), seen)
+        coordinator.invalidateCurrentApp("blocker-dismissed", expectedAppId = "blocked")
+        assertEquals(listOf("blocked"), seen)
+        coordinator.onForegroundAppChanged("blocked")
+        coordinator.onForegroundAppChanged("blocked")
+        assertEquals(listOf("blocked", "blocked"), seen)
+    }
 }

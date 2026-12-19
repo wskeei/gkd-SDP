@@ -210,8 +210,12 @@ class SdpRuntimeFeatureCoordinator<T>(
         }
     }
 
-    fun invalidateCurrentApp(@Suppress("UNUSED_PARAMETER") reason: String = "retry") {
+    fun invalidateCurrentApp(
+        @Suppress("UNUSED_PARAMETER") reason: String = "retry",
+        expectedAppId: String? = null,
+    ) {
         synchronized(lock) {
+            if (expectedAppId != null && dispatchedAppId != expectedAppId) return
             dispatchedGeneration = -1L
             dispatchedAppId = ""
         }

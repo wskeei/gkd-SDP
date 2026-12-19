@@ -62,7 +62,7 @@ class LiquidGlassOverlayBlurController {
         windowManager: WindowManager,
         params: WindowManager.LayoutParams,
     ): Boolean {
-        val radiusPx = computeBlurRadiusPx(context, windowManager)
+        val radiusPx = if (params.format == android.graphics.PixelFormat.OPAQUE) 0 else computeBlurRadiusPx(context, windowManager)
         applyRadiusToParams(params, radiusPx)
         val active = radiusPx > 0
         _isWindowBlurActiveFlow.value = active
@@ -77,6 +77,7 @@ class LiquidGlassOverlayBlurController {
     ) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
         detach(windowManager)
+        if (paramsProvider()?.format == android.graphics.PixelFormat.OPAQUE) return
         val listener = Consumer<Boolean> { crossWindowBlurEnabled ->
             val radiusPx = computeBlurRadiusPx(
                 context = context,

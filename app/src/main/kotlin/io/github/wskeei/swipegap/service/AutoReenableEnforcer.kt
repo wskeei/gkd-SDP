@@ -2,7 +2,10 @@ package io.github.wskeei.swipegap.service
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import io.github.wskeei.swipegap.appScope
@@ -25,10 +28,31 @@ object AutoReenableEnforcer {
                 } catch (e: Throwable) {
                     LogUtils.d(e)
                 }
-                val delayMs = computeDelayMs(storeFlow.value.autoReenableIntervalMinutes)
-                persistNextEnforceAt(computeNextEnforceAt(System.currentTimeMillis(), delayMs))
-                delay(delayMs)
+                awaitNextCheck(
+                    intervals = storeFlow.map { it.autoReenableIntervalMinutes },
+                    schedule = { delayMs ->
+                        persistNextEnforceAt(computeNextEnforceAt(System.currentTimeMillis(), delayMs))
+                    },
+                )
             }
+        }
+    }
+
+    internal suspend fun awaitNextCheck(
+        intervals: Flow<Int>,
+        schedule: (Long) -> Unit,
+        waitForChange: suspend (Long, suspend () -> Unit) -> Boolean = { timeout, changed ->
+            withTimeoutOrNull(timeout) {
+                changed()
+                true
+            } ?: false
+        },
+    ) {
+        while (true) {
+            val interval = intervals.first()
+            val delayMs = computeDelayMs(interval)
+            schedule(delayMs)
+            if (!waitForChange(delayMs) { intervals.first { it != interval } }) return
         }
     }
 

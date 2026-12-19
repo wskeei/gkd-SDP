@@ -216,6 +216,7 @@ class AccessibilityGuardCoordinator(
         val nextReminderIndex: Int?,
         val targetEpochMs: Long?,
         val enforcementStarted: Boolean,
+        val nextCheck: Long?,
     )
 
     private val reconcileMutex = Mutex()
@@ -437,9 +438,15 @@ class AccessibilityGuardCoordinator(
             }
         }
 
-        reconcileStatusNotification(sessionStateFlow.value)
-
         val currentSession = sessionStateFlow.value
+        val nextCheck = AccessibilityGuardPolicy.nextEnforcementCheck(
+            currentSession.disabledAtEpochMs,
+            nowEpochMs,
+            currentSession.enforcementStarted,
+            app.powerManager.isInteractive,
+            app.keyguardManager.isKeyguardLocked,
+        )
+        reconcileStatusNotification(currentSession, nextCheck)
         reconcileOverlay(
             session = currentSession,
             expectedGeneration = currentSession.generation,
@@ -450,6 +457,7 @@ class AccessibilityGuardCoordinator(
 
         val nextWakeAt = listOfNotNull(
             evaluation.nextWakeAtEpochMs,
+            nextCheck,
             currentSession.grantFlowUntilEpochMs.takeIf { it > nowEpochMs },
             overlayDeferredUntilEpochMs.takeIf {
                 it > nowEpochMs && !appVisible && currentSession.enforcementStarted
@@ -530,7 +538,7 @@ class AccessibilityGuardCoordinator(
     }
 
     /** Posts the stable T+0/next-checkpoint notification exactly once per token. */
-    private fun reconcileStatusNotification(session: AccessibilityGuardSession) {
+    private fun reconcileStatusNotification(session: AccessibilityGuardSession, nextCheck: Long?) {
         val status = AccessibilityGuardNotificationPolicy.status(
             disabledAtEpochMs = session.disabledAtEpochMs,
             lastReminderIndex = session.lastReminderIndex,
@@ -544,6 +552,7 @@ class AccessibilityGuardCoordinator(
             generation = session.generation,
             nextReminderIndex = status.nextReminderIndex,
             targetEpochMs = status.targetEpochMs,
+            nextCheck = nextCheck,
             enforcementStarted = session.enforcementStarted,
         )
         if (statusNotificationToken == token) return

@@ -67,6 +67,7 @@ class AppBlockerOverlayService : LifecycleService(), SavedStateRegistryOwner {
 
     companion object {
         const val EXTRA_MESSAGE = "message"
+        const val EXTRA_VISIT_ID = "visitId"
         const val EXTRA_BLOCKED_APP = "blockedApp"
         const val EXTRA_EVENT_KEY = "eventKey"
         const val EXTRA_EVENT_KIND = "eventKind"
@@ -133,7 +134,8 @@ class AppBlockerOverlayService : LifecycleService(), SavedStateRegistryOwner {
         currentEventId = null
         currentGapMs = null
         selectedWindow = SelfControlInsightWindowPolicy.Window.LAST_24_HOURS
-        if (showOverlay(message, blockedApp, subjectLabel, source)) {
+        val visitId = intent?.getLongExtra(EXTRA_VISIT_ID, -1L) ?: -1L
+        if (showOverlay(message, blockedApp, subjectLabel, source, visitId)) {
             recordElapsedAttempt(
                 eventKey = eventKey,
                 eventKind = eventKind,
@@ -198,6 +200,7 @@ class AppBlockerOverlayService : LifecycleService(), SavedStateRegistryOwner {
         blockedApp: String,
         subjectLabel: String,
         source: InterceptionSourcePresentation,
+        visitId: Long,
     ): Boolean {
         if (view != null) return false
 
@@ -205,10 +208,21 @@ class AppBlockerOverlayService : LifecycleService(), SavedStateRegistryOwner {
             scope = lifecycleScope,
             blockedApp = blockedApp,
             foregroundApps = topActivityFlow.map { it.appId },
+            currentApp = { topActivityFlow.value.appId },
             launcherApp = { launcherAppId },
             performHome = { A11yRuleEngine.performActionHome() },
-            dismiss = { stopSelf() },
+            dismiss = {
+                AppBlockerEngine.onBlockerDismissed(blockedApp, visitId)
+                stopSelf()
+            },
         )
+        val currentApp = topActivityFlow.value.appId
+        if (currentApp != blockedApp) {
+            AppBlockerEngine.onBlockerDismissed(blockedApp, visitId)
+            stopSelf()
+            return false
+        }
+        val homeAccepted = exit.prepare(currentApp)
         view = ComposeView(this).apply {
             setViewTreeLifecycleOwner(this@AppBlockerOverlayService)
             setViewTreeSavedStateRegistryOwner(this@AppBlockerOverlayService)
@@ -230,6 +244,7 @@ class AppBlockerOverlayService : LifecycleService(), SavedStateRegistryOwner {
                         onWindowSelected = { selectedWindow = it },
                         source = source,
                         isWindowBlurActive = isWindowBlurActive,
+                        homeAccepted = homeAccepted,
                         onExit = exit::request,
                     )
                 }
@@ -241,9 +256,11 @@ class AppBlockerOverlayService : LifecycleService(), SavedStateRegistryOwner {
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-            PixelFormat.TRANSLUCENT
-        )
+                // Keep touches on the blocker without hiding launcher focus after manual Home.
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_SECURE,
+            PixelFormat.OPAQUE,
+        ).apply { coverDisplayEdges() }
         blurController.applyToParams(this, windowManager, params)
         layoutParams = params
 
@@ -258,7 +275,7 @@ class AppBlockerOverlayService : LifecycleService(), SavedStateRegistryOwner {
             view = null
             layoutParams = null
             LogUtils.d("app blocker overlay mount rejected", error::class.java.simpleName)
-            AppBlockerEngine.clearCooldown()
+            AppBlockerEngine.onBlockerDismissed(blockedApp, visitId)
             stopSelf()
         }
         return mounted
@@ -318,6 +335,7 @@ fun AppBlockerInterceptScreen(
     onWindowSelected: (SelfControlInsightWindowPolicy.Window) -> Unit = {},
     source: InterceptionSourcePresentation = InterceptionSourcePresentation.unknown(),
     isWindowBlurActive: Boolean = false,
+    homeAccepted: Boolean = false,
     onExit: () -> Boolean,
 ) {
     val totalCountdownSeconds = 10
@@ -403,6 +421,7 @@ fun AppBlockerInterceptScreen(
                         totalSeconds = totalCountdownSeconds,
                         autoExitPaused = autoExitPaused,
                         homeRejected = homeRejected,
+                        homeAccepted = homeAccepted,
                         onClick = requestExit,
                     )
                 }

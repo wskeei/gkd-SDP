@@ -142,6 +142,7 @@ object AppBlockerEngine {
             if (owner != null && !sdpRuntimeFeatureCoordinator.isCurrent(owner)) return
             val result = showBlockerOverlay(
                 packageName = packageName,
+                visitId = visit.id,
                 message = message ?: "这真的重要吗？",
                 rule = blockingRule,
                 owner = owner,
@@ -165,11 +166,13 @@ object AppBlockerEngine {
      */
     private fun showBlockerOverlay(
         packageName: String,
+        visitId: Long,
         message: String,
         rule: BlockTimeRule?,
         owner: SdpRuntimeFeatureCoordinator.RuntimeOwner? = null,
     ): OverlayLaunchResult {
         val intent = android.content.Intent(app, AppBlockerOverlayService::class.java).apply {
+            putExtra(AppBlockerOverlayService.EXTRA_VISIT_ID, visitId)
             putExtra(AppBlockerOverlayService.EXTRA_MESSAGE, message)
             putExtra(AppBlockerOverlayService.EXTRA_BLOCKED_APP, packageName)
             putExtra(
@@ -206,6 +209,13 @@ object AppBlockerEngine {
         } else {
             OverlayLaunchResult.RuntimeUnavailable
         }
+    }
+
+    fun onBlockerDismissed(blockedApp: String, visitId: Long) {
+        // The overlay can hide the launcher event after Home. Wait for a new
+        // foreground report instead of immediately replaying the blocked app.
+        if (!cooldown.clearIfCurrent(blockedApp, visitId)) return
+        sdpRuntimeFeatureCoordinator.invalidateCurrentApp("app-blocker-dismissed", blockedApp)
     }
 
     /**
