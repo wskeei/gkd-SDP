@@ -221,9 +221,9 @@ fun SubsItemCard(
             PerfSwitch(
                 key = subsItem.id,
                 modifier = switchModifier,
-                checked = if (isLocked) true else subsItem.enable,
-                enabled = !isLocked,
-                onCheckedChange = if (isSelectedMode || isLocked) null else throttle(fn = onCheckedChange),
+                checked = subsItem.enable,
+                enabled = !subsItem.enable || !isLocked,
+                onCheckedChange = if (isSelectedMode || (subsItem.enable && isLocked)) null else throttle(fn = onCheckedChange),
                 thumbContent = if (isLocked) ({
                     PerfIcon(
                         imageVector = PerfIcon.Lock,

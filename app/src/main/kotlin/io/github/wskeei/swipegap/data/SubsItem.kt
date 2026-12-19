@@ -41,6 +41,17 @@ data class SubsItem(
         @Update
         suspend fun update(vararg objects: SubsItem): Int
 
+        @Query("""
+            SELECT EXISTS (
+                SELECT 1 FROM subs_item s
+                WHERE s.id = :id AND s.enable = 1 AND NOT EXISTS (
+                    SELECT 1 FROM constraint_config c
+                    WHERE c.subs_id = s.id AND c.lock_end_time > :now
+                )
+            )
+        """)
+        suspend fun canTurnOff(id: Long, now: Long): Boolean
+
         @Query("UPDATE subs_item SET enable=:enable WHERE id=:id")
         suspend fun updateEnable(id: Long, enable: Boolean): Int
 

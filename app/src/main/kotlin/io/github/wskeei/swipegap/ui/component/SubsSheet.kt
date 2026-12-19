@@ -51,7 +51,6 @@ import io.github.wskeei.swipegap.ui.style.LiquidGlassShapes
 import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassAccessibility
 import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassPalette
 import io.github.wskeei.swipegap.ui.style.itemHorizontalPadding
-import io.github.wskeei.swipegap.util.FocusLockUtils
 import io.github.wskeei.swipegap.util.LOCAL_SUBS_ID
 import io.github.wskeei.swipegap.util.checkSubsUpdate
 import io.github.wskeei.swipegap.util.deleteSubscription
@@ -392,9 +391,9 @@ fun SubsSheet(
                         mainVm.navigatePage(ActionLogRoute(subsId = subsItem.id))
                     })
                     if (subsItem.id != LOCAL_SUBS_ID) {
-                        val constraints by FocusLockUtils.allConstraintsFlow.collectAsState()
+                        val lockedIds by rememberProtectedSubscriptions()
                         PerfIconButton(
-                            enabled = constraints.none { it.subsId == subsItem.id && it.isLocked },
+                            enabled = subsItem.id !in lockedIds,
                             imageVector = PerfIcon.Delete,
                             onClick = throttle(
                                 vm.viewModelScope.launchAsFn {

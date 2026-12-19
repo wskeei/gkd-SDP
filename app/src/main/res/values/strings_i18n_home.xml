@@ -304,4 +304,5 @@
     <string name="pause_configure_blocking_for">Configure full-screen blocking for %1$s</string>
     <string name="pause_configure_lock_for">Configure lock for %1$s</string>
     <string name="pause_protected_subscriptions_kept">Local or locked subscriptions were kept.</string>
+    <string name="pause_cannot_turn_off">This subscription cannot be turned off right now.</string>
 </resources>

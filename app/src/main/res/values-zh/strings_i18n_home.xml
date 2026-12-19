@@ -304,4 +304,5 @@
     <string name="pause_configure_blocking_for">配置%1$s的全屏拦截</string>
     <string name="pause_configure_lock_for">配置%1$s的锁定</string>
     <string name="pause_protected_subscriptions_kept">本地订阅和含锁定规则的订阅不会被删除。</string>
+    <string name="pause_cannot_turn_off">此订阅当前不能关闭。</string>
 </resources>

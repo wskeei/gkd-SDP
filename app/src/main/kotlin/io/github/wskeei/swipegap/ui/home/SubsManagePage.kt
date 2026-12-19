@@ -82,7 +82,7 @@ import io.github.wskeei.swipegap.ui.style.LocalLiquidGlassAccessibility
 import io.github.wskeei.swipegap.ui.style.itemHorizontalPadding
 import io.github.wskeei.swipegap.util.LOCAL_SUBS_ID
 import io.github.wskeei.swipegap.util.AutoReenableDisableGuard
-import io.github.wskeei.swipegap.util.FocusLockUtils
+import io.github.wskeei.swipegap.ui.component.rememberProtectedSubscriptions
 import io.github.wskeei.swipegap.util.ProjectLinks
 import io.github.wskeei.swipegap.util.UpdateTimeOption
 import io.github.wskeei.swipegap.util.checkSubsUpdate
@@ -110,7 +110,6 @@ fun useSubsManagePage(): ScaffoldExt {
     val vm = viewModel<HomeVm>()
     val subItems by subsItemsFlow.collectAsState()
     val subsIdToRaw by subsMapFlow.collectAsState()
-    val constraints by FocusLockUtils.allConstraintsFlow.collectAsState()
 
     var orderSubItems by remember {
         mutableStateOf(subItems)
@@ -242,7 +241,8 @@ fun useSubsManagePage(): ScaffoldExt {
                 ) {
                     Row {
                         if (it) {
-                            val protectedIds = constraints.filter { it.isLocked }.mapTo(mutableSetOf(LOCAL_SUBS_ID)) { it.subsId }
+                            val lockedIds by rememberProtectedSubscriptions()
+                            val protectedIds = lockedIds + LOCAL_SUBS_ID
                             val canDeleteIds = selectedIds - protectedIds
                             if (canDeleteIds.isNotEmpty()) {
                                 val text = homeResources.getString(R.string.i18n_home_delete_the_selected_subscriptions, canDeleteIds.size.toString()).let { s ->
@@ -407,6 +407,7 @@ fun useSubsManagePage(): ScaffoldExt {
         },
     ) { contentPadding ->
         val pauseControls = rememberPauseControls()
+        val lockedIds by rememberProtectedSubscriptions()
         val reorderableLazyColumnState =
             rememberReorderableLazyListState(lazyListState) { from, to ->
                 // Only subscription rows carry Long keys. Ignore section headers and feature cards.
@@ -465,9 +466,7 @@ fun useSubsManagePage(): ScaffoldExt {
                     }
                     itemsIndexed(orderSubItems, { _, subItem -> subItem.id }) { index, subItem ->
                         val canDrag = !refreshing && orderSubItems.size > 1
-                        val isLocked = remember(subItem.id, constraints) {
-                            FocusLockUtils.isSubscriptionLocked(subItem.id)
-                        }
+                        val isLocked = subItem.id in lockedIds
                         ReorderableItem(
                             state = reorderableLazyColumnState,
                             key = subItem.id,
@@ -529,14 +528,27 @@ fun useSubsManagePage(): ScaffoldExt {
                                             error = true
                                         )
                                     }
-                                    if (subItem.enable && !checked) {
-                                        val attempt = AutoReenableDisableGuard.tryConsumeForDisable()
-                                        if (!attempt.allowed) {
-                                            toast(homeResources.getString(R.string.i18n_home_daily_disable_limit_reached_it_resets_at, attempt.limit.toString()))
-                                            return@launchAsFn
+                                    if (checked) {
+                                        DbSet.subsItemDao.updateEnable(subItem.id, true)
+                                    } else {
+                                        // Recheck after the gesture. A newly locked child must stay active,
+                                        // and a stale or denied request must not consume the daily allowance.
+                                        val warning = DbSet.withTransaction {
+                                            if (!DbSet.subsItemDao.canTurnOff(subItem.id, System.currentTimeMillis())) {
+                                                return@withTransaction homeResources.getString(R.string.pause_cannot_turn_off)
+                                            }
+                                            val attempt = AutoReenableDisableGuard.tryConsumeForDisable()
+                                            if (!attempt.allowed) {
+                                                return@withTransaction homeResources.getString(
+                                                    R.string.i18n_home_daily_disable_limit_reached_it_resets_at,
+                                                    attempt.limit.toString(),
+                                                )
+                                            }
+                                            DbSet.subsItemDao.updateEnable(subItem.id, false)
+                                            null
                                         }
+                                        if (warning != null) toast(warning)
                                     }
-                                    DbSet.subsItemDao.updateEnable(subItem.id, checked)
                                 },
                                 ruleProtection = { pauseControls.ruleProtection(subItem.id) },
                                 onSelectedChange = {
