@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui.component
 
+import io.github.wskeei.swipegap.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -65,6 +67,7 @@ fun SubsSheet(
     vm: ViewModel,
     sheetSubsIdFlow: MutableStateFlow<Long?>
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val subsItems by subsItemsFlow.collectAsState()
     val (subsId, setSubsId) = remember { mutableStateOf(sheetSubsIdFlow.value) }
     val subsItem = subsItems.find { it.id == subsId }
@@ -114,7 +117,7 @@ fun SubsSheet(
             sheetState = sheetState,
         ) {
             val subscription = subsIdToRaw[subsItem.id]
-            val showName = subscription?.name ?: "id=${subsItem.id}"
+            val showName = subscription?.displayName ?: pageResources.getString(R.string.i18n_pages_id_value, subsItem.id)
             val childModifier = remember {
                 Modifier
                     .fillMaxWidth()
@@ -137,7 +140,7 @@ fun SubsSheet(
                     Column(
                         modifier = childModifier.clearAndSetSemantics {
                             contentDescription =
-                                "作者：${subscription.author ?: "未知"}, 版本号：v${subscription.version}, 更新时间：${subsItem.mtimeStr}"
+                                pageResources.getString(R.string.i18n_pages_author_version_v_updated, subscription.author ?: pageResources.getString(R.string.i18n_pages_unknown), subscription.version, subsItem.mtimeStr)
                         }
                     ) {
                         Row(
@@ -146,7 +149,7 @@ fun SubsSheet(
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
-                                text = "作者",
+                                text = pageResources.getString(R.string.i18n_pages_author_698bea),
                                 style = MaterialTheme.typography.labelLarge,
                             )
                             Text(
@@ -166,7 +169,7 @@ fun SubsSheet(
                         ) {
                             if (!subsItem.isLocal) {
                                 Text(
-                                    text = subscription.author ?: "未知",
+                                    text = subscription.author ?: pageResources.getString(R.string.i18n_pages_unknown),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.let {
                                         if (subscription.author == null) {
@@ -196,7 +199,7 @@ fun SubsSheet(
                     if (subscription.globalGroups.isNotEmpty() || subsItem.isLocal) {
                         Row(
                             modifier = Modifier
-                                .clickable(onClickLabel = "查看全局规则列表", onClick = throttle {
+                                .clickable(onClickLabel = pageResources.getString(R.string.i18n_pages_view_global_rules), onClick = throttle {
                                     setSubsId(null)
                                     sheetSubsIdFlow.value = null
                                     mainVm.navigatePage(SubsGlobalGroupListRoute(subsItem.id))
@@ -209,11 +212,11 @@ fun SubsSheet(
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Text(
-                                    text = "全局规则",
+                                    text = pageResources.getString(R.string.i18n_pages_global_rules),
                                     style = MaterialTheme.typography.labelLarge,
                                 )
                                 Text(
-                                    text = if (subscription.globalGroups.isNotEmpty()) "共 ${subscription.globalGroups.size} 全局规则" else "暂无",
+                                    text = if (subscription.globalGroups.isNotEmpty()) pageResources.getString(R.string.i18n_pages_global_rules_40d146, subscription.globalGroups.size) else pageResources.getString(R.string.i18n_pages_none),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.let {
                                         if (subscription.globalGroups.isEmpty()) {
@@ -232,7 +235,7 @@ fun SubsSheet(
                     if (subscription.appGroups.isNotEmpty() || subsItem.isLocal) {
                         Row(
                             modifier = Modifier
-                                .clickable(onClickLabel = "查看应用规则列表", onClick = throttle {
+                                .clickable(onClickLabel = pageResources.getString(R.string.i18n_pages_view_app_rules), onClick = throttle {
                                     setSubsId(null)
                                     sheetSubsIdFlow.value = null
                                     mainVm.navigatePage(SubsAppListRoute(subsItem.id))
@@ -245,11 +248,11 @@ fun SubsSheet(
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Text(
-                                    text = "应用规则",
+                                    text = pageResources.getString(R.string.i18n_pages_app_rules_da6a6d),
                                     style = MaterialTheme.typography.labelLarge,
                                 )
                                 Text(
-                                    text = if (subscription.appGroups.isNotEmpty()) "共 ${subscription.apps.size} 应用 ${subscription.appGroups.size} 规则" else "暂无",
+                                    text = if (subscription.appGroups.isNotEmpty()) pageResources.getString(R.string.i18n_pages_apps_rules, subscription.apps.size, subscription.appGroups.size) else pageResources.getString(R.string.i18n_pages_none),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.let {
                                         if (subscription.appGroups.isEmpty()) {
@@ -269,7 +272,7 @@ fun SubsSheet(
                     if (subscription.categories.isNotEmpty() || subsItem.isLocal) {
                         Row(
                             modifier = Modifier
-                                .clickable(onClickLabel = "查看规则类别列表", onClick = throttle {
+                                .clickable(onClickLabel = pageResources.getString(R.string.i18n_pages_view_rule_categories), onClick = throttle {
                                     setSubsId(null)
                                     sheetSubsIdFlow.value = null
                                     mainVm.navigatePage(SubsCategoryRoute(subsItem.id))
@@ -282,11 +285,11 @@ fun SubsSheet(
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Text(
-                                    text = "规则类别",
+                                    text = pageResources.getString(R.string.i18n_pages_rule_categories),
                                     style = MaterialTheme.typography.labelLarge,
                                 )
                                 Text(
-                                    text = if (subscription.categories.isNotEmpty()) "共 ${subscription.categories.size} 类别" else "暂无",
+                                    text = if (subscription.categories.isNotEmpty()) pageResources.getString(R.string.i18n_pages_categories, subscription.categories.size) else pageResources.getString(R.string.i18n_pages_none),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.let {
                                         if (subscription.categories.isEmpty()) {
@@ -305,9 +308,9 @@ fun SubsSheet(
                     if (!subsItem.isLocal && subsItem.updateUrl != null) {
                         Row(
                             modifier = Modifier
-                                .clickable(onClickLabel = "编辑订阅链接", onClick = throttle {
+                                .clickable(onClickLabel = pageResources.getString(R.string.i18n_pages_edit_subscription_link), onClick = throttle {
                                     if (updateSubsMutex.mutex.isLocked) {
-                                        toast("正在刷新订阅,请稍后操作")
+                                        toast(pageResources.getString(R.string.i18n_pages_refreshing_subscriptions_please_wait))
                                         return@throttle
                                     }
                                     mainVm.viewModelScope.launchTry {
@@ -324,7 +327,7 @@ fun SubsSheet(
                                 modifier = Modifier.weight(1f),
                             ) {
                                 Text(
-                                    text = "订阅链接",
+                                    text = pageResources.getString(R.string.i18n_pages_subscription_link),
                                     style = MaterialTheme.typography.labelLarge,
                                 )
                                 Text(
@@ -335,7 +338,7 @@ fun SubsSheet(
                                     overflow = TextOverflow.MiddleEllipsis,
                                     modifier = Modifier
                                         .clearAndSetSemantics {}
-                                        .clickable(onClickLabel = "查看订阅链接", onClick = {
+                                        .clickable(onClickLabel = pageResources.getString(R.string.i18n_pages_view_subscription_link), onClick = {
                                             mainVm.textFlow.value = subsItem.updateUrl
                                         })
                                 )
@@ -359,12 +362,12 @@ fun SubsSheet(
                             CircularProgressIndicator()
                         } else {
                             Text(
-                                text = "文件加载错误或不存在",
+                                text = pageResources.getString(R.string.i18n_pages_could_not_load_file_or_file),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.error,
                             )
                             TextButton(onClick = throttle { checkSubsUpdate(showToast = true) }) {
-                                Text(text = "重新加载")
+                                Text(text = pageResources.getString(R.string.i18n_pages_reload))
                             }
                         }
                     }
@@ -393,8 +396,8 @@ fun SubsSheet(
                             onClick = throttle(
                                 vm.viewModelScope.launchAsFn {
                                     mainVm.dialogFlow.waitResult(
-                                        title = "删除订阅",
-                                        text = "确定删除 ${subscription?.name ?: subsItem.id} ?",
+                                        title = pageResources.getString(R.string.i18n_pages_delete_subscription),
+                                        text = pageResources.getString(R.string.i18n_pages_delete_344703, subscription?.displayName ?: subsItem.id),
                                         error = true,
                                     )
                                     sheetSubsIdFlow.value = null

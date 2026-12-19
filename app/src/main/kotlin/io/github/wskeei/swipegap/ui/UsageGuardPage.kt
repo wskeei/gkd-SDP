@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui
 
+import io.github.wskeei.swipegap.R
+
 import android.app.DatePickerDialog
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
@@ -98,6 +100,7 @@ data object UsageGuardRoute : NavKey
 
 @Composable
 fun UsageGuardPage() {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val mainVm = LocalMainViewModel.current
     val vm = viewModel<UsageGuardVm>()
     val settings by storeFlow.collectAsState()
@@ -151,7 +154,7 @@ fun UsageGuardPage() {
                         onClick = { mainVm.popPage() },
                     )
                 },
-                title = { Text("使用申请") },
+                title = { Text(pageResources.getString(R.string.i18n_pages_usage_requests)) },
             )
         },
     ) { padding ->
@@ -161,15 +164,15 @@ fun UsageGuardPage() {
         ) {
             item(key = "status_section") {
                 SectionCard(
-                    title = "保护状态",
-                    subtitle = "先确认总开关，再核对当前保护范围和默认策略。",
+                    title = pageResources.getString(R.string.i18n_pages_protection_status),
+                    subtitle = pageResources.getString(R.string.i18n_pages_check_whether_protection_is_on_where),
                 ) {
                     SettingRow(
-                        title = "使用申请总开关",
+                        title = pageResources.getString(R.string.i18n_pages_require_usage_requests),
                         subtitle = if (settings.usageGuardEnabled) {
-                            "已启用，打开受控应用前需要先申请"
+                            pageResources.getString(R.string.i18n_pages_on_opening_a_controlled_app_requires)
                         } else {
-                            "未启用，当前不会拦截受控应用"
+                            pageResources.getString(R.string.i18n_pages_off_controlled_apps_will_not_be)
                         },
                         trailing = {
                             PerfSwitch(
@@ -180,24 +183,24 @@ fun UsageGuardPage() {
                     )
                     HorizontalDivider()
                     CompactInfoRow(
-                        label = "当前范围",
+                        label = pageResources.getString(R.string.i18n_pages_current_scope),
                         value = if (settings.usageGuardScopeMode == UsageGuardPolicy.SCOPE_SELECTED_ONLY) {
-                            "仅选中应用"
+                            pageResources.getString(R.string.i18n_pages_selected_apps_only)
                         } else {
-                            "全局生效（白名单跳过）"
+                            pageResources.getString(R.string.i18n_pages_all_apps_except_allowed_apps)
                         },
                     )
                     CompactInfoRow(
-                        label = "默认授权",
+                        label = pageResources.getString(R.string.i18n_pages_default_grant_mode),
                         value = if (settings.usageGuardDefaultGrantMode == UsageGuardPolicy.GRANT_MODE_STRICT) {
-                            "严格模式"
+                            pageResources.getString(R.string.i18n_pages_strict_mode)
                         } else {
-                            "普通模式"
+                            pageResources.getString(R.string.i18n_pages_standard_mode)
                         },
                     )
                     CompactInfoRow(
-                        label = "快速时长",
-                        value = durationOptions.joinToString(" / ") { "${it}分钟" },
+                        label = pageResources.getString(R.string.i18n_pages_quick_durations),
+                        value = durationOptions.joinToString(" / ") { pageResources.getString(R.string.i18n_pages_min, it) },
                     )
                     Text(
                         text = UsageGuardUiStatePolicy.protectionStatusAutoReenableMessage(),
@@ -209,16 +212,16 @@ fun UsageGuardPage() {
 
             item(key = "rules_section") {
                 SectionCard(
-                    title = "规则与申请偏好",
-                    subtitle = "把默认模式、理由门槛和常用时长收紧到你真正会用的那组值。",
+                    title = pageResources.getString(R.string.i18n_pages_rules_and_request_preferences),
+                    subtitle = pageResources.getString(R.string.i18n_pages_choose_the_default_mode_minimum_reason),
                 ) {
                     PreferenceBlock(
-                        title = "生效范围",
-                        supporting = "选中应用适合精细控制；全局模式适合高压场景。",
+                        title = pageResources.getString(R.string.i18n_pages_scope),
+                        supporting = pageResources.getString(R.string.i18n_pages_select_individual_apps_for_fine_grained),
                     ) {
                         val scopes = listOf(
-                            UsageGuardPolicy.SCOPE_SELECTED_ONLY to "仅选中应用",
-                            UsageGuardPolicy.SCOPE_GLOBAL_EXCEPT_WHITELIST to "全局生效",
+                            UsageGuardPolicy.SCOPE_SELECTED_ONLY to pageResources.getString(R.string.i18n_pages_selected_apps_only),
+                            UsageGuardPolicy.SCOPE_GLOBAL_EXCEPT_WHITELIST to pageResources.getString(R.string.i18n_pages_all_apps),
                         )
                         LiquidGlassSegmentedControl(
                             items = scopes,
@@ -229,12 +232,12 @@ fun UsageGuardPage() {
                     }
                     HorizontalDivider()
                     PreferenceBlock(
-                        title = "默认授权模式",
-                        supporting = "严格模式离开即失效，普通模式在到时前可继续返回。",
+                        title = pageResources.getString(R.string.i18n_pages_default_grant_mode_cb1d1e),
+                        supporting = pageResources.getString(R.string.i18n_pages_strict_grants_expire_when_you_leave),
                     ) {
                         val grantModes = listOf(
-                            UsageGuardPolicy.GRANT_MODE_STRICT to "严格模式",
-                            UsageGuardPolicy.GRANT_MODE_RESUMABLE to "普通模式",
+                            UsageGuardPolicy.GRANT_MODE_STRICT to pageResources.getString(R.string.i18n_pages_strict_mode),
+                            UsageGuardPolicy.GRANT_MODE_RESUMABLE to pageResources.getString(R.string.i18n_pages_standard_mode),
                         )
                         LiquidGlassSegmentedControl(
                             items = grantModes,
@@ -245,8 +248,8 @@ fun UsageGuardPage() {
                     }
                     HorizontalDivider()
                     PreferenceBlock(
-                        title = "理由门槛",
-                        supporting = "保存后会直接影响申请弹窗的最少字数要求。",
+                        title = pageResources.getString(R.string.i18n_pages_reason_requirement),
+                        supporting = pageResources.getString(R.string.i18n_pages_saving_changes_the_minimum_length_required),
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -258,7 +261,7 @@ fun UsageGuardPage() {
                                     if (value.all(Char::isDigit)) minReasonLengthText = value
                                 },
                                 modifier = Modifier.width(132.dp),
-                                label = { Text("最少字数") },
+                                label = { Text(pageResources.getString(R.string.i18n_pages_minimum_characters)) },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             )
@@ -269,14 +272,14 @@ fun UsageGuardPage() {
                                     )
                                 },
                             ) {
-                                Text("保存")
+                                Text(pageResources.getString(R.string.i18n_pages_save))
                             }
                         }
                     }
                     HorizontalDivider()
                     PreferenceBlock(
-                        title = "四个快速时长",
-                        supporting = "申请弹窗会优先展示这四个固定时长，把自定义留在次级入口。",
+                        title = pageResources.getString(R.string.i18n_pages_four_quick_durations),
+                        supporting = pageResources.getString(R.string.i18n_pages_the_request_form_shows_these_four),
                     ) {
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -293,7 +296,7 @@ fun UsageGuardPage() {
                                         }
                                     },
                                     modifier = Modifier.width(112.dp),
-                                    label = { Text("选项 ${index + 1}") },
+                                    label = { Text(pageResources.getString(R.string.i18n_pages_option, index + 1)) },
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 )
@@ -305,13 +308,13 @@ fun UsageGuardPage() {
                                 vm.updateDurationOptions(durationOptionTexts.map { it.toIntOrNull() ?: 0 })
                             },
                         ) {
-                            Text("保存时长选项")
+                            Text(pageResources.getString(R.string.i18n_pages_save_durations))
                         }
                     }
                     HorizontalDivider()
                     PreferenceBlock(
-                        title = "常用标签库",
-                        supporting = "预设标签负责快速说明动机，自定义标签只保留你真正常用的词。",
+                        title = pageResources.getString(R.string.i18n_pages_frequently_used_tags),
+                        supporting = pageResources.getString(R.string.i18n_pages_preset_tags_make_it_easy_to),
                     ) {
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -319,7 +322,7 @@ fun UsageGuardPage() {
                         ) {
                             tags.forEach { tag ->
                                 LiquidGlassChip(
-                                    label = if (tag.isPreset) tag.name else "${tag.name} ×",
+                                    label = if (tag.isPreset) tag.displayName else "${tag.name} ×",
                                     selected = false,
                                     onClick = { if (!tag.isPreset) vm.deleteCustomTag(tag) },
                                 )
@@ -334,7 +337,7 @@ fun UsageGuardPage() {
                                 value = customTagText,
                                 onValueChange = { customTagText = it },
                                 modifier = Modifier.width(132.dp),
-                                label = { Text("新增标签") },
+                                label = { Text(pageResources.getString(R.string.i18n_pages_add_tag)) },
                                 singleLine = true,
                             )
                             Button(
@@ -343,7 +346,7 @@ fun UsageGuardPage() {
                                     customTagText = ""
                                 },
                             ) {
-                                Text("添加")
+                                Text(pageResources.getString(R.string.i18n_pages_add))
                             }
                         }
                     }
@@ -352,8 +355,8 @@ fun UsageGuardPage() {
 
             item(key = "app_section") {
                 SectionCard(
-                    title = "应用管理",
-                    subtitle = "图标化浏览优先于长列表，点按图标后再切换模式或移出列表。",
+                    title = pageResources.getString(R.string.i18n_pages_manage_apps),
+                    subtitle = pageResources.getString(R.string.i18n_pages_tap_an_app_icon_to_change),
                 ) {
                     if (settings.usageGuardScopeMode == UsageGuardPolicy.SCOPE_SELECTED_ONLY) {
                         Row(
@@ -362,23 +365,23 @@ fun UsageGuardPage() {
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("仅选中应用", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                Text(pageResources.getString(R.string.i18n_pages_selected_apps_only), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                                 Text(
                                     if (draggingAppId == null) {
-                                        "点按图标可改模式，长按拖到另一列可直接切换。"
+                                        pageResources.getString(R.string.i18n_pages_tap_an_icon_to_change_its)
                                     } else {
-                                        "拖到另一列松手即可切换模式。"
+                                        pageResources.getString(R.string.i18n_pages_release_in_the_other_column_to)
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            TextButton(onClick = { showSelectedPicker = true }) { Text("选择受控应用") }
+                            TextButton(onClick = { showSelectedPicker = true }) { Text(pageResources.getString(R.string.i18n_pages_choose_controlled_apps)) }
                         }
                         Spacer(modifier = Modifier.height(12.dp))
                         SelectedAppModeBoard(
-                            title = "严格模式",
-                            subtitle = "离开应用后重新申请",
+                            title = pageResources.getString(R.string.i18n_pages_strict_mode),
+                            subtitle = pageResources.getString(R.string.i18n_pages_request_again_after_leaving_the_app),
                             appIds = groupedApps.strictAppIds,
                             appInfoMap = appInfoMap,
                             onBoardBoundsChanged = { strictBoardBounds = it },
@@ -402,8 +405,8 @@ fun UsageGuardPage() {
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         SelectedAppModeBoard(
-                            title = "普通模式",
-                            subtitle = "到时前可继续返回",
+                            title = pageResources.getString(R.string.i18n_pages_standard_mode),
+                            subtitle = pageResources.getString(R.string.i18n_pages_return_anytime_before_expiry),
                             appIds = groupedApps.resumableAppIds,
                             appInfoMap = appInfoMap,
                             onBoardBoundsChanged = { resumableBoardBounds = it },
@@ -432,20 +435,20 @@ fun UsageGuardPage() {
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("白名单应用", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                Text(pageResources.getString(R.string.i18n_pages_allowed_apps_8a87de), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                                 Text(
-                                    "这些应用在全局模式下可直接跳过使用申请。",
+                                    pageResources.getString(R.string.i18n_pages_these_apps_skip_usage_requests_when),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            TextButton(onClick = { showWhitelistPicker = true }) { Text("选择白名单") }
+                            TextButton(onClick = { showWhitelistPicker = true }) { Text(pageResources.getString(R.string.i18n_pages_choose_allowed_apps_4adcd2)) }
                         }
                         Spacer(modifier = Modifier.height(12.dp))
                         IconAppFlow(
                             appIds = whitelistApps,
                             appInfoMap = appInfoMap,
-                            emptyText = "暂无白名单应用",
+                            emptyText = pageResources.getString(R.string.i18n_pages_no_allowed_apps),
                             onAppClick = {
                                 appAction = UsageGuardAppAction(it, UsageGuardActionScope.Whitelist)
                             },
@@ -457,20 +460,20 @@ fun UsageGuardPage() {
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("模式覆盖", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                Text(pageResources.getString(R.string.i18n_pages_mode_overrides), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                                 Text(
-                                    "为个别全局受控应用单独指定严格或普通模式。",
+                                    pageResources.getString(R.string.i18n_pages_set_strict_or_standard_mode_for),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            TextButton(onClick = { showOverridePicker = true }) { Text("选择覆盖应用") }
+                            TextButton(onClick = { showOverridePicker = true }) { Text(pageResources.getString(R.string.i18n_pages_choose_apps_for_overrides)) }
                         }
                         Spacer(modifier = Modifier.height(12.dp))
                         IconAppFlow(
                             appIds = globalOverrideApps,
                             appInfoMap = appInfoMap,
-                            emptyText = "暂无模式覆盖应用",
+                            emptyText = pageResources.getString(R.string.i18n_pages_no_mode_overrides),
                             onAppClick = {
                                 appAction = UsageGuardAppAction(it, UsageGuardActionScope.Override)
                             },
@@ -481,8 +484,8 @@ fun UsageGuardPage() {
 
             item(key = "history_section") {
                 SectionCard(
-                    title = "记录浏览",
-                    subtitle = "默认查看今天的申请记录，切换日期时只保留所选那一天的内容。",
+                    title = pageResources.getString(R.string.i18n_pages_browse_requests),
+                    subtitle = pageResources.getString(R.string.i18n_pages_today_s_requests_appear_by_default),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -490,9 +493,9 @@ fun UsageGuardPage() {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("按日期筛选", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text(pageResources.getString(R.string.i18n_pages_filter_by_date), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                             Text(
-                                "当前查看 ${selectedDate.format(usageGuardDateFormatter)}",
+                                pageResources.getString(R.string.i18n_pages_viewing, selectedDate.format(usageGuardDateFormatter)),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -515,7 +518,7 @@ fun UsageGuardPage() {
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                     if (history.isEmpty()) {
-                        Text("所选日期暂无记录", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(pageResources.getString(R.string.i18n_pages_no_requests_on_this_date), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {
                         history.forEachIndexed { index, record ->
                             HistoryRow(record = record, appName = appInfoMap[record.appId]?.name ?: record.appName)
@@ -571,7 +574,7 @@ fun UsageGuardPage() {
                 if (target.scope != UsageGuardActionScope.Whitelist) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         LiquidGlassChip(
-                            label = "严格模式",
+                            label = pageResources.getString(R.string.i18n_pages_strict_mode),
                             selected = currentGrantMode == UsageGuardPolicy.GRANT_MODE_STRICT,
                             onClick = {
                                 vm.moveSelectedAppToGrantMode(target.appId, UsageGuardPolicy.GRANT_MODE_STRICT)
@@ -579,7 +582,7 @@ fun UsageGuardPage() {
                             },
                         )
                         LiquidGlassChip(
-                            label = "普通模式",
+                            label = pageResources.getString(R.string.i18n_pages_standard_mode),
                             selected = currentGrantMode == UsageGuardPolicy.GRANT_MODE_RESUMABLE,
                             onClick = {
                                 vm.moveSelectedAppToGrantMode(target.appId, UsageGuardPolicy.GRANT_MODE_RESUMABLE)
@@ -600,9 +603,9 @@ fun UsageGuardPage() {
                 ) {
                     Text(
                         when (target.scope) {
-                            UsageGuardActionScope.Selected -> "移出受控应用"
-                            UsageGuardActionScope.Whitelist -> "移出白名单"
-                            UsageGuardActionScope.Override -> "移除模式覆盖"
+                            UsageGuardActionScope.Selected -> pageResources.getString(R.string.i18n_pages_remove_from_controlled_apps)
+                            UsageGuardActionScope.Whitelist -> pageResources.getString(R.string.i18n_pages_remove_from_allowlist)
+                            UsageGuardActionScope.Override -> pageResources.getString(R.string.i18n_pages_remove_mode_override)
                         },
                     )
                 }
@@ -693,6 +696,7 @@ private fun SelectedAppModeBoard(
     onDragStart: (String) -> Unit,
     onDragEnd: (String, Offset) -> Unit,
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     Column(
         modifier = Modifier.onGloballyPositioned { coordinates ->
             onBoardBoundsChanged(coordinates.boundsInWindow())
@@ -702,7 +706,7 @@ private fun SelectedAppModeBoard(
         Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
         Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (appIds.isEmpty()) {
-            Text("这一列还没有应用", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(pageResources.getString(R.string.i18n_pages_no_apps_in_this_column), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 appIds.forEach { appId ->
@@ -802,6 +806,7 @@ private fun DraggableAppIcon(
 
 @Composable
 private fun HistoryRow(record: UsageGuardRecord, appName: String) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val requestedAt = remember(record.requestedAt) {
         Instant.ofEpochMilli(record.requestedAt).atZone(ZoneId.systemDefault()).toLocalDateTime()
     }
@@ -821,7 +826,7 @@ private fun HistoryRow(record: UsageGuardRecord, appName: String) {
         Text(record.tagNames.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
         Text(record.reasonText, style = MaterialTheme.typography.bodyMedium)
         Text(
-            "申请 ${record.requestedDurationMinutes} 分钟 · 实用 ${UsageGuardReviewPolicy.formatUsedDuration(UsageGuardReviewPolicy.effectiveUsedSeconds(record))}",
+            pageResources.getString(R.string.i18n_pages_requested_min_used, record.requestedDurationMinutes, UsageGuardReviewPolicy.formatUsedDuration(UsageGuardReviewPolicy.effectiveUsedSeconds(record))),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -831,12 +836,12 @@ private fun HistoryRow(record: UsageGuardRecord, appName: String) {
 
 private fun UsageGuardRecord.endStateText(): String {
     return when (endReason) {
-        UsageGuardRecord.END_REASON_ACTIVE -> "进行中"
-        UsageGuardRecord.END_REASON_EXPIRED -> "已到时"
-        UsageGuardRecord.END_REASON_LEFT_APP -> "离开应用结束"
-        UsageGuardRecord.END_REASON_REPLACED -> "已被新的申请替换"
-        UsageGuardRecord.END_REASON_HOME_BUTTON -> "已回到桌面"
-        UsageGuardRecord.END_REASON_USER_TERMINATED -> "已主动终止"
-        else -> "未知状态"
+        UsageGuardRecord.END_REASON_ACTIVE -> pagesText(R.string.i18n_pages_in_progress)
+        UsageGuardRecord.END_REASON_EXPIRED -> pagesText(R.string.i18n_pages_expired)
+        UsageGuardRecord.END_REASON_LEFT_APP -> pagesText(R.string.i18n_pages_ended_on_leaving_app)
+        UsageGuardRecord.END_REASON_REPLACED -> pagesText(R.string.i18n_pages_replaced_by_a_new_request)
+        UsageGuardRecord.END_REASON_HOME_BUTTON -> pagesText(R.string.i18n_pages_returned_to_home)
+        UsageGuardRecord.END_REASON_USER_TERMINATED -> pagesText(R.string.i18n_pages_ended_manually)
+        else -> pagesText(R.string.i18n_pages_unknown_status)
     }
 }

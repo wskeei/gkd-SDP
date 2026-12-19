@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui.component
 
+import io.github.wskeei.swipegap.R
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -63,6 +65,7 @@ fun SubsItemCard(
     onCheckedChange: ((Boolean) -> Unit),
     onSelectedChange: (() -> Unit)? = null,
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val mainVm = LocalMainViewModel.current
     val vm = viewModel<HomeVm>()
     val subsLoadError by remember(subsItem.id) {
@@ -96,12 +99,12 @@ fun SubsItemCard(
             .padding(16.dp, 5.dp)
             .semantics {
                 stateDescription = if (isSelectedMode) {
-                    if (isSelected) "已选中" else "未选中"
+                    if (isSelected) pageResources.getString(R.string.i18n_pages_selected_0a3020) else pageResources.getString(R.string.i18n_pages_not_selected_989d92)
                 } else {
-                    if (subsItem.enable) "已启用" else "已禁用"
+                    if (subsItem.enable) pageResources.getString(R.string.i18n_pages_enabled) else pageResources.getString(R.string.i18n_pages_disabled)
                 }
-                this.onClick(label = "查看订阅详情", action = null)
-                this.onLongClick(label = "进入多选模式", action = null)
+                this.onClick(label = pageResources.getString(R.string.i18n_pages_view_subscription_details), action = null)
+                this.onLongClick(label = pageResources.getString(R.string.i18n_pages_enter_multi_select_mode), action = null)
             },
         shape = LiquidGlassShapes.Tile,
         border = liquidGlassContentBorder(),
@@ -121,9 +124,9 @@ fun SubsItemCard(
                 if (subscription != null) {
                     Text(
                         modifier = Modifier.semantics {
-                            contentDescription = "订阅顺序：$index, 订阅名称 ${subscription.name}"
+                            contentDescription = pageResources.getString(R.string.i18n_pages_subscription_order_name, index, subscription.displayName)
                         },
-                        text = "$index. ${subscription.name}",
+                        text = "$index. ${subscription.displayName}",
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis,
@@ -145,7 +148,7 @@ fun SubsItemCard(
                             if (subscription.author != null) {
                                 Text(
                                     modifier = Modifier.semantics {
-                                        contentDescription = "作者 ${subscription.author}"
+                                        contentDescription = pageResources.getString(R.string.i18n_pages_author, subscription.author)
                                     },
                                     text = subscription.author,
                                     style = MaterialTheme.typography.labelSmall,
@@ -153,7 +156,7 @@ fun SubsItemCard(
                             }
                             Text(
                                 modifier = Modifier.semantics {
-                                    contentDescription = "订阅版本号 ${subscription.version}"
+                                    contentDescription = pageResources.getString(R.string.i18n_pages_subscription_version, subscription.version)
                                 },
                                 text = "v" + (subscription.version.toString()),
                                 style = MaterialTheme.typography.labelSmall,
@@ -169,7 +172,7 @@ fun SubsItemCard(
                         val timeStr = formatTimeAgo(subsItem.mtime)
                         Text(
                             modifier = Modifier.semantics {
-                                contentDescription = "更新时间 $timeStr"
+                                contentDescription = pageResources.getString(R.string.i18n_pages_updated_4e9d0f, timeStr)
                             },
                             text = timeStr,
                             style = MaterialTheme.typography.labelSmall,
@@ -177,7 +180,7 @@ fun SubsItemCard(
                     }
                 } else {
                     Text(
-                        text = "id=${subsItem.id}",
+                        text = pageResources.getString(R.string.i18n_pages_id_value, subsItem.id),
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis,
@@ -190,14 +193,14 @@ fun SubsItemCard(
                     }
                     Text(
                         text = subsLoadError?.message
-                            ?: if (subsRefreshing) "加载中..." else "文件不存在",
+                            ?: if (subsRefreshing) pageResources.getString(R.string.i18n_pages_loading) else pageResources.getString(R.string.i18n_pages_file_not_found),
                         style = MaterialTheme.typography.bodyMedium,
                         color = color
                     )
                 }
                 if (subsRefreshError != null) {
                     Text(
-                        text = "更新错误: ${subsRefreshError?.message}",
+                        text = pageResources.getString(R.string.i18n_pages_update_error, subsRefreshError?.message),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error
                     )

@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.util
 
+import io.github.wskeei.swipegap.R
+
 import io.github.wskeei.swipegap.data.SelfControlAttempt
 import io.github.wskeei.swipegap.data.SelfControlAttemptEvent
 import io.github.wskeei.swipegap.data.UsageReviewRow
@@ -11,15 +13,19 @@ import java.time.ZoneId
 
 /** Pure aggregation rules for the Digital Self-Discipline review page. */
 object DigitalSelfDisciplineReviewPolicy {
-    enum class Range(val label: String, val days: Long) {
-        Today("今日", 1L),
-        SevenDays("近 7 天", 7L),
-        ThirtyDays("近 30 天", 30L),
+    enum class Range(private val labelText: () -> String, val days: Long) {
+        Today({ localizedCoreText(R.string.i18n_core_today) }, 1L),
+        SevenDays({ localizedCoreText(R.string.i18n_core_last_7_days) }, 7L),
+        ThirtyDays({ localizedCoreText(R.string.i18n_core_last_30_days) }, 30L);
+
+        val label: String get() = labelText()
     }
 
-    enum class ReviewType(val label: String) {
-        UsageRequest("使用申请"),
-        InterceptAttempt("拦截"),
+    enum class ReviewType(private val labelText: () -> String) {
+        UsageRequest({ localizedCoreText(R.string.i18n_core_usage_requests) }),
+        InterceptAttempt({ localizedCoreText(R.string.i18n_core_blocks) });
+
+        val label: String get() = labelText()
     }
 
     enum class ReviewMetric {
@@ -28,12 +34,14 @@ object DigitalSelfDisciplineReviewPolicy {
         INTERCEPT_INTERVAL,
     }
 
-    enum class InterceptKindFilter(val label: String, val eventKind: Int? = null) {
-        All("全部"),
-        AppBlocker("应用拦截", SelfControlAttempt.KIND_APP_BLOCKER),
-        Selector("选择器拦截", SelfControlAttempt.KIND_SELECTOR_INTERCEPT),
-        Url("网址拦截", SelfControlAttempt.KIND_URL_INTERCEPT),
-        Focus("专注拦截", SelfControlAttempt.KIND_FOCUS_INTERCEPT),
+    enum class InterceptKindFilter(private val labelText: () -> String, val eventKind: Int? = null) {
+        All({ localizedCoreText(R.string.i18n_core_all) }),
+        AppBlocker({ localizedCoreText(R.string.i18n_core_app_blocks) }, SelfControlAttempt.KIND_APP_BLOCKER),
+        Selector({ localizedCoreText(R.string.i18n_core_selector_blocks) }, SelfControlAttempt.KIND_SELECTOR_INTERCEPT),
+        Url({ localizedCoreText(R.string.i18n_core_website_blocks) }, SelfControlAttempt.KIND_URL_INTERCEPT),
+        Focus({ localizedCoreText(R.string.i18n_core_focus_blocks) }, SelfControlAttempt.KIND_FOCUS_INTERCEPT);
+
+        val label: String get() = labelText()
     }
 
     data class RangeBounds(
@@ -362,7 +370,7 @@ object DigitalSelfDisciplineReviewPolicy {
             deltaAverageMs = null,
             currentIntervalAverageMs = metrics.intervalAverageMs,
             currentRatioAverage = metrics.ratioAverage,
-            message = "上一周期暂无有效样本",
+            message = localizedCoreText(R.string.i18n_core_no_comparable_data_from_the_previous_period),
         )
     }
 
@@ -396,10 +404,10 @@ object DigitalSelfDisciplineReviewPolicy {
             null
         }
         val message = when {
-            delta == null -> "上一周期暂无有效样本"
-            delta > 0.0 -> "本期平均比上一周期高 ${formatMetricDelta(delta, reviewType)}"
-            delta < 0.0 -> "本期平均比上一周期低 ${formatMetricDelta(-delta, reviewType)}"
-            else -> "本期平均与上一周期相同"
+            delta == null -> localizedCoreText(R.string.i18n_core_no_comparable_data_from_the_previous_period)
+            delta > 0.0 -> localizedCoreText(R.string.i18n_core_the_average_increased_by_from_the_previous_period, formatMetricDelta(delta, reviewType))
+            delta < 0.0 -> localizedCoreText(R.string.i18n_core_the_average_decreased_by_from_the_previous_period, formatMetricDelta(-delta, reviewType))
+            else -> localizedCoreText(R.string.i18n_core_the_average_is_unchanged_from_the_previous_period)
         }
         return PeriodComparison(
             currentEventCount = currentEventCount,
@@ -524,21 +532,21 @@ object DigitalSelfDisciplineReviewPolicy {
     }
 
     private fun endReasonLabel(reason: Int): String = when (reason) {
-        0 -> "进行中"
-        1 -> "到期"
-        2 -> "离开应用"
-        3 -> "被替换"
-        4 -> "返回桌面"
-        5 -> "主动结束"
-        else -> "其他结束状态"
+        0 -> localizedCoreText(R.string.i18n_core_in_progress)
+        1 -> localizedCoreText(R.string.i18n_core_expired)
+        2 -> localizedCoreText(R.string.i18n_core_left_the_app)
+        3 -> localizedCoreText(R.string.i18n_core_replaced)
+        4 -> localizedCoreText(R.string.i18n_core_returned_home)
+        5 -> localizedCoreText(R.string.i18n_core_ended_manually)
+        else -> localizedCoreText(R.string.i18n_core_other)
     }
 
     private fun periodLabel(hour: Int): String = when (hour) {
-        in 6..10 -> "上午"
-        in 11..13 -> "午间"
-        in 14..17 -> "下午"
-        in 18..21 -> "晚间"
-        else -> "夜间"
+        in 6..10 -> localizedCoreText(R.string.i18n_core_morning)
+        in 11..13 -> localizedCoreText(R.string.i18n_core_midday)
+        in 14..17 -> localizedCoreText(R.string.i18n_core_afternoon)
+        in 18..21 -> localizedCoreText(R.string.i18n_core_evening)
+        else -> localizedCoreText(R.string.i18n_core_night)
     }
 
     private fun MetricSample.toRecentItem(): RecentIntervalItem = RecentIntervalItem(

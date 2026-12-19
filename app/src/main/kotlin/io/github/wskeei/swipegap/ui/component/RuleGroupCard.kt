@@ -1,5 +1,9 @@
 package io.github.wskeei.swipegap.ui.component
 
+import io.github.wskeei.swipegap.ui.builtInRulePreset
+
+import io.github.wskeei.swipegap.R
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.combinedClickable
@@ -68,7 +72,9 @@ fun RuleGroupCard(
     onLongClick: () -> Unit = {},
     onSelectedChange: () -> Unit = {},
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val mainVm = LocalMainViewModel.current
+    val preset = builtInRulePreset(subs.id, appId, group)
     val category = subs.getCategory(group.name)
 
     val inGlobalAppPage = appId != null && group is RawSubscription.RawGlobalGroup
@@ -117,7 +123,7 @@ fun RuleGroupCard(
     val isLocked = FocusLockUtils.isRuleLocked(subs.id, appId, group.key)
     val onCheckedChange = appScope.launchAsFn<Boolean> { newChecked ->
         if (!newChecked && isLocked) {
-            toast("规则已锁定，无法关闭")
+            toast(pageResources.getString(R.string.i18n_pages_this_rule_is_locked_and_cannot_e27c08))
             return@launchAsFn
         }
         val newConfig = if (appId != null) {
@@ -182,8 +188,8 @@ fun RuleGroupCard(
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick,
-                onClickLabel = "打开规则详情弹窗",
-                onLongClickLabel = "进入多选模式"
+                onClickLabel = pageResources.getString(R.string.i18n_pages_open_rule_details),
+                onLongClickLabel = pageResources.getString(R.string.i18n_pages_enter_multi_select_mode)
             ),
         shape = LiquidGlassShapes.Control,
         border = liquidGlassContentBorder(),
@@ -217,7 +223,7 @@ fun RuleGroupCard(
                 ) {
                     GroupNameText(
                         modifier = Modifier.fillMaxWidth(),
-                        text = group.name,
+                        text = preset?.displayGroupName ?: group.name,
                         style = MaterialTheme.typography.bodyLarge,
                         isGlobal = group is RawSubscription.RawGlobalGroup,
                         maxLines = 1,
@@ -227,7 +233,7 @@ fun RuleGroupCard(
                     if (group.valid) {
                         if (!group.desc.isNullOrBlank()) {
                             Text(
-                                text = group.desc!!,
+                                text = preset?.displayDescription(group.desc) ?: group.desc!!,
                                 maxLines = 1,
                                 softWrap = false,
                                 overflow = TextOverflow.Ellipsis,
@@ -238,7 +244,7 @@ fun RuleGroupCard(
                         }
                     } else {
                         Text(
-                            text = group.errorDesc ?: "未知错误",
+                            text = group.errorDesc ?: pageResources.getString(R.string.i18n_pages_unknown_error),
                             modifier = Modifier.fillMaxWidth(),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.error
@@ -284,7 +290,7 @@ fun RuleGroupCard(
             if (hasExcludeActivity) {
                 PerfIcon(
                     imageVector = PerfIcon.Block,
-                    contentDescription = "此规则已排除部分页面",
+                    contentDescription = pageResources.getString(R.string.i18n_pages_some_screens_are_excluded_from_this),
                     tint = if (isSelectedMode) {
                         LocalContentColor.current.copy(alpha = 0.5f)
                     } else {
@@ -329,52 +335,53 @@ fun getActualGroupChecked(
 
 @Composable
 fun BatchActionButtonGroup(vm: ViewModel, selectedDataSet: Set<ShowGroupState>) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val mainVm = LocalMainViewModel.current
     PerfIconButton(
         imageVector = PerfIcon.ToggleOff,
-        contentDescription = "批量关闭规则",
+        contentDescription = pageResources.getString(R.string.i18n_pages_turn_off_rules_in_bulk),
         onClick = throttle(vm.viewModelScope.launchAsFn(Dispatchers.Default) {
             mainVm.dialogFlow.waitResult(
-                title = "操作提示",
-                text = "是否将所选规则全部关闭?\n\n注: 也可在「订阅-规则类别」操作"
+                title = pageResources.getString(R.string.i18n_pages_confirm_action),
+                text = pageResources.getString(R.string.i18n_pages_turn_off_all_selected_rules_n)
             )
             val list = batchUpdateGroupEnable(selectedDataSet, false)
             if (list.isNotEmpty()) {
-                toast("已关闭 ${list.size} 条规则")
+                toast(pageResources.getString(R.string.i18n_pages_rules_turned_off, list.size))
             } else {
-                toast("无规则被改变")
+                toast(pageResources.getString(R.string.i18n_pages_no_rules_changed))
             }
         })
     )
     PerfIconButton(
         imageVector = PerfIcon.ToggleOn,
-        contentDescription = "批量打开规则",
+        contentDescription = pageResources.getString(R.string.i18n_pages_turn_on_rules_in_bulk),
         onClick = throttle(vm.viewModelScope.launchAsFn(Dispatchers.Default) {
             mainVm.dialogFlow.waitResult(
-                title = "操作提示",
-                text = "是否将所选规则全部启用?\n\n注: 也可在「订阅-规则类别」操作"
+                title = pageResources.getString(R.string.i18n_pages_confirm_action),
+                text = pageResources.getString(R.string.i18n_pages_enable_all_selected_rules_n_nyou)
             )
             val list = batchUpdateGroupEnable(selectedDataSet, true)
             if (list.isNotEmpty()) {
-                toast("已启用 ${list.size} 条规则")
+                toast(pageResources.getString(R.string.i18n_pages_rules_enabled, list.size))
             } else {
-                toast("无规则被改变")
+                toast(pageResources.getString(R.string.i18n_pages_no_rules_changed))
             }
         })
     )
     PerfIconButton(
         imageVector = ResetSettings,
-        contentDescription = "批量重置规则开关",
+        contentDescription = pageResources.getString(R.string.i18n_pages_reset_rule_switches_in_bulk),
         onClick = throttle(vm.viewModelScope.launchAsFn(Dispatchers.Default) {
             mainVm.dialogFlow.waitResult(
-                title = "操作提示",
-                text = "是否将所选规则重置开关至初始状态?\n\n注: 也可在「订阅-规则类别」操作"
+                title = pageResources.getString(R.string.i18n_pages_confirm_action),
+                text = pageResources.getString(R.string.i18n_pages_restore_selected_rule_switches_to_their)
             )
             val list = batchUpdateGroupEnable(selectedDataSet, null)
             if (list.isNotEmpty()) {
-                toast("已重置 ${list.size} 条规则开关至初始状态")
+                toast(pageResources.getString(R.string.i18n_pages_rule_switches_reset, list.size))
             } else {
-                toast("无规则被改变")
+                toast(pageResources.getString(R.string.i18n_pages_no_rules_changed))
             }
         })
     )

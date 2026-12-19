@@ -2,7 +2,7 @@ blank_issues_enabled: false
 contact_links:
   - name: 讨论交流 / Discussions
     url: https://github.com/wskeei/SwipeGap/discussions
-    about: 使用问答、设备兼容性和还不确定的想法请先在这里讨论
+    about: 使用问答、设备兼容性和还不确定的想法请先在这里讨论 / Ask questions here first.
   - name: 私密安全报告 / Private vulnerability report
     url: https://github.com/wskeei/SwipeGap/security/advisories/new
-    about: 不要在公开 Issue 中披露未修复的安全漏洞
+    about: 不要在公开 Issue 中披露未修复的安全漏洞 / Report security issues privately.

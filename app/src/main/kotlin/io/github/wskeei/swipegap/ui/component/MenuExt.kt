@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui.component
 
+import io.github.wskeei.swipegap.R
+
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.DropdownMenuItem
@@ -76,6 +78,7 @@ fun MenuItemRadioButton(
     onClick: () -> Unit,
     enabled: Boolean = true,
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val actualOnClick = throttle(onClick)
     DropdownMenuItem(
         text = {
@@ -94,7 +97,7 @@ fun MenuItemRadioButton(
             if (selected) {
                 PerfIcon(
                     imageVector = PerfIcon.Check,
-                    contentDescription = "已选择",
+                    contentDescription = pageResources.getString(R.string.i18n_pages_selected_743aaf),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(18.dp),
                 )

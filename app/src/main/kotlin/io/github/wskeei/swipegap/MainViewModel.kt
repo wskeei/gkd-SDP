@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap
 
+import io.github.wskeei.swipegap.util.localizedCoreText
+
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
@@ -151,7 +153,7 @@ class MainViewModel : BaseViewModel(), OnSimpleLife by DefaultSimpleLifeImpl() {
             } catch (e: Exception) {
                 e.printStackTrace()
                 LogUtils.d(e)
-                toast("下载订阅文件失败\n${e.message}".trimEnd())
+                toast(localizedCoreText(R.string.i18n_core_could_not_download_the_subscription_file_n, e.message).trimEnd())
                 return@launchTry
             }
             val newSubsRaw = try {
@@ -159,22 +161,22 @@ class MainViewModel : BaseViewModel(), OnSimpleLife by DefaultSimpleLifeImpl() {
             } catch (e: Exception) {
                 e.printStackTrace()
                 LogUtils.d(e)
-                toast("解析订阅文件失败\n${e.message}".trimEnd())
+                toast(localizedCoreText(R.string.i18n_core_could_not_read_the_subscription_file_n, e.message).trimEnd())
                 return@launchTry
             }
             if (oldItem == null) {
                 if (subItems.any { it.id == newSubsRaw.id }) {
-                    toast("订阅已存在")
+                    toast(localizedCoreText(R.string.i18n_core_subscription_already_exists))
                     return@launchTry
                 }
             } else {
                 if (oldItem.id != newSubsRaw.id) {
-                    toast("订阅id不对应")
+                    toast(localizedCoreText(R.string.i18n_core_subscription_id_does_not_match))
                     return@launchTry
                 }
             }
             if (newSubsRaw.id < 0) {
-                toast("订阅id不可为${newSubsRaw.id}\n负数id为内部使用")
+                toast(localizedCoreText(R.string.i18n_core_invalid_subscription_id_nnegative_ids_are_reserved_for_internal, newSubsRaw.id))
                 return@launchTry
             }
             val newItem = oldItem?.copy(updateUrl = url) ?: SubsItem(
@@ -185,10 +187,10 @@ class MainViewModel : BaseViewModel(), OnSimpleLife by DefaultSimpleLifeImpl() {
             updateSubscription(newSubsRaw)
             if (oldItem == null) {
                 DbSet.subsItemDao.insert(newItem)
-                toast("成功添加订阅")
+                toast(localizedCoreText(R.string.i18n_core_subscription_added))
             } else {
                 DbSet.subsItemDao.update(newItem)
-                toast("成功修改订阅")
+                toast(localizedCoreText(R.string.i18n_core_subscription_updated))
             }
         }
     }
@@ -218,7 +220,7 @@ class MainViewModel : BaseViewModel(), OnSimpleLife by DefaultSimpleLifeImpl() {
     }
 
     fun handleGkdUri(uri: Uri) {
-        val notFoundToast = { toast("未知URI\n${uri}") }
+        val notFoundToast = { toast(localizedCoreText(R.string.i18n_core_unknown_uri_n, uri)) }
         when (uri.host) {
             "page" -> when (uri.path) {
                 "" -> {
@@ -283,7 +285,7 @@ class MainViewModel : BaseViewModel(), OnSimpleLife by DefaultSimpleLifeImpl() {
 
     fun switchEnableShizuku(value: Boolean) {
         if (updateBinderMutex.mutex.isLocked) {
-            toast("正在连接中，请稍后")
+            toast(localizedCoreText(R.string.i18n_core_connecting_please_wait))
             return
         }
         storeFlow.update { s -> s.copy(enableShizuku = value) }
@@ -292,7 +294,7 @@ class MainViewModel : BaseViewModel(), OnSimpleLife by DefaultSimpleLifeImpl() {
     fun requestShizuku() {
         if (shizukuContextFlow.value.ok) return
         if (updateBinderMutex.mutex.isLocked) {
-            toast("正在连接中，请稍后")
+            toast(localizedCoreText(R.string.i18n_core_connecting_please_wait))
             return
         }
         try {

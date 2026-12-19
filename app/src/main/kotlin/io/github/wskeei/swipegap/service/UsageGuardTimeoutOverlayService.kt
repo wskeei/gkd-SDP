@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.service
 
+import io.github.wskeei.swipegap.app
+import io.github.wskeei.swipegap.R
 import android.content.Intent
 import android.graphics.PixelFormat
 import android.view.WindowManager
@@ -168,18 +170,18 @@ private fun UsageGuardTimeoutScreen(
                     verticalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
                     OverlayAppIdentityHeader(
-                        title = appName.ifBlank { "本次使用" },
-                        badgeText = "时间已到",
+                        title = appName.ifBlank { app.getString(R.string.i18n_overlay_this_session) },
+                        badgeText = app.getString(R.string.i18n_overlay_time_is_up),
                         appId = appId.takeIf { it.isNotBlank() },
                         fallbackIcon = PerfIcon.Schedule,
-                        subtitle = "申请的使用时段已结束",
+                        subtitle = app.getString(R.string.i18n_overlay_your_requested_session_has_ended),
                         badgeContainerColor = badgeBg,
                         badgeContentColor = badgeFg,
                         badgeIcon = PerfIcon.Schedule,
                     )
 
                     Text(
-                        text = "时间已到，先告一段落",
+                        text = app.getString(R.string.i18n_overlay_time_is_up_take_a_break),
                         style = MaterialTheme.typography.headlineSmall.copy(
                             fontWeight = FontWeight.SemiBold,
                         ),
@@ -189,7 +191,7 @@ private fun UsageGuardTimeoutScreen(
                     if (trimmedReason.isNotEmpty()) {
                         OverlayInsetPanel(padding = 14.dp) {
                             Text(
-                                text = "本次申请理由",
+                                text = app.getString(R.string.i18n_overlay_reason_for_this_request),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -208,7 +210,7 @@ private fun UsageGuardTimeoutScreen(
                             .fillMaxWidth()
                             .height(50.dp),
                     ) {
-                        Text("回到桌面")
+                        Text(app.getString(R.string.i18n_overlay_return_to_home))
                     }
                 }
             }

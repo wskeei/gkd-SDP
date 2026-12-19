@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui
 
+import io.github.wskeei.swipegap.R
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -87,6 +89,7 @@ data class AppConfigRoute(
 
 @Composable
 fun AppConfigPage(route: AppConfigRoute) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val appId = route.appId
     val focusLog = route.focusLog
     val mainVm = LocalMainViewModel.current
@@ -197,7 +200,7 @@ fun AppConfigPage(route: AppConfigRoute) {
                                         }
                                     }
                                     check(selectedGroups.isNotEmpty() && selectedGroups.size == selectedKeys.size) {
-                                        "所选应用规则已变化，请重新选择"
+                                        pageResources.getString(R.string.i18n_pages_the_selected_app_rules_have_changed)
                                     }
                                     val a = RawSubscription.RawApp(
                                         id = appId,
@@ -235,7 +238,7 @@ fun AppConfigPage(route: AppConfigRoute) {
                             if (isSelectedMode) {
                                 DropdownMenuItem(
                                     text = {
-                                        Text(text = "全选")
+                                        Text(text = pageResources.getString(R.string.i18n_pages_select_all))
                                     },
                                     onClick = {
                                         expanded = false
@@ -244,7 +247,7 @@ fun AppConfigPage(route: AppConfigRoute) {
                                 )
                                 DropdownMenuItem(
                                     text = {
-                                        Text(text = "反选")
+                                        Text(text = pageResources.getString(R.string.i18n_pages_invert_selection))
                                     },
                                     onClick = {
                                         expanded = false
@@ -252,7 +255,7 @@ fun AppConfigPage(route: AppConfigRoute) {
                                     }
                                 )
                             } else {
-                                MenuGroupCard(inTop = true, title = "排序") {
+                                MenuGroupCard(inTop = true, title = pageResources.getString(R.string.i18n_pages_sort)) {
                                     val handleItem: (RuleSortOption) -> Unit = throttle { v ->
                                         storeFlow.update { s -> s.copy(appRuleSort = v.value) }
                                     }
@@ -266,9 +269,9 @@ fun AppConfigPage(route: AppConfigRoute) {
                                         )
                                     }
                                 }
-                                MenuGroupCard(title = "筛选") {
+                                MenuGroupCard(title = pageResources.getString(R.string.i18n_pages_filter)) {
                                     MenuItemCheckbox(
-                                        text = "未启用",
+                                        text = pageResources.getString(R.string.i18n_pages_off),
                                         stateFlow = vm.showDisabledRuleFlow,
                                     )
                                 }
@@ -291,7 +294,7 @@ fun AppConfigPage(route: AppConfigRoute) {
                     )
                 },
                 imageVector = PerfIcon.Add,
-                contentDescription = "添加规则"
+                contentDescription = pageResources.getString(R.string.i18n_pages_add_rule)
             )
         },
     ) { contentPadding ->
@@ -318,13 +321,13 @@ fun AppConfigPage(route: AppConfigRoute) {
                     val enabled by vm.localEnabledFlow.collectAsState()
                     if (enabled) {
                         TextSwitch(
-                            title = preset.groupName,
+                            title = preset.displayGroupName,
                             subtitle = preset.subtitle,
                             checked = false,
                             onCheckedChange = { vm.installAppRulePreset(preset) },
                         )
                     } else {
-                        Text("${preset.groupName}需先启用本地订阅及其中的${preset.appName}规则", Modifier.padding(16.dp))
+                        Text(pageResources.getString(R.string.i18n_pages_to_use_enable_the_local_subscription, preset.displayGroupName, preset.displayAppName), Modifier.padding(16.dp))
                     }
                 }
             }
@@ -351,7 +354,7 @@ fun AppConfigPage(route: AppConfigRoute) {
                     ) {
                         Text(
                             modifier = Modifier.weight(1f),
-                            text = entry.subscription.name,
+                            text = entry.subscription.displayName,
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.primary,
                             maxLines = 1,
@@ -420,7 +423,7 @@ fun AppConfigPage(route: AppConfigRoute) {
             item(ListPlaceholder.KEY, ListPlaceholder.TYPE) {
                 Spacer(modifier = Modifier.height(EmptyHeight))
                 if (groupSize == 0 && !firstLoading && presets.isEmpty()) {
-                    EmptyText(text = if (vm.showDisabledRuleFlow.collectAsState().value) "暂无数据" else "暂无数据，或修改筛选")
+                    EmptyText(text = if (vm.showDisabledRuleFlow.collectAsState().value) pageResources.getString(R.string.i18n_pages_no_data_yet) else pageResources.getString(R.string.i18n_pages_no_data_try_adjusting_your_filters))
                 }
             }
         }

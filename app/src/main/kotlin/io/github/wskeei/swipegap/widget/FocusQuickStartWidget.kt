@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.widget
 
+import io.github.wskeei.swipegap.util.localizedCoreText
+
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -47,7 +49,7 @@ class FocusQuickStartWidget : AppWidgetProvider() {
                     if (rule != null) {
                         val session = DbSet.focusSessionDao.getSessionNow() ?: io.github.wskeei.swipegap.data.FocusSession(
                             whitelistApps = "[]",
-                            interceptMessage = "专注当下"
+                            interceptMessage = localizedCoreText(R.string.i18n_core_stay_focused)
                         )
                         val now = System.currentTimeMillis()
                         val endTime = now + rule.durationMinutes * 60 * 1000

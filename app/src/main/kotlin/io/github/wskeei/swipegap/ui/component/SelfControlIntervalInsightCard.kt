@@ -1,5 +1,8 @@
 package io.github.wskeei.swipegap.ui.component
 
+import io.github.wskeei.swipegap.app
+import io.github.wskeei.swipegap.util.coreText
+import io.github.wskeei.swipegap.R
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -138,11 +141,11 @@ data class SelfControlInsightPresentation(
             val coverageText = coverageText(selectedSeries)
             val supportingText = when {
                 selectedSeries.stats.sampleCount == 0 ->
-                    "所选范围暂无可用样本；$coverageText；已加载的近 30 天数据会在切换范围时继续复用。"
+                    coreText(R.string.i18n_overlay_no_samples_in_this_range_switching_ranges_reuses_the_last, "所选范围暂无可用样本；%1\$s；已加载的近 30 天数据会在切换范围时继续复用。", coverageText)
                 selectedSeries.aggregationApplied ->
-                    "${selectedSeries.aggregationLabel}，每个时间桶显示桶内样本平均值；$coverageText。"
+                    coreText(R.string.i18n_overlay_each_time_bucket_shows_its_sample_mean, "%1\$s，每个时间桶显示桶内样本平均值；%2\$s。", selectedSeries.aggregationLabel, coverageText)
                 else ->
-                    "图表逐条显示所选范围的有效样本；$coverageText；文字明细与图表一一对应。"
+                    coreText(R.string.i18n_overlay_the_chart_shows_each_valid_sample_in_the_selected_range_ea, "图表逐条显示所选范围的有效样本；%1\$s；文字明细与图表一一对应。", coverageText)
             }
             return SelfControlInsightPresentation(
                 selectedWindow = selectedWindow,
@@ -195,29 +198,29 @@ data class SelfControlInsightPresentation(
         ): String {
             val stats = series.stats
             val coverage = coverageText(series)
-            if (stats.sampleCount == 0) return "${window.label}暂无${metric.label()}样本 · $coverage。"
+            if (stats.sampleCount == 0) return coreText(R.string.i18n_overlay_no_samples_for, "%1\$s暂无%2\$s样本 · %3\$s。", window.label, metric.label(), coverage)
             val average = when (metric) {
                 SelfControlInsightWindowPolicy.Metric.INTERVAL ->
                     stats.averageMs?.let { SelfControlIntervalPolicy.formatDurationCompact(it.toLong()) }
                 SelfControlInsightWindowPolicy.Metric.USAGE_RATIO ->
                     formatValue(stats.averageRatio ?: 0.0, metric)
-            } ?: "暂无"
+            } ?: coreText(R.string.i18n_overlay_not_available, "暂无")
             val median = when (metric) {
                 SelfControlInsightWindowPolicy.Metric.INTERVAL ->
                     stats.medianMs?.let { SelfControlIntervalPolicy.formatDurationCompact(it.toLong()) }
                 SelfControlInsightWindowPolicy.Metric.USAGE_RATIO ->
                     stats.medianRatio?.let { formatValue(it, metric) }
-            } ?: "暂无"
-            return "${window.label}${metric.label()}平均 $average · 中位 $median · $coverage。"
+            } ?: coreText(R.string.i18n_overlay_not_available, "暂无")
+            return coreText(R.string.i18n_overlay_mean_median, "%1\$s%2\$s平均 %3\$s · 中位 %4\$s · %5\$s。", window.label, metric.label(), average, median, coverage)
         }
 
         private fun coverageText(series: SelfControlInsightWindowPolicy.Series): String {
             val excluded = if (series.excludedSampleCount > 0) {
-                " · 未纳入 ${series.excludedSampleCount} 条"
+                coreText(R.string.i18n_overlay_excluded, " · 未纳入 %1\$s 条", series.excludedSampleCount)
             } else {
                 ""
             }
-            return "总记录 ${series.rawSampleCount} 条 · 有效样本 ${series.stats.sampleCount} 条 · 图形点 ${series.points.size} 个$excluded"
+            return coreText(R.string.i18n_overlay_records_valid_samples_chart_points, "总记录 %1\$s 条 · 有效样本 %2\$s 条 · 图形点 %3\$s 个%4\$s", series.rawSampleCount, series.stats.sampleCount, series.points.size, excluded)
         }
 
         internal fun comparisonText(
@@ -233,13 +236,13 @@ data class SelfControlInsightPresentation(
             val delta = currentValue - baseline
             if (!delta.isFinite()) return null
             return when {
-                delta > 0.0 -> "本次比所选范围平均高 ${formatValue(kotlin.math.abs(delta), metric)}"
-                delta < 0.0 -> "本次比所选范围平均低 ${formatValue(kotlin.math.abs(delta), metric)}"
-                else -> "本次与所选范围平均相同"
+                delta > 0.0 -> coreText(R.string.i18n_overlay_above_the_selected_mean_by, "本次比所选范围平均高 %1\$s", formatValue(kotlin.math.abs(delta), metric))
+                delta < 0.0 -> coreText(R.string.i18n_overlay_below_the_selected_mean_by, "本次比所选范围平均低 %1\$s", formatValue(kotlin.math.abs(delta), metric))
+                else -> coreText(R.string.i18n_overlay_matches_the_selected_mean, "本次与所选范围平均相同")
             }
         }
 
-        private fun valueFor(
+        internal fun valueFor(
             current: SelfControlInsightCurrentReference,
             metric: SelfControlInsightWindowPolicy.Metric,
         ): Double? = when (metric) {
@@ -263,16 +266,16 @@ data class SelfControlInsightPresentation(
         }
 
         private fun SelfControlInsightWindowPolicy.Metric.label(): String = when (this) {
-            SelfControlInsightWindowPolicy.Metric.INTERVAL -> "间隔"
-            SelfControlInsightWindowPolicy.Metric.USAGE_RATIO -> "间用比"
+            SelfControlInsightWindowPolicy.Metric.INTERVAL -> coreText(R.string.i18n_overlay_interval, "间隔")
+            SelfControlInsightWindowPolicy.Metric.USAGE_RATIO -> coreText(R.string.i18n_overlay_gap_to_use_ratio, "间用比")
         }
     }
 }
 
 private fun SelfControlInsightWindowPolicy.Window.shortLabel(): String = when (this) {
-    SelfControlInsightWindowPolicy.Window.LAST_24_HOURS -> "24小时"
-    SelfControlInsightWindowPolicy.Window.LAST_7_DAYS -> "7天"
-    SelfControlInsightWindowPolicy.Window.LAST_30_DAYS -> "30天"
+    SelfControlInsightWindowPolicy.Window.LAST_24_HOURS -> coreText(R.string.i18n_overlay_24h, "24小时")
+    SelfControlInsightWindowPolicy.Window.LAST_7_DAYS -> coreText(R.string.i18n_overlay_7d, "7天")
+    SelfControlInsightWindowPolicy.Window.LAST_30_DAYS -> coreText(R.string.i18n_overlay_30d, "30天")
 }
 
 @Composable
@@ -335,7 +338,7 @@ fun SelfControlIntervalInsightCard(
             SelfControlInsightPresentation.formatValue(it, presentation.selectedMetric)
         }
     } ?: "—"
-    val sampleCountText = "${stats.sampleCount} 条"
+    val sampleCountText = app.getString(R.string.i18n_overlay_sample_count, stats.sampleCount)
 
     val palette = LocalLiquidGlassPalette.current
     val cs = MaterialTheme.colorScheme
@@ -371,13 +374,13 @@ fun SelfControlIntervalInsightCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = if (supportsUsageRatio) "历史节奏趋势" else "最近间隔趋势",
+                    text = if (supportsUsageRatio) app.getString(R.string.i18n_overlay_usage_rhythm) else app.getString(R.string.i18n_overlay_recent_intervals),
                     style = MaterialTheme.typography.titleSmall,
                     color = cs.onSurface,
                 )
                 if (!sectionExpanded && averageText != "—") {
                     Text(
-                        text = "· ${selectedWindow.shortLabel()}均值 $averageText",
+                        text = app.getString(R.string.i18n_overlay_chart_mean_marker, selectedWindow.shortLabel(), averageText),
                         style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                         color = cs.onSurfaceVariant,
                         maxLines = 1,
@@ -390,14 +393,14 @@ fun SelfControlIntervalInsightCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = if (sectionExpanded) "收起" else "展开",
+                    text = if (sectionExpanded) app.getString(R.string.i18n_overlay_collapse) else app.getString(R.string.i18n_overlay_expand),
                     style = MaterialTheme.typography.labelMedium,
                     color = cs.primary,
                 )
                 PerfIcon(
                     imageVector = PerfIcon.KeyboardArrowRight,
                     tint = cs.primary,
-                    contentDescription = if (sectionExpanded) "收起趋势" else "展开趋势",
+                    contentDescription = if (sectionExpanded) app.getString(R.string.i18n_overlay_collapse_trend) else app.getString(R.string.i18n_overlay_expand_trend),
                     modifier = Modifier
                         .size(16.dp)
                         .rotate(if (sectionExpanded) 90f else 0f),
@@ -429,22 +432,22 @@ fun SelfControlIntervalInsightCard(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         LiquidGlassChip(
-                            label = "间隔时长",
+                            label = app.getString(R.string.i18n_overlay_time_between_uses),
                             selected = presentation.selectedMetric == SelfControlInsightWindowPolicy.Metric.INTERVAL,
                             onClick = {
                                 onUserInteract()
                                 onMetricSelected(SelfControlInsightWindowPolicy.Metric.INTERVAL)
                             },
-                            modifier = Modifier.semantics { contentDescription = "统计间隔" },
+                            modifier = Modifier.semantics { contentDescription = app.getString(R.string.i18n_overlay_show_interval_statistics) },
                         )
                         LiquidGlassChip(
-                            label = "间用比",
+                            label = app.getString(R.string.i18n_overlay_gap_to_use_ratio),
                             selected = presentation.selectedMetric == SelfControlInsightWindowPolicy.Metric.USAGE_RATIO,
                             onClick = {
                                 onUserInteract()
                                 onMetricSelected(SelfControlInsightWindowPolicy.Metric.USAGE_RATIO)
                             },
-                            modifier = Modifier.semantics { contentDescription = "统计间用比" },
+                            modifier = Modifier.semantics { contentDescription = app.getString(R.string.i18n_overlay_show_gap_to_use_ratios) },
                         )
                     }
                 }
@@ -455,17 +458,17 @@ fun SelfControlIntervalInsightCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     OverlayMetricTile(
-                        label = "${selectedWindow.shortLabel()}均值",
+                        label = app.getString(R.string.i18n_overlay_window_mean_label, selectedWindow.shortLabel()),
                         value = averageText,
                         modifier = Modifier.weight(1f),
                     )
                     OverlayMetricTile(
-                        label = "中位值",
+                        label = app.getString(R.string.i18n_overlay_median),
                         value = medianText,
                         modifier = Modifier.weight(1f),
                     )
                     OverlayMetricTile(
-                        label = "有效样本",
+                        label = app.getString(R.string.i18n_overlay_valid_samples),
                         value = sampleCountText,
                         modifier = Modifier.weight(1f),
                     )
@@ -473,8 +476,10 @@ fun SelfControlIntervalInsightCard(
 
                 // Semantic comparison pill when current attempt is available
                 presentation.comparisonText?.let { comparison ->
-                    val isHigher = comparison.contains("高")
-                    val isLower = comparison.contains("低")
+                    val current = currentReference?.let { SelfControlInsightPresentation.valueFor(it, presentation.selectedMetric) }
+                    val direction = current?.let { value -> averageNumeric?.let { value.compareTo(it) } } ?: 0
+                    val isHigher = direction > 0
+                    val isLower = direction < 0
                     val (bg, fg) = when {
                         isHigher -> overlaySemanticPositiveContainer()
                         isLower -> overlaySemanticWarningContainer()
@@ -504,7 +509,7 @@ fun SelfControlIntervalInsightCard(
                                         SelfControlInsightWindowPolicy.Metric.USAGE_RATIO,
                                     )
                                 }
-                        } ?: "暂无可用值"
+                        } ?: app.getString(R.string.i18n_overlay_no_value_available)
                     }
                     SelfControlWindowChart(
                         points = presentation.chartPoints,
@@ -529,14 +534,14 @@ fun SelfControlIntervalInsightCard(
                                 },
                             )
                             .semantics {
-                                contentDescription = if (detailsExpanded) "收起图表文字明细" else "查看图表文字明细"
+                                contentDescription = if (detailsExpanded) app.getString(R.string.i18n_overlay_hide_chart_data) else app.getString(R.string.i18n_overlay_view_chart_data)
                             }
                             .padding(vertical = 4.dp, horizontal = 2.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = if (detailsExpanded) "收起数据明细" else "查看数据明细 (${presentation.textRows.size})",
+                            text = if (detailsExpanded) app.getString(R.string.i18n_overlay_hide_data) else app.getString(R.string.i18n_overlay_view_data, presentation.textRows.size),
                             style = MaterialTheme.typography.labelMedium,
                             color = cs.primary,
                         )
@@ -563,7 +568,7 @@ fun SelfControlIntervalInsightCard(
                                 ) {
                                     Text(
                                         text = if (row.sampleCount > 1) {
-                                            "${row.label} (${row.sampleCount}条)"
+                                            app.getString(R.string.i18n_overlay_n, row.label, row.sampleCount)
                                         } else {
                                             row.label
                                         },
@@ -577,7 +582,7 @@ fun SelfControlIntervalInsightCard(
                                     ) {
                                         if (row.isCurrent) {
                                             Text(
-                                                text = "本次",
+                                                text = app.getString(R.string.i18n_overlay_current),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = overlaySemanticPositiveColor(),
                                                 fontWeight = FontWeight.SemiBold,
@@ -604,7 +609,7 @@ fun SelfControlIntervalInsightCard(
                     }
                 } else {
                     Text(
-                        text = "${selectedWindow.label}暂无可用记录，切换更长时间范围可查看历史数据。",
+                        text = app.getString(R.string.i18n_overlay_no_records_for_select_a_longer_range_to_see_previous_activ, selectedWindow.label),
                         style = MaterialTheme.typography.bodySmall,
                         color = cs.onSurfaceVariant,
                     )

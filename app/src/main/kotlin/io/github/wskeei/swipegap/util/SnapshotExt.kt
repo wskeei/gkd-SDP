@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.util
 
+import io.github.wskeei.swipegap.R
+
 import android.graphics.Bitmap
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
@@ -193,18 +195,18 @@ object SnapshotExt {
     private val captureLoading = MutableStateFlow(false)
     suspend fun captureSnapshot(forcedCropStatusBar: Boolean = false): ComplexSnapshot {
         if (A11yRuleEngine.instance == null) {
-            throw RpcError("服务不可用，请先授权")
+            throw RpcError(localizedCoreText(R.string.i18n_core_service_unavailable_grant_access_first))
         }
         if (captureLoading.value) {
-            throw RpcError("正在保存快照，不可重复操作")
+            throw RpcError(localizedCoreText(R.string.i18n_core_a_snapshot_is_already_being_saved))
         }
         captureLoading.value = true
         try {
             val rootNode =
                 A11yRuleEngine.instance?.safeActiveWindow
-                    ?: throw RpcError("当前应用没有无障碍信息，捕获失败")
+                    ?: throw RpcError(localizedCoreText(R.string.i18n_core_no_accessibility_information_for_the_current_app_snapshot_faile))
             if (storeFlow.value.showSaveSnapshotToast) {
-                toast("正在保存快照...", forced = true)
+                toast(localizedCoreText(R.string.i18n_core_saving_snapshot), forced = true)
             }
             val (snapshot, screenResult) = coroutineScope {  // 快照数据+截图(图片 && 状态)
                 val d1 = async(Dispatchers.IO) {
@@ -243,7 +245,7 @@ object SnapshotExt {
 
                     val (finalBitmap, status) = when {
                         rawPicture == null -> {
-                            emptyScreenBitmap("无截图权限\n请自行替换") to ScreenWhy.NotHave
+                            emptyScreenBitmap(localizedCoreText(R.string.i18n_core_screen_capture_permission_missing_nreplace_the_image_manually)) to ScreenWhy.NotHave
                         }
                         isAppProtected(rawPicture) -> {
                             rawPicture to ScreenWhy.Block
@@ -281,13 +283,13 @@ object SnapshotExt {
                 DbSet.snapshotDao.insert(snapshot.toSnapshot())
             }
             val tip = when (currentStatus) {
-                ScreenWhy.NotHave -> "快照成功 (无截图)"
-                ScreenWhy.Block -> "快照成功 (应用可能禁止截图)"
-                ScreenWhy.Pass -> "快照成功"
+                ScreenWhy.NotHave -> localizedCoreText(R.string.i18n_core_snapshot_saved_without_a_screenshot)
+                ScreenWhy.Block -> localizedCoreText(R.string.i18n_core_snapshot_saved_the_app_may_block_screenshots)
+                ScreenWhy.Pass -> localizedCoreText(R.string.i18n_core_snapshot_saved_2)
             }
             toast(tip, forced = true)
             val desc = snapshot.appInfo?.name ?: snapshot.appId
-            snapshotNotif.copy(text = "快照「$desc」已保存至记录").notifySelf()
+            snapshotNotif.copy(text = localizedCoreText(R.string.i18n_core_snapshot_saved_to_history, desc)).notifySelf()
             return snapshot
         } finally {
             captureLoading.value = false

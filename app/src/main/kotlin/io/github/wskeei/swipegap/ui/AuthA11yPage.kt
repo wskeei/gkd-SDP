@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui
 
+import io.github.wskeei.swipegap.R
+
 import android.Manifest
 import android.app.AppOpsManagerHidden
 import androidx.compose.foundation.background
@@ -73,6 +75,7 @@ data object AuthA11yRoute : NavKey
 
 @Composable
 fun AuthA11yPage() {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val mainVm = LocalMainViewModel.current
     val vm = viewModel<AuthA11yVm>()
     val showCopyDlg by vm.showCopyDlgFlow.collectAsState()
@@ -88,7 +91,7 @@ fun AuthA11yPage() {
                     mainVm.popPage()
                 })
         }, title = {
-            Text(text = "工作模式")
+            Text(text = pageResources.getString(R.string.i18n_pages_operating_mode))
         })
     }) { contentPadding ->
         Column(
@@ -122,7 +125,7 @@ fun AuthA11yPage() {
                     modifier = Modifier
                         .padding(horizontal = cardHorizontalPadding)
                         .padding(start = 4.dp),
-                    text = "基础",
+                    text = pageResources.getString(R.string.i18n_pages_basic),
                     style = MaterialTheme.typography.titleSmall
                 )
                 TextListItem(
@@ -131,8 +134,8 @@ fun AuthA11yPage() {
                         .padding(start = 8.dp, top = 4.dp),
                     style = MaterialTheme.typography.bodyMedium,
                     list = listOf(
-                        "授予「无障碍权限」",
-                        "无障碍关闭后需重新授权"
+                        pageResources.getString(R.string.i18n_pages_grant_accessibility_access),
+                        pageResources.getString(R.string.i18n_pages_grant_access_again_if_accessibility_is)
                     ),
                 )
                 AnimatedBooleanContent(
@@ -142,7 +145,7 @@ fun AuthA11yPage() {
                             modifier = Modifier
                                 .padding(horizontal = cardHorizontalPadding)
                                 .padding(start = 8.dp, top = 4.dp),
-                            text = "已持有「无障碍权限」可继续使用",
+                            text = pageResources.getString(R.string.i18n_pages_accessibility_access_is_already_granted),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
@@ -158,7 +161,7 @@ fun AuthA11yPage() {
                                 onClick = throttle { openA11ySettings() },
                             ) {
                                 Text(
-                                    text = "手动授权",
+                                    text = pageResources.getString(R.string.i18n_pages_authorize_manually),
                                     style = MaterialTheme.typography.bodyLarge,
                                 )
                             }
@@ -170,7 +173,7 @@ fun AuthA11yPage() {
                                         mainVm.openUrl(ProjectLinks.ACCESSIBILITY)
                                     })
                                     .padding(horizontal = 4.dp),
-                                text = "无法开启无障碍?",
+                                text = pageResources.getString(R.string.i18n_pages_cannot_enable_accessibility),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.primary,
                             )
@@ -181,7 +184,7 @@ fun AuthA11yPage() {
                     modifier = Modifier
                         .padding(horizontal = cardHorizontalPadding)
                         .padding(start = 4.dp, top = 8.dp),
-                    text = "增强",
+                    text = pageResources.getString(R.string.i18n_pages_enhanced),
                     style = MaterialTheme.typography.titleSmall,
                 )
                 TextListItem(
@@ -190,8 +193,8 @@ fun AuthA11yPage() {
                         .padding(start = 8.dp, top = 4.dp),
                     style = MaterialTheme.typography.bodyMedium,
                     list = listOf(
-                        "授予「写入安全设置权限」",
-                        "应用可自行控制开关无障碍",
+                        pageResources.getString(R.string.i18n_pages_grant_permission_to_write_secure_settings),
+                        pageResources.getString(R.string.i18n_pages_allow_swipegap_to_control_its_accessibility),
                     ),
                 )
                 AnimatedBooleanContent(
@@ -201,7 +204,7 @@ fun AuthA11yPage() {
                             modifier = Modifier
                                 .padding(horizontal = cardHorizontalPadding)
                                 .padding(start = 8.dp, top = 4.dp),
-                            text = "已持有「写入安全设置权限」 优先使用此项",
+                            text = pageResources.getString(R.string.i18n_pages_permission_to_write_secure_settings_is),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
@@ -214,7 +217,7 @@ fun AuthA11yPage() {
                             ShizukuAuthButton()
                             TextButton(onClick = { vm.showCopyDlgFlow.value = true }) {
                                 Text(
-                                    text = "命令授权",
+                                    text = pageResources.getString(R.string.i18n_pages_authorize_with_a_command),
                                     style = MaterialTheme.typography.bodyLarge,
                                 )
                             }
@@ -226,16 +229,16 @@ fun AuthA11yPage() {
                         .padding(horizontal = cardHorizontalPadding),
                     onClick = throttle {
                         if (!writeSecureSettings) {
-                            toast("请先授予「${writeSecureSettingsState.name}」")
+                            toast(pageResources.getString(R.string.i18n_pages_grant_first, writeSecureSettingsState.name))
                         }
                         mainVm.dialogFlow.updateDialogOptions(
-                            title = "无感保活",
-                            text = "添加通知栏快捷开关\n\n1. 下拉通知栏至「快捷开关」标界面\n2. 找到名称为 ${META.appName} 的快捷开关\n3. 添加此开关到通知面板 \n\n只要此快捷开关在通知面板可见\n无论是系统杀后台还是自身崩溃\n简单下拉打开通知即可重启"
+                            title = pageResources.getString(R.string.i18n_pages_quick_restart),
+                            text = pageResources.getString(R.string.i18n_pages_add_a_quick_settings_tile_n, META.appName)
                         )
                     }
                 ) {
                     Text(
-                        text = "无感保活",
+                        text = pageResources.getString(R.string.i18n_pages_quick_restart),
                         style = MaterialTheme.typography.bodyLarge,
                     )
                 }
@@ -269,10 +272,10 @@ fun AuthA11yPage() {
                         .padding(start = 8.dp),
                     style = MaterialTheme.typography.bodyMedium,
                     list = listOf(
-                        "自动化驱动的无障碍",
-                        "不会导致界面显示异常",
-                        "不会被其它应用检测为无障碍",
-                        "部分应用仍需切换至无障碍模式",
+                        pageResources.getString(R.string.i18n_pages_automation_driven_accessibility),
+                        pageResources.getString(R.string.i18n_pages_avoids_screen_rendering_issues),
+                        pageResources.getString(R.string.i18n_pages_other_apps_do_not_detect_it),
+                        pageResources.getString(R.string.i18n_pages_some_apps_still_require_accessibility_mode),
                     ),
                 )
                 AnimatedBooleanContent(
@@ -282,7 +285,7 @@ fun AuthA11yPage() {
                             modifier = Modifier
                                 .padding(horizontal = cardHorizontalPadding)
                                 .padding(start = 8.dp, top = 8.dp),
-                            text = "已连接 Shizuku 服务，可继续使用",
+                            text = pageResources.getString(R.string.i18n_pages_connected_to_shizuku),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     },
@@ -301,7 +304,7 @@ fun AuthA11yPage() {
                     },
                 ) {
                     Text(
-                        text = "局部无障碍",
+                        text = pageResources.getString(R.string.i18n_pages_scoped_accessibility),
                         style = MaterialTheme.typography.bodyLarge,
                     )
                 }
@@ -324,6 +327,7 @@ fun AuthA11yPage() {
 private fun ShizukuAuthButton(
     modifier: Modifier = Modifier,
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val mainVm = LocalMainViewModel.current
     val vm = viewModel<AuthA11yVm>()
     TextButton(
@@ -331,14 +335,14 @@ private fun ShizukuAuthButton(
         onClick = throttle(vm.viewModelScope.launchAsFn(Dispatchers.IO) {
             mainVm.guardShizukuContext()
             if (writeSecureSettingsState.value) {
-                toast("授权成功")
+                toast(pageResources.getString(R.string.i18n_pages_permission_granted))
                 updateEnableAutomator(true)
                 fixRestartAutomatorService()
             }
         })
     ) {
         Text(
-            text = "Shizuku 授权",
+            text = pageResources.getString(R.string.i18n_pages_authorize_with_shizuku),
             style = MaterialTheme.typography.bodyLarge,
         )
     }

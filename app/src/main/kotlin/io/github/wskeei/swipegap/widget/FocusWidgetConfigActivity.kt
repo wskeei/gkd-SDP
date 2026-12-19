@@ -1,5 +1,8 @@
 package io.github.wskeei.swipegap.widget
 
+import io.github.wskeei.swipegap.R
+import io.github.wskeei.swipegap.util.localizedCoreText
+
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.Context
@@ -82,7 +85,7 @@ fun FocusWidgetConfigScreen(onSave: (Set<Long>) -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                 title = { Text("选择专注规则") }
+                 title = { Text(localizedCoreText(R.string.i18n_core_choose_a_focus_rule)) }
             )
         }
     ) { padding ->
@@ -124,7 +127,7 @@ fun FocusWidgetConfigScreen(onSave: (Set<Long>) -> Unit) {
                     .fillMaxWidth()
                     .padding(16.dp)
             ) {
-                Text("保存")
+                Text(localizedCoreText(R.string.i18n_core_save))
             }
         }
     }

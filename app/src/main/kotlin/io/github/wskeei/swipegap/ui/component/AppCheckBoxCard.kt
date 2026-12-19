@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui.component
 
+import io.github.wskeei.swipegap.R
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,14 +27,15 @@ fun AppCheckBoxCard(
     checked: Boolean,
     onCheckedChange: (() -> Unit),
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     Row(
         modifier = Modifier
             .clickable(onClick = throttle(onCheckedChange))
             .clearAndSetSemantics {
-                contentDescription = "应用：${appInfo.name}"
-                stateDescription = if (checked) "已加入名单" else "未加入名单"
+                contentDescription = pageResources.getString(R.string.i18n_pages_app_c1b818, appInfo.name)
+                stateDescription = if (checked) pageResources.getString(R.string.i18n_pages_on_list) else pageResources.getString(R.string.i18n_pages_not_on_list)
                 onClick(
-                    label = if (checked) "从名单中移除" else "加入名单",
+                    label = if (checked) pageResources.getString(R.string.i18n_pages_remove_from_list) else pageResources.getString(R.string.i18n_pages_add_to_list),
                     action = null
                 )
             }

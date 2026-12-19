@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui
 
+import io.github.wskeei.swipegap.R
+
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -56,6 +58,7 @@ data object AppInstallMonitorRoute : NavKey
 @Composable
 @android.annotation.SuppressLint("NonObservableLocale")
 fun AppInstallMonitorPage() {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val mainVm = LocalMainViewModel.current
     val activity = LocalActivity.current as? MainActivity
     var exporting by remember { mutableStateOf(false) }
@@ -76,7 +79,7 @@ fun AppInstallMonitorPage() {
     LiquidGlassScaffold(
         topBar = {
             PerfTopAppBar(
-                title = { Text("软件安装监测") },
+                title = { Text(pageResources.getString(R.string.i18n_pages_app_install_monitoring)) },
                 navigationIcon = {
                     PerfIconButton(
                         imageVector = PerfIcon.ArrowBack,
@@ -92,22 +95,22 @@ fun AppInstallMonitorPage() {
                                     exporting = true
                                     try {
                                         val file = vm.exportToCsv()
-                                        if (file == null) toast("暂无数据可导出")
-                                        else activity?.shareFile(file, "导出安装记录", "text/csv")
+                                        if (file == null) toast(pageResources.getString(R.string.i18n_pages_no_data_to_export))
+                                        else activity?.shareFile(file, pageResources.getString(R.string.i18n_pages_export_install_history), "text/csv")
                                     } catch (cancelled: CancellationException) {
                                         throw cancelled
                                     } catch (_: Exception) {
-                                        toast("导出安装记录失败")
+                                        toast(pageResources.getString(R.string.i18n_pages_could_not_export_install_history))
                                     } finally {
                                         exporting = false
                                     }
                                 }
                             },
                         ) {
-                            Icon(Icons.Default.Share, contentDescription = "导出")
+                            Icon(Icons.Default.Share, contentDescription = pageResources.getString(R.string.i18n_pages_export))
                         }
                         IconButton(onClick = { showAddDialog = true }) {
-                            Icon(Icons.Default.Add, contentDescription = "添加监控")
+                            Icon(Icons.Default.Add, contentDescription = pageResources.getString(R.string.i18n_pages_monitor_app))
                         }
                     }
                 }
@@ -124,7 +127,7 @@ fun AppInstallMonitorPage() {
             // 热力图区域
             item {
                 Text(
-                    "安装记录热力图",
+                    pageResources.getString(R.string.i18n_pages_install_history_heatmap),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -153,20 +156,20 @@ fun AppInstallMonitorPage() {
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
-                                    "$selectedDate 当日存在应用",
+                                    pageResources.getString(R.string.i18n_pages_present_on_this_date, selectedDate),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.weight(1f)
                                 )
                                 TextButton(onClick = { selectedDate = null }) {
-                                    Text("关闭")
+                                    Text(pageResources.getString(R.string.i18n_pages_close))
                                 }
                             }
                             
                             Spacer(modifier = Modifier.height(8.dp))
                             
                             if (presentApps.isEmpty()) {
-                                Text("当日无监控应用")
+                                Text(pageResources.getString(R.string.i18n_pages_no_monitored_apps_on_this_date))
                             } else {
                                 presentApps.forEach { app ->
                                     Row(
@@ -191,7 +194,7 @@ fun AppInstallMonitorPage() {
                                             )
                                             val installWaitDays = (System.currentTimeMillis() - app.installTime) / (1000 * 60 * 60 * 24)
                                             Text(
-                                                "安装于: ${formatTime(app.installTime)} (已安装 ${installWaitDays}天)",
+                                                pageResources.getString(R.string.i18n_pages_installed_days_installed, formatTime(app.installTime), installWaitDays),
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                                             )
@@ -199,7 +202,7 @@ fun AppInstallMonitorPage() {
                                                 val uninstallDate = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date(app.uninstallTime))
                                                 val durationDays = (app.uninstallTime - app.installTime) / (1000 * 60 * 60 * 24)
                                                 Text(
-                                                    "卸载于: $uninstallDate (共存活 ${durationDays}天)",
+                                                    pageResources.getString(R.string.i18n_pages_uninstalled_days_installed, uninstallDate, durationDays),
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.error.copy(alpha = 0.8f)
                                                 )
@@ -208,7 +211,7 @@ fun AppInstallMonitorPage() {
                                         
                                         // 是否现在仍存在
                                         Text(
-                                            if (app.isStillInstalledNow) "✓ 存在" else "✗ 已删",
+                                            if (app.isStillInstalledNow) pageResources.getString(R.string.i18n_pages_present) else pageResources.getString(R.string.i18n_pages_removed),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = if (app.isStillInstalledNow) Color(0xFF4CAF50) else Color(0xFFF44336)
                                         )
@@ -228,13 +231,15 @@ fun AppInstallMonitorPage() {
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        "监控列表",
+                        pageResources.getString(R.string.i18n_pages_monitored_apps),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Icon(
                         if (vm.isListExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                        contentDescription = "toggle"
+                        contentDescription = pageResources.getString(
+                            if (vm.isListExpanded) R.string.i18n_pages_collapse_monitored else R.string.i18n_pages_expand_monitored
+                        )
                     )
                 }
             }
@@ -263,7 +268,7 @@ fun AppInstallMonitorPage() {
                                 )
                                 if (app.isCurrentlyInstalled) {
                                     Text(
-                                        "⚠️ 当前已安装",
+                                        pageResources.getString(R.string.i18n_pages_currently_installed),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.error
                                     )
@@ -278,7 +283,7 @@ fun AppInstallMonitorPage() {
                             IconButton(onClick = { vm.deleteMonitoredApp(app) }) {
                                 Icon(
                                     Icons.Default.Delete,
-                                    contentDescription = "删除",
+                                    contentDescription = pageResources.getString(R.string.i18n_pages_delete),
                                     tint = MaterialTheme.colorScheme.error
                                 )
                             }
@@ -313,6 +318,7 @@ private fun HeatmapGrid(
     data: Map<LocalDate, Int>,
     onDateClick: (LocalDate) -> Unit,
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val dates = data.keys
     val maxCount = data.values.maxOrNull() ?: 1
     
@@ -341,7 +347,7 @@ private fun HeatmapGrid(
                                     else -> Color(0xFF00C853)
                                 }
                             )
-                            .semantics { contentDescription = "$date，$count 个应用" }
+                            .semantics { contentDescription = pageResources.getString(R.string.i18n_pages_apps_e86ac6, date, count) }
                             .clickable { onDateClick(date) },
                         contentAlignment = Alignment.Center
                     ) {}
@@ -357,7 +363,7 @@ private fun HeatmapGrid(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text("少", style = MaterialTheme.typography.labelSmall)
+        Text(pageResources.getString(R.string.i18n_pages_less), style = MaterialTheme.typography.labelSmall)
         listOf(
             MaterialTheme.colorScheme.surfaceVariant,
             Color(0xFFB9F6CA),
@@ -372,7 +378,7 @@ private fun HeatmapGrid(
                     .background(color)
             )
         }
-        Text("多", style = MaterialTheme.typography.labelSmall)
+        Text(pageResources.getString(R.string.i18n_pages_more), style = MaterialTheme.typography.labelSmall)
     }
 }
 
@@ -381,6 +387,7 @@ private fun AddMonitoredAppDialog(
     onDismiss: () -> Unit,
     onAdd: (packageName: String, displayName: String) -> Unit
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val vm: AppInstallMonitorVm = viewModel()
     val installedApps by vm.installedAppsFlow.collectAsState()
     val appIcons by vm.appIconsFlow.collectAsState() // 获取图标 Map
@@ -398,9 +405,9 @@ private fun AddMonitoredAppDialog(
         onDismissRequest = onDismiss,
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("添加监控应用")
+                Text(pageResources.getString(R.string.i18n_pages_add_monitored_app))
                 LiquidGlassSegmentedControl(
-                    items = listOf("列表选择", "手动输入"),
+                    items = listOf(pageResources.getString(R.string.i18n_pages_choose_from_list), pageResources.getString(R.string.i18n_pages_enter_manually)),
                     selectedIndex = selectedTab,
                     labelProvider = { it },
                     onSelect = { idx, _ -> selectedTab = idx },
@@ -415,7 +422,7 @@ private fun AddMonitoredAppDialog(
                         value = searchKeyword,
                         onValueChange = { vm.searchKeyword.value = it },
                         modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("搜索应用名或包名") },
+                        placeholder = { Text(pageResources.getString(R.string.i18n_pages_search_app_name_or_package)) },
                         singleLine = true,
                     )
                     
@@ -424,12 +431,12 @@ private fun AddMonitoredAppDialog(
                             checked = showSystemApps,
                             onCheckedChange = { vm.showSystemApps.value = it }
                         )
-                        Text("显示系统应用", style = MaterialTheme.typography.bodySmall)
+                        Text(pageResources.getString(R.string.i18n_pages_show_system_apps), style = MaterialTheme.typography.bodySmall)
                     }
                     
                     if (installedApps.isEmpty()) {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text("未找到应用", color = Color.Gray)
+                            Text(pageResources.getString(R.string.i18n_pages_no_apps_found), color = Color.Gray)
                         }
                     } else {
                         LazyColumn {
@@ -466,7 +473,7 @@ private fun AddMonitoredAppDialog(
                                     }
                                     
                                     if (isAdded) {
-                                        Text("已添加", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                                        Text(pageResources.getString(R.string.i18n_pages_already_added), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                                     }
                                 }
                             }
@@ -479,16 +486,16 @@ private fun AddMonitoredAppDialog(
                     LiquidGlassTextField(
                         value = inputPackageName,
                         onValueChange = { inputPackageName = it },
-                        label = { Text("包名") },
-                        placeholder = { Text("com.example.app") },
+                        label = { Text(pageResources.getString(R.string.i18n_pages_package_name)) },
+                        placeholder = { Text(pageResources.getString(R.string.i18n_pages_package_example)) },
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     LiquidGlassTextField(
                         value = inputDisplayName,
                         onValueChange = { inputDisplayName = it },
-                        label = { Text("显示名称") },
-                        placeholder = { Text("应用名") },
+                        label = { Text(pageResources.getString(R.string.i18n_pages_display_name)) },
+                        placeholder = { Text(pageResources.getString(R.string.i18n_pages_app_name)) },
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -500,11 +507,11 @@ private fun AddMonitoredAppDialog(
                     onClick = { onAdd(inputPackageName.trim(), inputDisplayName.trim()) },
                     enabled = inputPackageName.isNotBlank() && inputDisplayName.isNotBlank()
                 ) {
-                    Text("添加")
+                    Text(pageResources.getString(R.string.i18n_pages_add))
                 }
             } else {
                 TextButton(onClick = onDismiss) {
-                    Text("关闭")
+                    Text(pageResources.getString(R.string.i18n_pages_close))
                 }
             }
         },

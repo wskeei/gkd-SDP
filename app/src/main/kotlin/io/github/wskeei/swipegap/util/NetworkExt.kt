@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.util
 
+import io.github.wskeei.swipegap.R
+
 import java.net.NetworkInterface
 import java.net.ServerSocket
 
@@ -8,7 +10,7 @@ fun getIpAddressInLocalNetwork(): List<String> {
         NetworkInterface.getNetworkInterfaces().asSequence()
     } catch (e: Exception) {
         // android.system.ErrnoException: getifaddrs failed: EACCES (Permission denied)
-        toast("获取HOST失败:" + e.message)
+        toast(localizedCoreText(R.string.i18n_core_could_not_get_host) + e.message)
         return emptyList()
     }
     val localAddresses = networkInterfaces.flatMap {

@@ -65,6 +65,7 @@ data class SubsAppListRoute(val subsItemId: Long) : NavKey
 
 @Composable
 fun SubsAppListPage(route: SubsAppListRoute) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val subsItemId = route.subsItemId
     val mainVm = LocalMainViewModel.current
     val context = LocalActivity.current as MainActivity
@@ -107,13 +108,13 @@ fun SubsAppListPage(route: SubsAppListRoute) {
                     AppBarTextField(
                         value = searchStr,
                         onValueChange = { newValue -> vm.searchStrFlow.value = newValue.trim() },
-                        hint = "请输入应用名称/ID",
+                        hint = pageResources.getString(R.string.i18n_pages_search_by_app_name_or_id),
                         modifier = if (firstShowSearchBar) Modifier else Modifier.autoFocus(),
                     )
                 } else {
                     TowLineText(
                         title = useSubs(subsItemId)?.name ?: subsItemId.toString(),
-                        subtitle = "应用规则",
+                        subtitle = pageResources.getString(R.string.i18n_pages_app_rules_da6a6d),
                         modifier = Modifier.noRippleClickable {
                             vm.resetKey.intValue++
                         }
@@ -145,7 +146,7 @@ fun SubsAppListPage(route: SubsAppListRoute) {
                     modifier = Modifier.wrapContentSize(Alignment.TopStart)
                 ) {
                     LiquidGlassDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                        MenuGroupCard(inTop = true, title = "排序") {
+                        MenuGroupCard(inTop = true, title = pageResources.getString(R.string.i18n_pages_sort)) {
                             var sortType by vm.sortTypeFlow.asMutableState()
                             AppSortOption.objects.forEach { option ->
                                 MenuItemRadioButton(
@@ -155,7 +156,7 @@ fun SubsAppListPage(route: SubsAppListRoute) {
                                 )
                             }
                         }
-                        MenuGroupCard(title = "分组") {
+                        MenuGroupCard(title = pageResources.getString(R.string.i18n_pages_grouping)) {
                             var appGroupType by vm.appGroupTypeFlow.asMutableState()
                             AppGroupOption.allObjects.forEach { option ->
                                 val newValue = option.invert(appGroupType)
@@ -167,9 +168,9 @@ fun SubsAppListPage(route: SubsAppListRoute) {
                                 )
                             }
                         }
-                        MenuGroupCard(title = "筛选") {
+                        MenuGroupCard(title = pageResources.getString(R.string.i18n_pages_filter)) {
                             MenuItemCheckbox(
-                                text = "白名单",
+                                text = pageResources.getString(R.string.i18n_pages_allowlist),
                                 stateFlow = vm.showBlockAppFlow,
                             )
                         }
@@ -229,9 +230,9 @@ fun SubsAppListPage(route: SubsAppListRoute) {
                 if (appTripleList.isEmpty() && !firstLoading) {
                     EmptyText(
                         text = if (searchStr.isNotEmpty()) {
-                            if (vm.showAllAppFlow.collectAsState().value) "暂无搜索结果" else "暂无搜索结果，或修改筛选"
+                            if (vm.showAllAppFlow.collectAsState().value) pageResources.getString(R.string.i18n_pages_no_results) else pageResources.getString(R.string.i18n_pages_no_matches_try_different_filters)
                         } else {
-                            "暂无规则"
+                            pageResources.getString(R.string.i18n_pages_no_rules)
                         }
                     )
                     Spacer(modifier = Modifier.height(EmptyHeight / 2))

@@ -1,5 +1,6 @@
 package io.github.wskeei.swipegap.a11y
 
+import io.github.wskeei.swipegap.R
 import android.content.Intent
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
@@ -65,7 +66,7 @@ object FocusModeEngine {
 
     val currentMessageFlow = combine(activeSessionFlow, enabledRulesFlow) { session, rules ->
         getEffectiveMessage(session, rules)
-    }.stateIn(appScope, SharingStarted.Eagerly, "专注当下")
+    }.stateIn(appScope, SharingStarted.Eagerly, app.getString(R.string.i18n_overlay_stay_focused))
 
     init {
         appScope.launch(Dispatchers.IO) {
@@ -123,7 +124,7 @@ object FocusModeEngine {
             return session.interceptMessage
         }
         val activeRule = rules.firstOrNull { it.isActiveNow() }
-        return activeRule?.interceptMessage ?: "专注当下"
+        return activeRule?.interceptMessage ?: app.getString(R.string.i18n_overlay_stay_focused)
     }
 
     fun onAppChanged(
@@ -226,7 +227,7 @@ object FocusModeEngine {
     suspend fun startManualSession(
         durationMinutes: Int,
         whitelistApps: List<String>,
-        interceptMessage: String = "专注当下",
+        interceptMessage: String = app.getString(R.string.i18n_overlay_stay_focused),
         isLocked: Boolean = false,
         lockDurationMinutes: Int = 0
     ) {

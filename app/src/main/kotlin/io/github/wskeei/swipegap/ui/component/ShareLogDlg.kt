@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui.component
 
+import io.github.wskeei.swipegap.R
+
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,6 +30,7 @@ import io.github.wskeei.swipegap.util.throttle
 
 @Composable
 fun ShareLogDlg(showShareLogDlgFlow: MutableStateFlow<Boolean>) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     var visible by showShareLogDlgFlow.asMutableState()
     if (visible) {
         val mainVm = LocalMainViewModel.current
@@ -43,18 +46,18 @@ fun ShareLogDlg(showShareLogDlgFlow: MutableStateFlow<Boolean>) {
                     .fillMaxWidth()
                     .padding(16.dp)
                 Text(
-                    text = "分享到其他应用", modifier = Modifier
+                    text = pageResources.getString(R.string.i18n_pages_share_to_another_app), modifier = Modifier
                         .clickable(onClick = throttle {
                             visible = false
                             mainVm.viewModelScope.launchTry {
                                 val logZipFile = withContext(Dispatchers.IO) { buildLogFile() }
-                                context.shareFile(logZipFile, "分享日志文件")
+                                context.shareFile(logZipFile, pageResources.getString(R.string.i18n_pages_share_log_file))
                             }
                         })
                         .then(modifier)
                 )
                 Text(
-                    text = "保存到下载", modifier = Modifier
+                    text = pageResources.getString(R.string.i18n_pages_save_to_downloads), modifier = Modifier
                         .clickable(onClick = throttle {
                             visible = false
                             mainVm.viewModelScope.launchTry(Dispatchers.IO) {

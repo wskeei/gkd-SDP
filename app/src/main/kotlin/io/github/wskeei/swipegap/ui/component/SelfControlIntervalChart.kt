@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui.component
 
+import io.github.wskeei.swipegap.app
+import io.github.wskeei.swipegap.R
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.foundation.focusable
 import androidx.compose.ui.input.key.Key
@@ -130,9 +132,9 @@ fun SelfControlWindowChart(
             .semantics {
                 contentDescription = listOfNotNull(
                     semanticSummary,
-                    currentPointLabel?.let { "本次所在时段：$it" },
-                    currentPointValue?.let { "本次值：$it" },
-                    aggregationLabel ?: "图表逐条显示有效样本",
+                    currentPointLabel?.let { app.getString(R.string.i18n_overlay_current_time_bucket, it) },
+                    currentPointValue?.let { app.getString(R.string.i18n_overlay_current_value, it) },
+                    aggregationLabel ?: app.getString(R.string.i18n_overlay_the_chart_shows_each_valid_observation),
                 ).joinToString("；")
             },
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -173,13 +175,13 @@ fun SelfControlWindowChart(
                 if (inspectedPoint.isCurrent) {
                     val (bg, fg) = overlaySemanticPositiveContainer()
                     OverlayStatusPill(
-                        text = "本次",
+                        text = app.getString(R.string.i18n_overlay_current),
                         containerColor = bg,
                         contentColor = fg,
                     )
                 } else if (inspectedPoint.sampleCount > 1) {
                     Text(
-                        text = "${inspectedPoint.sampleCount}条均值",
+                        text = app.getString(R.string.i18n_overlay_mean_of, inspectedPoint.sampleCount),
                         style = MaterialTheme.typography.labelSmall,
                         color = cs.onSurfaceVariant,
                         maxLines = 1,
@@ -198,7 +200,7 @@ fun SelfControlWindowChart(
                             .background(averageLineColor),
                     )
                     Text(
-                        text = "均值 ${SelfControlInsightPresentation.formatValue(averageValue, metric)}",
+                        text = app.getString(R.string.i18n_overlay_mean, SelfControlInsightPresentation.formatValue(averageValue, metric)),
                         style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                         color = cs.onSurfaceVariant,
                         maxLines = 1,
@@ -244,8 +246,8 @@ fun SelfControlWindowChart(
                         stateDescription = inspectedPoint.label + "：" +
                             SelfControlInsightPresentation.formatValue(inspectedPoint.value, metric)
                         customActions = buildList {
-                            if (safeInspectedIndex > 0) add(CustomAccessibilityAction("上一项") { inspect(safeInspectedIndex - 1) })
-                            if (safeInspectedIndex < points.lastIndex) add(CustomAccessibilityAction("下一项") { inspect(safeInspectedIndex + 1) })
+                            if (safeInspectedIndex > 0) add(CustomAccessibilityAction(app.getString(R.string.i18n_overlay_previous_item)) { inspect(safeInspectedIndex - 1) })
+                            if (safeInspectedIndex < points.lastIndex) add(CustomAccessibilityAction(app.getString(R.string.i18n_overlay_next_item)) { inspect(safeInspectedIndex + 1) })
                         }
                     }
                     .onKeyEvent {

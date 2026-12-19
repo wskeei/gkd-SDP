@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui
 
+import io.github.wskeei.swipegap.R
+
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -65,7 +67,7 @@ class AppConfigVm(val route: AppConfigRoute) : BaseViewModel() {
         appScope.launchTry(Dispatchers.IO) {
             val source = app.assets.open(preset.asset).bufferedReader().use { it.readText() }
             updateSubscription {
-                val local = checkNotNull(subsMapFlow.value[LOCAL_SUBS_ID]) { "本地订阅尚未加载" }
+                val local = checkNotNull(subsMapFlow.value[LOCAL_SUBS_ID]) { pagesText(R.string.i18n_pages_local_subscription_not_loaded_yet) }
                 preset.install(local, source).takeUnless { it === local }
             }
         }

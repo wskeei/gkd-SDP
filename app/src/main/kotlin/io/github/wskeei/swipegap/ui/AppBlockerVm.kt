@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui
 
+import io.github.wskeei.swipegap.R
+
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -53,7 +55,7 @@ class AppBlockerVm : BaseViewModel() {
     var ruleStartTime by mutableStateOf("22:00")
     var ruleEndTime by mutableStateOf("08:00")
     var ruleDaysOfWeek by mutableStateOf(listOf(1, 2, 3, 4, 5, 6, 7))
-    var ruleInterceptMessage by mutableStateOf("这真的重要吗？")
+    var ruleInterceptMessage by mutableStateOf(pagesText(R.string.i18n_pages_does_this_really_matter))
     var ruleIsAllowMode by mutableStateOf(false)  // 是否为允许模式（反选）
 
     // 锁定时长选择
@@ -80,21 +82,21 @@ class AppBlockerVm : BaseViewModel() {
 
     fun saveGroup() = viewModelScope.launch(Dispatchers.IO) {
         if (groupName.isBlank()) {
-            toast("请输入应用组名称")
+            toast(pagesText(R.string.i18n_pages_enter_an_app_group_name))
             return@launch
         }
         if (groupApps.isEmpty()) {
-            toast("请至少添加一个应用")
+            toast(pagesText(R.string.i18n_pages_add_at_least_one_app))
             return@launch
         }
 
         val globalLock = globalLockFlow.value
         if (globalLock?.isCurrentlyLocked == true) {
-            toast("全局锁定中，无法修改")
+            toast(pagesText(R.string.i18n_pages_cannot_edit_while_the_global_lock))
             return@launch
         }
         if (editingGroup?.isCurrentlyLocked == true) {
-            toast("该组已锁定，无法修改")
+            toast(pagesText(R.string.i18n_pages_this_group_is_locked_and_cannot))
             return@launch
         }
 
@@ -109,29 +111,29 @@ class AppBlockerVm : BaseViewModel() {
         )
 
         DbSet.appGroupDao.insert(group)
-        toast(if (editingGroup != null) "应用组已更新" else "应用组已添加")
+        toast(if (editingGroup != null) pagesText(R.string.i18n_pages_app_group_updated) else pagesText(R.string.i18n_pages_app_group_added))
         resetGroupForm()
     }
 
     fun deleteGroup(group: AppGroup) = viewModelScope.launch(Dispatchers.IO) {
         val globalLock = globalLockFlow.value
         if (globalLock?.isCurrentlyLocked == true) {
-            toast("全局锁定中，无法删除")
+            toast(pagesText(R.string.i18n_pages_cannot_delete_while_the_global_lock))
             return@launch
         }
         if (group.isCurrentlyLocked) {
-            toast("应用组已锁定，无法删除")
+            toast(pagesText(R.string.i18n_pages_this_app_group_is_locked_and))
             return@launch
         }
         DbSet.appGroupDao.delete(group)
         // 同时删除该应用组的所有规则
         DbSet.blockTimeRuleDao.deleteByTarget(BlockTimeRule.TARGET_TYPE_GROUP, group.id.toString())
-        toast("应用组已删除")
+        toast(pagesText(R.string.i18n_pages_app_group_deleted))
     }
 
     fun toggleGroupEnabled(group: AppGroup) = viewModelScope.launch(Dispatchers.IO) {
         if (group.enabled && (group.isCurrentlyLocked || globalLockFlow.value?.isCurrentlyLocked == true)) {
-            toast("应用组已锁定，无法关闭")
+            toast(pagesText(R.string.i18n_pages_this_app_group_is_locked_and_19c7b9))
             return@launch
         }
         val requestedEnabled = !group.enabled
@@ -164,7 +166,7 @@ class AppBlockerVm : BaseViewModel() {
         ruleStartTime = "22:00"
         ruleEndTime = "08:00"
         ruleDaysOfWeek = listOf(1, 2, 3, 4, 5, 6, 7)
-        ruleInterceptMessage = "这真的重要吗？"
+        ruleInterceptMessage = pagesText(R.string.i18n_pages_does_this_really_matter)
         ruleIsAllowMode = false
         showRuleEditor = false
     }
@@ -189,33 +191,33 @@ class AppBlockerVm : BaseViewModel() {
 
     fun saveRule() = viewModelScope.launch(Dispatchers.IO) {
         if (ruleTargetId.isBlank()) {
-            toast("请选择拦截对象")
+            toast(pagesText(R.string.i18n_pages_choose_what_to_block))
             return@launch
         }
         if (ruleTargetType != BlockTimeRule.TARGET_TYPE_APP &&
             ruleTargetType != BlockTimeRule.TARGET_TYPE_GROUP
         ) {
-            toast("拦截对象类型无效")
+            toast(pagesText(R.string.i18n_pages_invalid_block_target_type))
             return@launch
         }
         if (!AppBlockerDecisionPolicy.isValidTime(ruleStartTime) ||
             !AppBlockerDecisionPolicy.isValidTime(ruleEndTime)
         ) {
-            toast("时间格式必须为 HH:mm（例如 09:00）")
+            toast(pagesText(R.string.i18n_pages_use_hh_mm_format_for_example))
             return@launch
         }
         if (ruleDaysOfWeek.isEmpty() || ruleDaysOfWeek.any { it !in 1..7 }) {
-            toast("请选择至少一个生效日期")
+            toast(pagesText(R.string.i18n_pages_choose_at_least_one_active_day))
             return@launch
         }
 
         val globalLock = globalLockFlow.value
         if (globalLock?.isCurrentlyLocked == true) {
-            toast("全局锁定中，无法修改")
+            toast(pagesText(R.string.i18n_pages_cannot_edit_while_the_global_lock))
             return@launch
         }
         if (editingRule?.isCurrentlyLocked == true) {
-            toast("该规则已锁定，无法修改")
+            toast(pagesText(R.string.i18n_pages_this_rule_is_locked_and_cannot))
             return@launch
         }
 
@@ -223,16 +225,16 @@ class AppBlockerVm : BaseViewModel() {
         if (ruleTargetType == BlockTimeRule.TARGET_TYPE_GROUP) {
             val groupId = ruleTargetId.toLongOrNull()
             if (groupId == null || groupId <= 0L) {
-                toast("请选择有效的应用组")
+                toast(pagesText(R.string.i18n_pages_choose_a_valid_app_group))
                 return@launch
             }
             val group = DbSet.appGroupDao.getById(groupId)
             if (group == null) {
-                toast("目标应用组不存在")
+                toast(pagesText(R.string.i18n_pages_target_app_group_does_not_exist))
                 return@launch
             }
             if (group.isCurrentlyLocked) {
-                toast("目标应用组已锁定，无法修改其时间规则")
+                toast(pagesText(R.string.i18n_pages_the_target_group_is_locked_its))
                 return@launch
             }
         }
@@ -248,27 +250,27 @@ class AppBlockerVm : BaseViewModel() {
             isLocked = editingRule?.isLocked ?: false,
             lockEndTime = editingRule?.lockEndTime ?: 0,
             createdAt = editingRule?.createdAt ?: System.currentTimeMillis(),
-            interceptMessage = ruleInterceptMessage.ifBlank { "这真的重要吗？" },
+            interceptMessage = ruleInterceptMessage.ifBlank { pagesText(R.string.i18n_pages_does_this_really_matter) },
             isAllowMode = ruleIsAllowMode
         )
 
         DbSet.blockTimeRuleDao.insert(rule)
-        toast(if (editingRule != null) "规则已更新" else "规则已添加")
+        toast(if (editingRule != null) pagesText(R.string.i18n_pages_rule_updated) else pagesText(R.string.i18n_pages_rule_added))
         resetRuleForm()
     }
 
     fun deleteRule(rule: BlockTimeRule) = viewModelScope.launch(Dispatchers.IO) {
         val globalLock = globalLockFlow.value
         if (globalLock?.isCurrentlyLocked == true) {
-            toast("全局锁定中，无法删除")
+            toast(pagesText(R.string.i18n_pages_cannot_delete_while_the_global_lock))
             return@launch
         }
         if (rule.isCurrentlyLocked) {
-            toast("规则已锁定，无法删除")
+            toast(pagesText(R.string.i18n_pages_this_rule_is_locked_and_cannot_7e2a34))
             return@launch
         }
         DbSet.blockTimeRuleDao.delete(rule)
-        toast("规则已删除")
+        toast(pagesText(R.string.i18n_pages_rule_deleted))
     }
 
     fun toggleRuleEnabled(rule: BlockTimeRule) = viewModelScope.launch(Dispatchers.IO) {
@@ -286,7 +288,7 @@ class AppBlockerVm : BaseViewModel() {
     fun lockGlobal() = viewModelScope.launch(Dispatchers.IO) {
         val durationMillis = lockState.durationMillis()
         if (durationMillis == 0L) {
-            toast("请输入有效的锁定时长")
+            toast(pagesText(R.string.i18n_pages_enter_a_valid_lock_duration))
             return@launch
         }
 
@@ -307,13 +309,13 @@ class AppBlockerVm : BaseViewModel() {
         )
 
         DbSet.appBlockerLockDao.insert(lock)
-        toast("全局锁定已设置")
+        toast(pagesText(R.string.i18n_pages_global_lock_set))
     }
 
     fun lockGroup(group: AppGroup) = viewModelScope.launch(Dispatchers.IO) {
         val durationMillis = lockState.durationMillis()
         if (durationMillis == 0L) {
-            toast("请输入有效的锁定时长")
+            toast(pagesText(R.string.i18n_pages_enter_a_valid_lock_duration))
             return@launch
         }
 
@@ -333,13 +335,13 @@ class AppBlockerVm : BaseViewModel() {
         )
 
         DbSet.appGroupDao.update(updatedGroup)
-        toast("应用组已锁定")
+        toast(pagesText(R.string.i18n_pages_app_group_locked))
     }
 
     fun lockRule(rule: BlockTimeRule) = viewModelScope.launch(Dispatchers.IO) {
         val durationMillis = lockState.durationMillis()
         if (durationMillis == 0L) {
-            toast("请输入有效的锁定时长")
+            toast(pagesText(R.string.i18n_pages_enter_a_valid_lock_duration))
             return@launch
         }
 
@@ -359,7 +361,7 @@ class AppBlockerVm : BaseViewModel() {
         )
 
         DbSet.blockTimeRuleDao.update(updatedRule)
-        toast("规则已锁定")
+        toast(pagesText(R.string.i18n_pages_rule_locked))
     }
 
     companion object {
@@ -385,7 +387,7 @@ class AppBlockerVm : BaseViewModel() {
         }
 
         private fun quotaBlockedToast(limit: Int): String {
-            return "今日关闭次数已用完（$limit 次），将于明日 00:00 重置"
+            return pagesText(R.string.i18n_pages_daily_turn_off_limit_reached_resets, limit)
         }
     }
 }

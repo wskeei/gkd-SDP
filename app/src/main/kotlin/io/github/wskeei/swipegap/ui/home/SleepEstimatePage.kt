@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui.home
 
+import androidx.compose.ui.platform.LocalResources
+import io.github.wskeei.swipegap.R
 import android.app.TimePickerDialog
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -62,12 +64,14 @@ data object SleepEstimateRoute : NavKey
 
 @Composable
 fun SleepEstimatePage() {
+    val homeResources = LocalResources.current
     val mainVm = LocalMainViewModel.current
     val appContext = LocalContext.current.applicationContext
     val vm = viewModel { SleepEstimateVm(SleepEstimateRepository(appContext)) }
     val state by vm.state.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
-    LaunchedEffect(lifecycleOwner, vm) {
+    val languageTags = homeResources.configuration.locales.toLanguageTags()
+    LaunchedEffect(lifecycleOwner, vm, languageTags) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { vm.refresh() }
     }
 
@@ -80,18 +84,18 @@ fun SleepEstimatePage() {
     })
     LiquidGlassScaffold(topBar = {
         PerfTopAppBar(
-            title = { Text("睡眠估计") },
+            title = { Text(homeResources.getString(R.string.i18n_home_sleep_estimates)) },
             navigationIcon = {
                 PerfIconButton(
                     imageVector = PerfIcon.ArrowBack,
-                    contentDescription = "返回",
+                    contentDescription = homeResources.getString(R.string.i18n_home_back),
                     enabled = !state.saving,
                     onClick = ::goBack,
                 )
             },
             actions = {
                 TextButton(onClick = vm::refresh, enabled = !state.loading && !state.saving) {
-                    Text("刷新")
+                    Text(homeResources.getString(R.string.i18n_home_refresh))
                 }
             },
         )
@@ -116,7 +120,7 @@ fun SleepEstimatePage() {
                 if (state.loadError) item("load-error") {
                     LiquidGlassGroupedCard {
                         Text(
-                            text = "未能读取最新记录，请点「刷新」重试。",
+                            text = homeResources.getString(R.string.i18n_home_could_not_read_the_latest_records_tap),
                             modifier = Modifier.padding(16.dp),
                             color = MaterialTheme.colorScheme.error,
                         )
@@ -127,10 +131,10 @@ fun SleepEstimatePage() {
                     item("trend") {
                         SleepTrendCard(data.trend)
                     }
-                    item("records-heading") { SleepSectionHeading("最近 14 天 · 按醒来日期") }
+                    item("records-heading") { SleepSectionHeading(homeResources.getString(R.string.i18n_home_last_14_days_grouped_by_wake_date)) }
                     if (data.rows.isEmpty() && !state.loading && !state.loadError) item("empty") {
                         Text(
-                            text = "暂时没有记录。",
+                            text = homeResources.getString(R.string.i18n_home_no_records_yet),
                             modifier = Modifier.padding(8.dp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -157,29 +161,30 @@ fun SleepEstimatePage() {
 
 @Composable
 private fun SleepHelpCard(state: SleepEstimateUiState, onToggle: (Boolean) -> Unit) {
+    val homeResources = LocalResources.current
     LiquidGlassGroupedCard {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("手机停用时间不等于睡眠", style = MaterialTheme.typography.titleMedium)
+            Text(homeResources.getString(R.string.i18n_home_phone_inactivity_is_not_the_same_as), style = MaterialTheme.typography.titleMedium)
             Text(
-                text = "结合晚间长时间停用与清晨持续使用估计。夜里短暂解锁或仅闹钟亮屏，不算起床。",
+                text = homeResources.getString(R.string.i18n_home_estimates_use_a_long_overnight_break_and),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                text = "开启后才开始记录。SwipeGap 夜间退出可能漏记；只有解锁后的使用足够明确才生成估计。漏记可手动补记。",
+                text = homeResources.getString(R.string.i18n_home_recording_starts_when_enabled_if_swipegap_stops),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             val data = state.data
             if (data != null && !data.supportsAutomatic) {
                 Text(
-                    "自动估计需要设置安全锁屏。你仍可手动补记。",
+                    homeResources.getString(R.string.i18n_home_automatic_estimates_require_a_secure_screen_lock),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             if (state.trackingError) {
-                Text("未能更新自动记录开关，请重试。", color = MaterialTheme.colorScheme.error)
+                Text(homeResources.getString(R.string.i18n_home_could_not_update_automatic_recording_try_again), color = MaterialTheme.colorScheme.error)
             }
         }
         val data = state.data
@@ -187,7 +192,7 @@ private fun SleepHelpCard(state: SleepEstimateUiState, onToggle: (Boolean) -> Un
             LiquidGlassInsetDivider()
             val enabled = !state.saving && !state.loading && (data.supportsAutomatic || data.trackingEnabled)
             TextSwitch(
-                title = "自动估计",
+                title = homeResources.getString(R.string.i18n_home_automatic_estimate),
                 checked = data.trackingEnabled,
                 onCheckedChange = onToggle,
                 enabled = enabled,
@@ -209,7 +214,8 @@ private fun SleepSectionHeading(title: String) {
 
 @Composable
 private fun SleepTrendCard(trend: SleepTrendPresentation) {
-    SleepSectionHeading("近 7 天")
+    val homeResources = LocalResources.current
+    SleepSectionHeading(homeResources.getString(R.string.i18n_home_last_7_days))
     LiquidGlassGroupedCard {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -217,11 +223,11 @@ private fun SleepTrendCard(trend: SleepTrendPresentation) {
         ) {
             val mean = trend.meanMinutes
             Text(
-                text = if (mean == null) "暂无完整记录" else "平均 ${sleepDurationLabel(mean)}",
+                text = if (mean == null) homeResources.getString(R.string.i18n_home_no_complete_records) else homeResources.getString(R.string.i18n_home_average, sleepDurationLabel(mean)),
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(
-                text = "完整记录 ${trend.completeCount}/${trend.oldestFirst.size} 天，缺失不计入平均",
+                text = homeResources.getString(R.string.i18n_home_complete_days_missing_days_are_excluded_from, trend.completeCount, trend.oldestFirst.size),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -234,7 +240,7 @@ private fun SleepTrendCard(trend: SleepTrendPresentation) {
                     ) {
                         Text(row.dateLabel, style = MaterialTheme.typography.labelMedium)
                         Text(
-                            text = minutes?.let(::sleepDurationLabel) ?: "暂无记录",
+                            text = minutes?.let(::sleepDurationLabel) ?: homeResources.getString(R.string.i18n_home_no_record),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -279,14 +285,15 @@ private fun SleepRecordCard(
     onSave: () -> Unit,
     onReset: () -> Unit,
 ) {
+    val homeResources = LocalResources.current
     val manual = row.day.source == SleepEstimateSource.MANUAL
     val source = when (row.day.source) {
-        SleepEstimateSource.AUTOMATIC -> "自动估计"
-        SleepEstimateSource.MANUAL -> "手动修正"
+        SleepEstimateSource.AUTOMATIC -> homeResources.getString(R.string.i18n_home_automatic_estimate)
+        SleepEstimateSource.MANUAL -> homeResources.getString(R.string.i18n_home_manually_edited)
         SleepEstimateSource.MISSING -> if (row.bedtimeLabel == null && row.wakeTimeLabel == null) {
-            "未记录"
+            homeResources.getString(R.string.i18n_home_not_recorded)
         } else {
-            "记录不完整"
+            homeResources.getString(R.string.i18n_home_incomplete_record)
         }
     }
     LiquidGlassGroupedCard {
@@ -303,7 +310,7 @@ private fun SleepRecordCard(
                 }
             }
             if (draft == null) TextButton(onClick = onEdit, enabled = !saving) {
-                Text(if (row.minutes == null) "补记" else "修正")
+                Text(if (row.minutes == null) homeResources.getString(R.string.i18n_home_add_record) else homeResources.getString(R.string.i18n_home_edit_alt))
             }
         }
         if (draft == null) {
@@ -311,10 +318,10 @@ private fun SleepRecordCard(
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                val bed = if (manual) "入睡" else "最后停用"
-                val wake = if (manual) "醒来" else "首次解锁"
-                Text("$bed：${row.bedtimeLabel ?: "未记录"}", style = MaterialTheme.typography.bodySmall)
-                Text("$wake：${row.wakeTimeLabel ?: "未记录"}", style = MaterialTheme.typography.bodySmall)
+                val bed = if (manual) homeResources.getString(R.string.i18n_home_bedtime) else homeResources.getString(R.string.i18n_home_last_phone_use)
+                val wake = if (manual) homeResources.getString(R.string.i18n_home_wake_time) else homeResources.getString(R.string.i18n_home_first_unlock)
+                Text(homeResources.getString(R.string.i18n_home_occurrences_alt_alt, bed, row.bedtimeLabel ?: homeResources.getString(R.string.i18n_home_not_recorded)), style = MaterialTheme.typography.bodySmall)
+                Text(homeResources.getString(R.string.i18n_home_occurrences_alt_alt_alt, wake, row.wakeTimeLabel ?: homeResources.getString(R.string.i18n_home_not_recorded)), style = MaterialTheme.typography.bodySmall)
             }
         } else {
             LiquidGlassInsetDivider()
@@ -335,6 +342,7 @@ private fun SleepCorrectionEditor(
     onSave: () -> Unit,
     onReset: () -> Unit,
 ) {
+    val homeResources = LocalResources.current
     val context = LocalContext.current
     var confirmReset by remember(draft.wakeDate) { mutableStateOf(false) }
     fun pickTime(time: LocalTime, onPicked: (LocalTime) -> Unit) {
@@ -343,7 +351,7 @@ private fun SleepCorrectionEditor(
     }
 
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("入睡日期", style = MaterialTheme.typography.titleSmall)
+        Text(homeResources.getString(R.string.i18n_home_bedtime_date), style = MaterialTheme.typography.titleSmall)
         val dates = remember(draft.wakeDate) { listOf(draft.wakeDate.minusDays(1), draft.wakeDate) }
         LiquidGlassSegmentedControl(
             items = dates,
@@ -358,7 +366,7 @@ private fun SleepCorrectionEditor(
                 }
             },
             enabled = !saving,
-        ) { Text("入睡时间 ${draft.bedtime?.let(::sleepTimeLabel) ?: "请选择"}") }
+        ) { Text(homeResources.getString(R.string.i18n_home_bedtime_alt, draft.bedtime?.let(::sleepTimeLabel) ?: homeResources.getString(R.string.i18n_home_select_a_time))) }
         LiquidGlassTonalButton(
             onClick = {
                 val now = Instant.now().atZone(draft.zone)
@@ -368,24 +376,24 @@ private fun SleepCorrectionEditor(
             },
             enabled = !saving,
         ) {
-            Text("${sleepDayLabel(draft.wakeDate)}醒来 ${draft.wakeTime?.let(::sleepTimeLabel) ?: "请选择"}")
+            Text(homeResources.getString(R.string.i18n_home_wake_time_on, sleepDayLabel(draft.wakeDate), draft.wakeTime?.let(::sleepTimeLabel) ?: homeResources.getString(R.string.i18n_home_select_a_time)))
         }
         if (editError != null) {
             Text(editError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = onCancel, enabled = !saving) { Text("取消") }
-            LiquidGlassButton(onClick = onSave, enabled = !saving && draft.hasBothTimes) { Text("保存时间") }
+            TextButton(onClick = onCancel, enabled = !saving) { Text(homeResources.getString(R.string.i18n_home_cancel)) }
+            LiquidGlassButton(onClick = onSave, enabled = !saving && draft.hasBothTimes) { Text(homeResources.getString(R.string.i18n_home_save_times)) }
         }
         if (canReset) {
             if (confirmReset) {
                 Text(
-                    text = "清除后将显示该日期仍可用的自动估计；没有估计时显示未记录。",
+                    text = homeResources.getString(R.string.i18n_home_clearing_your_edit_restores_the_automatic_estimate),
                     style = MaterialTheme.typography.bodySmall,
                 )
-                TextButton(onClick = onReset, enabled = !saving) { Text("确认清除") }
+                TextButton(onClick = onReset, enabled = !saving) { Text(homeResources.getString(R.string.i18n_home_confirm_removal)) }
             } else {
-                TextButton(onClick = { confirmReset = true }, enabled = !saving) { Text("清除手动修正") }
+                TextButton(onClick = { confirmReset = true }, enabled = !saving) { Text(homeResources.getString(R.string.i18n_home_clear_manual_edit)) }
             }
         }
     }

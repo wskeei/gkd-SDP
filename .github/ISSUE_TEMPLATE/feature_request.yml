@@ -1,5 +1,5 @@
 name: 功能请求 / Feature request
-description: 提出面向 SwipeGap 的可执行改进
+description: 提出面向 SwipeGap 的可执行改进 / Propose a concrete improvement
 title: "[Feature] "
 labels:
   - enhancement
@@ -11,44 +11,46 @@ body:
         复杂或尚不确定的想法可以先发到 [Discussions](https://github.com/wskeei/SwipeGap/discussions)。
 
         请避免在功能描述中写入真实申请理由、账号、URL 或其他个人信息。
+
+        Discuss exploratory ideas in Discussions first. Do not include personal information in a feature request.
   - type: textarea
     id: problem
     attributes:
-      label: 要解决的问题
-      description: 说明真实使用场景、当前痛点和受影响的用户
+      label: 要解决的问题 / Problem to solve
+      description: 说明真实使用场景、当前痛点和受影响的用户 / Describe the situation, difficulty and people affected
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
-      label: 建议的行为
-      description: 说明页面、规则、通知或运行时应如何变化
+      label: 建议的行为 / Proposed behavior
+      description: 说明页面、规则、通知或运行时应如何变化 / What should change in the screen, rule, notification or runtime?
     validations:
       required: true
   - type: textarea
     id: alternatives
     attributes:
-      label: 已考虑的替代方案
+      label: 已考虑的替代方案 / Alternatives considered
   - type: textarea
     id: impact
     attributes:
-      label: 权限、隐私、电量和兼容性影响
-      description: 是否涉及无障碍、悬浮窗、通知、后台服务、Shizuku、数据库或敏感数据
+      label: 权限、隐私、电量和兼容性影响 / Permission, privacy, battery and compatibility impact
+      description: 是否涉及无障碍、悬浮窗、通知、后台服务、Shizuku、数据库或敏感数据 / Consider accessibility, overlays, notifications, background services, Shizuku, databases and sensitive data
     validations:
       required: true
   - type: textarea
     id: acceptance
     attributes:
-      label: 可验证的验收条件
-      description: 用具体结果描述什么时候算完成
+      label: 可验证的验收条件 / Acceptance criteria
+      description: 用具体结果描述什么时候算完成 / What observable outcome would count as complete?
     validations:
       required: true
   - type: checkboxes
     id: checks
     attributes:
-      label: 提交前确认
+      label: 提交前确认 / Before submitting
       options:
-        - label: 我已搜索过相似 Issue/Discussion。
+        - label: 我已搜索过相似 Issue/Discussion。 / I searched existing issues and discussions.
           required: true
-        - label: 我理解该需求需要维护者评估，不保证合并或按指定时间实现。
+        - label: 我理解该需求需要维护者评估，不保证合并或按指定时间实现。 / I understand maintainers will assess this independently; there is no guaranteed merge or delivery date.
           required: true

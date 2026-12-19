@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui.component
 
+import io.github.wskeei.swipegap.R
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,13 +30,14 @@ fun SettingItem(
     onClick: (() -> Unit)? = null,
     onClickLabel: String? = null,
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     Row(
         modifier = Modifier
             .let {
                 if (onClick != null) {
                     it.clickable(
                         onClick = throttle(fn = onClick),
-                        onClickLabel = onClickLabel ?: "进入${title}页面"
+                        onClickLabel = onClickLabel ?: pageResources.getString(R.string.i18n_pages_open, title)
                     )
                 } else {
                     it

@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.util
 
+import io.github.wskeei.swipegap.R
+
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -55,10 +57,10 @@ interface OnSimpleLife {
         @Loc loc: String = "",
     ) {
         onCreated {
-            toast("${name}已启动", loc = loc, delayMillis = delayMillis)
+            toast(localizedCoreText(R.string.i18n_core_started, name), loc = loc, delayMillis = delayMillis)
         }
         onDestroyed {
-            toast("${name}已关闭", loc = loc)
+            toast(localizedCoreText(R.string.i18n_core_closed, name), loc = loc)
         }
     }
 

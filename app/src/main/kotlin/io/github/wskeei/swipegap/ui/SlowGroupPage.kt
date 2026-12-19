@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui
 
+import io.github.wskeei.swipegap.R
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -41,6 +43,7 @@ data object SlowGroupRoute : NavKey
 
 @Composable
 fun SlowGroupPage() {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val mainVm = LocalMainViewModel.current
     val ruleSummary by ruleSummaryFlow.collectAsState()
     val appInfoCache by appInfoMapFlow.collectAsState()
@@ -56,15 +59,15 @@ fun SlowGroupPage() {
                         mainVm.popPage()
                     })
                 },
-                title = { Text(text = "缓慢查询") },
+                title = { Text(text = pageResources.getString(R.string.i18n_pages_slow_queries)) },
                 actions = {
                     PerfIconButton(imageVector = PerfIcon.Info, onClick = throttle {
                         mainVm.dialogFlow.updateDialogOptions(
-                            title = "缓慢查询",
+                            title = pageResources.getString(R.string.i18n_pages_slow_queries),
                             text = arrayOf(
-                                "任意单个规则同时满足以下 3 个条件即判定为缓慢查询",
-                                "1. 选择器右侧无法快速查询且不是主动查询, 或内部使用<<且无法快速查询\n2. preKeys 为空\n3. matchTime 为空或大于 10s",
-                                "缓慢查询可能导致触发缓慢或更多耗电, 一些可能优化的建议操作\n1. 降低选择器获取新节点次数\n2. 降低或限制规则查询时间或次数"
+                                pageResources.getString(R.string.i18n_pages_a_rule_is_classified_as_slow),
+                                pageResources.getString(R.string.i18n_pages_1_its_rightmost_selector_cannot_use),
+                                pageResources.getString(R.string.i18n_pages_slow_queries_can_delay_actions_and)
                             ).joinToString("\n\n"),
                         )
                     })
@@ -91,7 +94,7 @@ fun SlowGroupPage() {
                         })
                         .itemPadding(),
                     title = group.name,
-                    desc = "${rule.rawSubs.name}/全局规则"
+                    desc = pageResources.getString(R.string.i18n_pages_global_rules_859b3c, rule.rawSubs.displayName)
                 )
             }
             items(
@@ -110,14 +113,14 @@ fun SlowGroupPage() {
                             )
                         })
                         .itemPadding(),
-                    title = group.name,
-                    desc = "${rule.rawSubs.name}/应用规则/${appInfoCache[rule.app.id]?.name ?: rule.app.name ?: rule.app.id}"
+                    title = builtInRulePreset(rule.subsItem.id, rule.app.id, group)?.displayGroupName ?: group.name,
+                    desc = pageResources.getString(R.string.i18n_pages_app_rules, rule.rawSubs.displayName, appInfoCache[rule.app.id]?.name ?: rule.app.name ?: rule.app.id)
                 )
             }
             item(ListPlaceholder.KEY, ListPlaceholder.TYPE) {
                 Spacer(modifier = Modifier.height(EmptyHeight))
                 if (ruleSummary.slowGroupCount == 0) {
-                    EmptyText(text = "暂无规则")
+                    EmptyText(text = pageResources.getString(R.string.i18n_pages_no_rules))
                 }
             }
         }

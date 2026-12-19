@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name" formatted="false">SwipeGap-debug</string>
+    <string name="import_backup" formatted="false">导入备份-debug</string>
+    <string name="capture_snapshot" formatted="false">捕获快照-debug</string>
+    <string name="http_server" formatted="false">HTTP服务-debug</string>
+    <string name="snapshot_button" formatted="false">快照按钮-debug</string>
+    <string name="rule_match" formatted="false">规则匹配-debug</string>
+    <string name="record_activity" formatted="false">界面服务-debug</string>
+    <string name="record_a11y_event" formatted="false">事件服务-debug</string>
+</resources>

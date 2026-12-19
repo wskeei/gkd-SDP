@@ -1,5 +1,6 @@
 package io.github.wskeei.swipegap.a11y
 
+import io.github.wskeei.swipegap.R
 import android.os.SystemClock
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
@@ -143,7 +144,7 @@ object AppBlockerEngine {
             val result = showBlockerOverlay(
                 packageName = packageName,
                 visitId = visit.id,
-                message = message ?: "这真的重要吗？",
+                message = message ?: app.getString(R.string.i18n_overlay_does_this_really_matter_right_now),
                 rule = blockingRule,
                 owner = owner,
             )

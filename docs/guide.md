@@ -1,5 +1,7 @@
 # SwipeGap 使用指南
 
+[English](guide.en.md) · 中文
+
 先选一个你想调整的场景，例如「不想从聊天切进连续推荐，但还想正常收发消息」。只启用与这个场景有关的规则，再检查是否影响其他页面。
 
 [无障碍](#accessibility) · [订阅](#subscriptions) · [选择器](#selectors) · [卡顿与耗电](#performance) · [快照](#snapshots) · [命令授权](#authorization) · [Shizuku](#shizuku) · [本地 HTTP 服务](#local-service)

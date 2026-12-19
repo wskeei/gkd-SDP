@@ -1,5 +1,8 @@
 package io.github.wskeei.swipegap.data
 
+import io.github.wskeei.swipegap.R
+import io.github.wskeei.swipegap.util.localizedCoreText
+
 import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Entity
@@ -91,7 +94,7 @@ data class FocusSession(
             endTime = 0,
             whitelistApps = "[]",
             legacyWechatWhitelistJson = "[]",
-            interceptMessage = "专注当下",
+            interceptMessage = localizedCoreText(R.string.i18n_core_stay_focused),
             isManual = false,
             isLocked = false,
             lockEndTime = 0

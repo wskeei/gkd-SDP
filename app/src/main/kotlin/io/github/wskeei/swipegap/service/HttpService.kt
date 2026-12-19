@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.service
 
+import io.github.wskeei.swipegap.app
+import io.github.wskeei.swipegap.R
 import android.app.Service
 import android.content.Intent
 import android.util.Log
@@ -76,7 +78,7 @@ class HttpService : Service(), OnSimpleLife by DefaultSimpleLifeImpl() {
     init {
         useLogLifecycle()
         useAliveFlow(isRunning)
-        useAliveToast("HTTP服务")
+        useAliveToast(app.getString(R.string.i18n_overlay_http_service))
         StopServiceReceiver.autoRegister()
         onCreated {
             scope.launchTry(Dispatchers.IO) {
@@ -101,21 +103,21 @@ class HttpService : Service(), OnSimpleLife by DefaultSimpleLifeImpl() {
                         value = null
                     }
                     if (!isPortAvailable(port)) {
-                        toast("端口 $port 被占用，请更换后重试")
+                        toast(app.getString(R.string.i18n_overlay_port_is_already_in_use_choose_another_port_and_try_again, port))
                         stopSelf()
                         return@collect
                     }
                     httpServerFlow.value = try {
                         scope.createServer(port).apply { start() }
                     } catch (e: Exception) {
-                        toast("HTTP服务启动失败:${e.stackTraceToString()}")
+                        toast(app.getString(R.string.i18n_overlay_could_not_start_the_http_service, e.stackTraceToString()))
                         LogUtils.d("HTTP服务启动失败", e)
                         null
                     }
                     if (httpServerFlow.value == null) {
                         stopSelf()
                     } else if (isReboot) {
-                        toast("HTTP服务重启成功")
+                        toast(app.getString(R.string.i18n_overlay_http_service_restarted))
                     }
                 }
             }
@@ -179,7 +181,7 @@ private fun CoroutineScope.createServer(port: Int) = embeddedServer(CIO, port) {
                 val data = call.receive<ReqId>()
                 val fp = SnapshotExt.snapshotFile(data.id)
                 if (!fp.exists()) {
-                    throw RpcError("对应快照不存在")
+                    throw RpcError(app.getString(R.string.i18n_overlay_snapshot_not_found))
                 }
                 call.respondFile(fp)
             }
@@ -187,7 +189,7 @@ private fun CoroutineScope.createServer(port: Int) = embeddedServer(CIO, port) {
                 val data = call.receive<ReqId>()
                 val fp = SnapshotExt.screenshotFile(data.id)
                 if (!fp.exists()) {
-                    throw RpcError("对应截图不存在")
+                    throw RpcError(app.getString(R.string.i18n_overlay_screenshot_not_found))
                 }
                 call.respondFile(fp)
             }
@@ -211,9 +213,9 @@ private fun CoroutineScope.createServer(port: Int) = embeddedServer(CIO, port) {
                 if (snapshot != null) {
                     SnapshotExt.removeSnapshot(data.id)
                     DbSet.snapshotDao.delete(snapshot)
-                    call.respond(RpcOk("快照删除成功"))
+                    call.respond(RpcOk(app.getString(R.string.i18n_overlay_snapshot_deleted)))
                 } else {
-                    throw RpcError("快照不存在或已被删除")
+                    throw RpcError(app.getString(R.string.i18n_overlay_snapshot_not_found_or_already_deleted))
                 }
             }
             post("/updateSubscription") {
@@ -221,7 +223,7 @@ private fun CoroutineScope.createServer(port: Int) = embeddedServer(CIO, port) {
                     RawSubscription.parse(call.receiveText(), json5 = false)
                         .copy(
                             id = LOCAL_HTTP_SUBS_ID,
-                            name = "内存订阅",
+                            name = "内存订阅", // Canonical name; display labels are resolved from LOCAL_HTTP_SUBS_ID.
                             version = 0,
                         )
                 updateSubscription(subscription)

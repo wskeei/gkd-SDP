@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui.component
 
+import io.github.wskeei.swipegap.R
+
 import android.webkit.URLUtil
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -15,6 +17,7 @@ import io.github.wskeei.swipegap.util.throttle
 fun TextDialog(
     textFlow: MutableStateFlow<String?>
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val text = textFlow.collectAsState().value
     if (text != null) {
         val isUri = remember(text) { URLUtil.isNetworkUrl(text) }
@@ -24,7 +27,7 @@ fun TextDialog(
         LiquidGlassAlertDialog(
             onDismissRequest = onDismissRequest,
             title = {
-                Text(text = if (isUri) "查看链接" else "查看文本")
+                Text(text = if (isUri) pageResources.getString(R.string.i18n_pages_view_link) else pageResources.getString(R.string.i18n_pages_view_text))
             },
             text = {
                 CopyTextCard(text = text)
@@ -35,11 +38,11 @@ fun TextDialog(
                         onDismissRequest()
                         openUri(text)
                     }) {
-                        Text(text = "打开")
+                        Text(text = pageResources.getString(R.string.i18n_pages_open_65fc81))
                     }
                 } else {
                     TextButton(onClick = onDismissRequest) {
-                        Text(text = "关闭")
+                        Text(text = pageResources.getString(R.string.i18n_pages_close))
                     }
                 }
             },

@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.util
 
+import io.github.wskeei.swipegap.R
+
 object SelfControlRuntimeReadiness {
     enum class Issue {
         None,
@@ -31,7 +33,7 @@ object SelfControlRuntimeReadiness {
         }
         return Status(
             mode = mode,
-            modeLabel = mode?.label ?: "未选择",
+            modeLabel = mode?.label ?: localizedCoreText(R.string.i18n_core_not_selected),
             connected = connected,
             overlayPermission = overlayPermission,
             ready = issue == Issue.None,

@@ -1,5 +1,6 @@
 package io.github.wskeei.swipegap.a11y
 
+import io.github.wskeei.swipegap.R
 import android.accessibilityservice.AccessibilityService
 import android.graphics.Bitmap
 import android.os.SystemClock
@@ -707,15 +708,15 @@ class A11yRuleEngine(val service: A11yCommonImpl) {
         suspend fun screenshot(): Bitmap? = service?.screenshot()
 
         suspend fun execAction(gkdAction: GkdAction): ActionResult {
-            val selector = Selector.parseOrNull(gkdAction.selector) ?: throw RpcError("非法选择器")
+            val selector = Selector.parseOrNull(gkdAction.selector) ?: throw RpcError(app.getString(R.string.i18n_overlay_invalid_selector))
             runCatching { selector.checkType(typeInfo) }.exceptionOrNull()?.let {
-                throw RpcError("选择器类型错误:${it.message}")
+                throw RpcError(app.getString(R.string.i18n_overlay_wrong_selector_type, it.message))
             }
-            val s = instance ?: throw RpcError("服务未连接")
-            val a = s.safeActiveWindow ?: throw RpcError("界面没有节点信息")
+            val s = instance ?: throw RpcError(app.getString(R.string.i18n_overlay_service_disconnected))
+            val a = s.safeActiveWindow ?: throw RpcError(app.getString(R.string.i18n_overlay_no_accessibility_nodes_on_this_screen))
             val targetNode = A11yContext(s, interruptable = false).querySelfOrSelector(
                 a, selector, MatchOption(fastQuery = gkdAction.fastQuery)
-            ) ?: throw RpcError("没有查询到节点")
+            ) ?: throw RpcError(app.getString(R.string.i18n_overlay_no_matching_node_found))
             return withContext(Dispatchers.IO) {
                 ActionPerformer
                     .getAction(gkdAction.action ?: ActionPerformer.None.action)

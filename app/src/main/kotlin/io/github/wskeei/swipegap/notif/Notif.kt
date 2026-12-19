@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.notif
 
+import io.github.wskeei.swipegap.util.localizedCoreText
+
 import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.PendingIntent
@@ -87,7 +89,7 @@ data class Notif(
             )
             notification
                 .setDeleteIntent(deleteIntent)
-                .addAction(0, "停止", deleteIntent)
+                .addAction(0, localizedCoreText(R.string.i18n_core_stop), deleteIntent)
         }
         return notification.build()
     }
@@ -111,78 +113,76 @@ data class Notif(
     }
 }
 
-val abNotif by lazy {
-    Notif(
+val abNotif: Notif get() = Notif(
         id = 100,
         title = META.appName,
-        text = "无障碍正在运行",
-    )
-}
+        text = localizedCoreText(R.string.i18n_core_accessibility_service_is_running),
+)
 
-val screenshotNotif = Notif(
+val screenshotNotif: Notif get() = Notif(
     id = 101,
-    title = "截屏服务正在运行",
-    text = "保存快照时截取屏幕",
+    title = localizedCoreText(R.string.i18n_core_screen_capture_service_is_running),
+    text = localizedCoreText(R.string.i18n_core_capture_the_screen_when_saving_a_snapshot),
     uri = "swipegap://page/1",
     stopService = ScreenshotService::class,
 )
 
-val buttonNotif = Notif(
+val buttonNotif: Notif get() = Notif(
     id = 102,
-    title = "快照按钮服务正在运行",
-    text = "点击按钮捕获快照",
+    title = localizedCoreText(R.string.i18n_core_snapshot_button_is_running),
+    text = localizedCoreText(R.string.i18n_core_tap_the_button_to_capture_a_snapshot),
     uri = "swipegap://page/1",
     stopService = ButtonService::class,
 )
 
-val httpNotif = Notif(
+val httpNotif: Notif get() = Notif(
     id = 103,
-    title = "HTTP服务正在运行",
+    title = localizedCoreText(R.string.i18n_core_http_service_is_running),
     uri = "swipegap://page/1",
     stopService = HttpService::class,
 )
 
-val exposeNotif = Notif(
+val exposeNotif: Notif get() = Notif(
     id = 104,
-    title = "运行外部调用任务中",
-    text = "任务完成后自动关闭",
+    title = localizedCoreText(R.string.i18n_core_running_an_external_task),
+    text = localizedCoreText(R.string.i18n_core_closes_automatically_when_the_task_finishes),
 )
 
-val snapshotNotif = Notif(
+val snapshotNotif: Notif get() = Notif(
     channel = NotifChannel.Snapshot,
     id = 105,
-    title = "快照已保存",
+    title = localizedCoreText(R.string.i18n_core_snapshot_saved),
     ongoing = false,
     autoCancel = true,
     uri = "swipegap://page/2",
 )
 
-val recordNotif = Notif(
+val recordNotif: Notif get() = Notif(
     id = 106,
-    title = "记录服务正在运行",
+    title = localizedCoreText(R.string.i18n_core_logging_service_is_running),
     uri = "swipegap://page/1",
     stopService = ActivityService::class,
 )
 
-val eventNotif = Notif(
+val eventNotif: Notif get() = Notif(
     id = 107,
-    title = "事件服务正在运行",
+    title = localizedCoreText(R.string.i18n_core_event_service_is_running),
     uri = "swipegap://page/1",
     stopService = EventService::class,
 )
 
-val trackNotif = Notif(
+val trackNotif: Notif get() = Notif(
     id = 108,
-    title = "轨迹服务正在运行",
+    title = localizedCoreText(R.string.i18n_core_activity_tracking_is_running),
     uri = "swipegap://page?tab=3",
     stopService = TrackService::class,
 )
 
-val focusEndNotif = Notif(
+val focusEndNotif: Notif get() = Notif(
     channel = NotifChannel.FocusMode,
     id = 109,
-    title = "专注结束",
-    text = "专注时间已结束，做得很好！",
+    title = localizedCoreText(R.string.i18n_core_focus_session_ended),
+    text = localizedCoreText(R.string.i18n_core_your_focus_session_is_complete_well_done),
     ongoing = false,
     autoCancel = true,
 )

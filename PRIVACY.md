@@ -1,5 +1,7 @@
 # Privacy Notes
 
+[English](PRIVACY.en.md) · 中文
+
 Last updated: 2026-12-13
 
 本文说明 SwipeGap 当前代码和权限模型下的隐私边界，不是对所有 Android/OEM 行为的绝对保证。具体实现变化时必须同步更新本文。

@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap
 
+import io.github.wskeei.swipegap.util.localizedCoreText
+
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
@@ -247,7 +249,7 @@ class MainActivity : ComponentActivity() {
             type = contentType
         }).data?.data
         if (u == null) {
-            toast("未选择文件")
+            toast(localizedCoreText(R.string.i18n_core_no_file_selected))
         }
         return u
     }
@@ -411,7 +413,7 @@ class MainActivity : ComponentActivity() {
         if (META.isGkdChannel && storeFlow.value.accessibilityGuardEnabled &&
             !canDrawOverlaysState.updateAndGet()
         ) {
-            toast("无障碍权限守护需要悬浮窗权限，请重新授权")
+            toast(localizedCoreText(R.string.i18n_core_accessibility_guard_needs_permission_to_display_over_other_apps))
         }
         if (topActivityFlow.value.appId != META.appId) {
             synchronized(topActivityFlow) {
@@ -486,14 +488,14 @@ private fun ShizukuErrorDialog(stateFlow: MutableStateFlow<Throwable?>) {
         val installed = appInfoCache.contains(shizukuAppId)
         LiquidGlassAlertDialog(
             onDismissRequest = { stateFlow.value = null },
-            title = { Text(text = "授权错误") },
+            title = { Text(text = localizedCoreText(R.string.i18n_core_authorization_error)) },
             text = {
                 Column {
                     Text(
                         text = if (installed) {
-                            "Shizuku 授权失败，请检查是否运行"
+                            localizedCoreText(R.string.i18n_core_shizuku_authorization_failed_check_that_shizuku_is_running)
                         } else {
-                            "Shizuku 授权失败，检测到 Shizuku 未安装，请先下载后安装，如果你是通过其它方式授权，请忽略此提示自行查找原因"
+                            localizedCoreText(R.string.i18n_core_shizuku_authorization_failed_install_shizuku_first_if_you_use_a)
                         }
                     )
                     Spacer(modifier = Modifier.height(8.dp))
@@ -536,20 +538,20 @@ private fun ShizukuErrorDialog(stateFlow: MutableStateFlow<Throwable?>) {
                         stateFlow.value = null
                         openApp(shizukuAppId)
                     }) {
-                        Text(text = "打开 Shizuku")
+                        Text(text = localizedCoreText(R.string.i18n_core_open_shizuku))
                     }
                 } else {
                     TextButton(onClick = {
                         stateFlow.value = null
                         openUri(ProjectLinks.SHIZUKU)
                     }) {
-                        Text(text = "查看下载说明")
+                        Text(text = localizedCoreText(R.string.i18n_core_view_download_instructions))
                     }
                 }
             },
             dismissButton = {
                 TextButton(onClick = { stateFlow.value = null }) {
-                    Text(text = "我知道了")
+                    Text(text = localizedCoreText(R.string.i18n_core_got_it))
                 }
             }
         )
@@ -572,17 +574,17 @@ fun AccessRestrictedSettingsDlg() {
     val isA11yPage = mainVm.topRoute is AuthA11yRoute
     LaunchedEffect(isA11yPage, accessRestrictedSettingsShow) {
         if (isA11yPage && accessRestrictedSettingsShow && !a11yRunning) {
-            toast("请重新授权以解除限制")
+            toast(localizedCoreText(R.string.i18n_core_grant_access_again_to_remove_the_restriction))
             accessRestrictedSettingsShowFlow.value = false
         }
     }
     if (accessRestrictedSettingsShow && !isA11yPage && !a11yRunning) {
         LiquidGlassAlertDialog(
             title = {
-                Text(text = "权限受限")
+                Text(text = localizedCoreText(R.string.i18n_core_permission_restricted))
             },
             text = {
-                Text(text = "当前操作权限「访问受限设置」已被限制, 请先解除限制")
+                Text(text = localizedCoreText(R.string.i18n_core_android_is_blocking_access_to_restricted_settings_allow_restric))
             },
             onDismissRequest = {
                 accessRestrictedSettingsShowFlow.value = false
@@ -592,14 +594,14 @@ fun AccessRestrictedSettingsDlg() {
                     accessRestrictedSettingsShowFlow.value = false
                     mainVm.openUrl(ProjectLinks.ACCESSIBILITY)
                 }) {
-                    Text(text = "查看说明")
+                    Text(text = localizedCoreText(R.string.i18n_core_view_instructions))
                 }
             },
             dismissButton = {
                 TextButton({
                     accessRestrictedSettingsShowFlow.value = false
                 }) {
-                    Text(text = "关闭")
+                    Text(text = localizedCoreText(R.string.i18n_core_close))
                 }
             },
         )
@@ -613,15 +615,15 @@ fun UiAutomationAlreadyRegisteredDlg() {
             onDismissRequest = {
                 automationRegisteredExceptionFlow.value = null
             },
-            title = { Text(text = "启动失败") },
+            title = { Text(text = localizedCoreText(R.string.i18n_core_could_not_start)) },
             text = {
-                Text(text = "自动化服务启动失败，检测到自动化服务已被其他应用占用，请先关闭已有服务后重试\n\n注：自动化服务只能同时运行一个，请确保没有其他应用或测试框架占用后再启动")
+                Text(text = localizedCoreText(R.string.i18n_core_another_app_or_test_framework_is_using_the_automation_service_s))
             },
             confirmButton = {
                 TextButton(onClick = {
                     automationRegisteredExceptionFlow.value = null
                 }) {
-                    Text(text = "我知道了")
+                    Text(text = localizedCoreText(R.string.i18n_core_got_it))
                 }
             }
         )

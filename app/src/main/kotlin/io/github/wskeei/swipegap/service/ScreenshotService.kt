@@ -1,5 +1,6 @@
 package io.github.wskeei.swipegap.service
 
+import io.github.wskeei.swipegap.R
 import android.app.Service
 import android.content.Intent
 import coil3.Bitmap
@@ -37,7 +38,7 @@ class ScreenshotService : Service(), OnSimpleLife by DefaultSimpleLifeImpl() {
     init {
         useLogLifecycle()
         useAliveFlow(isRunning)
-        useAliveToast("截屏服务")
+        useAliveToast(app.getString(R.string.i18n_overlay_screen_capture_service))
         StopServiceReceiver.autoRegister()
         onCreated { screenshotNotif.notifyService() }
         onCreated { instance = this }

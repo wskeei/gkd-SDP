@@ -51,7 +51,7 @@ class OverlayRedesignContractTest {
         assertTrue(src.contains("private var savedPillPosition:"))
         assertTrue(src.contains("restorePillLayoutParams(params)"))
         assertTrue(src.contains("windowInsetsPadding(WindowInsets.safeDrawing)"))
-        assertTrue(src.contains("本次申请理由"))
+        assertTrue(src.contains("R.string.i18n_overlay_reason_for_this_request"))
     }
 
     @Test
@@ -70,7 +70,7 @@ class OverlayRedesignContractTest {
 
         assertFalse(src.contains("Handler(Looper.getMainLooper())"))
         assertTrue(src.contains("AppBlockerExit("))
-        assertTrue(src.contains("返回桌面"))
+        assertTrue(src.contains("R.string.i18n_overlay_go_home"))
     }
 
     @Test

@@ -70,6 +70,7 @@ data class SubsCategoryRoute(val subsItemId: Long) : NavKey
 
 @Composable
 fun SubsCategoryPage(@Suppress("unused") route: SubsCategoryRoute) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val mainVm = LocalMainViewModel.current
 
     val vm = viewModel { SubsCategoryVm(route) }
@@ -88,18 +89,18 @@ fun SubsCategoryPage(@Suppress("unused") route: SubsCategoryRoute) {
             )
         }, title = {
             TowLineText(
-                title = subs.name,
-                subtitle = "规则类别",
+                title = subs.displayName,
+                subtitle = pageResources.getString(R.string.i18n_pages_rule_categories),
                 modifier = Modifier.noRippleClickable(onClick = { scrollKey.intValue++ })
             )
         }, actions = {
             PerfIconButton(imageVector = PerfIcon.Info, onClick = throttle {
                 mainVm.dialogFlow.updateDialogOptions(
-                    title = "类别说明",
+                    title = pageResources.getString(R.string.i18n_pages_about_categories),
                     text = arrayOf(
-                        "类别会捕获以当前类别开头的所有应用规则, 因此可调整类别开关(分类手动配置)来批量开关规则",
-                        "规则开关优先级为:\n规则手动配置 > 分类手动配置 > 分类默认 > 规则默认",
-                        "因此如果手动开关了规则(规则手动配置), 则该规则不会被批量开关, 可通过点击类别-重置规则开关, 来移除类别下所有规则手动配置",
+                        pageResources.getString(R.string.i18n_pages_a_category_includes_all_app_rules),
+                        pageResources.getString(R.string.i18n_pages_switch_priority_nindividual_rule_override_category),
+                        pageResources.getString(R.string.i18n_pages_a_rule_you_turned_on_or),
                     ).joinToString("\n\n"),
                 )
             })
@@ -128,7 +129,7 @@ fun SubsCategoryPage(@Suppress("unused") route: SubsCategoryRoute) {
             item(ListPlaceholder.KEY, ListPlaceholder.TYPE) {
                 Spacer(modifier = Modifier.height(EmptyHeight))
                 if (categories.isEmpty()) {
-                    EmptyText(text = "暂无类别")
+                    EmptyText(text = pageResources.getString(R.string.i18n_pages_no_categories))
                 }
             }
         }
@@ -150,6 +151,7 @@ private fun CategoryItemCard(
     category: RawSubscription.RawCategory,
     categoryConfig: CategoryConfig?,
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val mainVm = LocalMainViewModel.current
     Card(
         onClick = {
@@ -188,7 +190,7 @@ private fun CategoryItemCard(
                     )
                 } else {
                     Text(
-                        text = "暂无规则",
+                        text = pageResources.getString(R.string.i18n_pages_no_rules),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                     )
@@ -228,12 +230,13 @@ fun UpsertCategoryDialog(
     category: RawSubscription.RawCategory?,
     onDismissRequest: () -> Unit,
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     var nameValue by remember { mutableStateOf(category?.name ?: "") }
     var descValue by remember { mutableStateOf(category?.desc ?: "") }
     val onClick = appScope.launchAsFn {
         if (category != null) {
             if (subs.categories.any { c -> c.key != category.key && c.name == nameValue }) {
-                error("不可添加同名类别")
+                error(pageResources.getString(R.string.i18n_pages_a_category_with_this_name_already))
             }
             onDismissRequest()
             val changed = category.name != nameValue || (category.desc ?: "") != descValue
@@ -246,13 +249,13 @@ fun UpsertCategoryDialog(
                         )
                     })
                 )
-                toast("更新成功")
+                toast(pageResources.getString(R.string.i18n_pages_updated))
             } else {
-                toast("未修改")
+                toast(pageResources.getString(R.string.i18n_pages_no_changes))
             }
         } else {
             if (subs.categories.any { c -> c.name == nameValue }) {
-                error("不可添加同名类别")
+                error(pageResources.getString(R.string.i18n_pages_a_category_with_this_name_already))
             }
             onDismissRequest()
             updateSubscription(
@@ -266,7 +269,7 @@ fun UpsertCategoryDialog(
                     add(c)
                 })
             )
-            toast("添加成功")
+            toast(pageResources.getString(R.string.i18n_pages_added_6950d0))
         }
     }
     FullscreenDialog(onDismissRequest = onDismissRequest) {
@@ -279,7 +282,7 @@ fun UpsertCategoryDialog(
                             onClick = throttle(onDismissRequest),
                         )
                     },
-                    title = { Text(text = if (category == null) "添加类别" else "编辑类别") },
+                    title = { Text(text = if (category == null) pageResources.getString(R.string.i18n_pages_add_category) else pageResources.getString(R.string.i18n_pages_edit_category)) },
                     actions = {
                         PerfIconButton(
                             imageVector = PerfIcon.Save,
@@ -296,22 +299,22 @@ fun UpsertCategoryDialog(
                     .padding(horizontal = 16.dp),
             ) {
                 LiquidGlassTextField(
-                    label = { Text("类别名称") },
+                    label = { Text(pageResources.getString(R.string.i18n_pages_category_name)) },
                     value = nameValue,
                     onValueChange = { nameValue = it.trim() },
                     modifier = Modifier
                         .fillMaxWidth()
                         .autoFocus(),
-                    placeholder = { Text(text = "请输入类别名称") },
+                    placeholder = { Text(text = pageResources.getString(R.string.i18n_pages_enter_a_category_name)) },
                     singleLine = true,
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 LiquidGlassTextField(
-                    label = { Text("类别描述") },
+                    label = { Text(pageResources.getString(R.string.i18n_pages_category_description)) },
                     value = descValue,
                     onValueChange = { descValue = it.trim() },
                     modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text(text = "请输入类别描述") },
+                    placeholder = { Text(text = pageResources.getString(R.string.i18n_pages_enter_a_category_description)) },
                     singleLine = true,
                 )
             }

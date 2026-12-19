@@ -26,10 +26,12 @@ import kotlin.math.abs
  */
 object HomeDashboardPolicy {
 
-    enum class BreakdownTab(val label: String) {
-        InterceptSources("拦截来源"),
-        TopApps("高频应用"),
-        RequestTags("申请标签"),
+    enum class BreakdownTab(private val phrase: HomePhrase) {
+        InterceptSources(HomePhrase.BLOCK_SOURCES),
+        TopApps(HomePhrase.FREQUENT_APPS),
+        RequestTags(HomePhrase.REQUEST_TAGS);
+
+        val label: String get() = phrase.text()
     }
 
     enum class SliceAccent {
@@ -139,11 +141,11 @@ object HomeDashboardPolicy {
         fun breakdownSemanticSummary(tab: BreakdownTab): String {
             val slices = slicesFor(tab)
             if (slices.isEmpty()) {
-                return "${range.label}${tab.label}暂无本地记录。"
+                return HomePhrase.NO_LOCAL_RECORDS.text(range.label, tab.label)
             }
             val total = slices.sumOf { it.count }
-            val parts = slices.joinToString("；") { "${it.label} ${it.count} 次（${it.shareText}）" }
-            return "${range.label}${tab.label}共 $total 次：$parts。"
+            val parts = slices.joinToString(HomePhrase.LIST_SEPARATOR.text()) { HomePhrase.OCCURRENCES_ALT.text(it.label, it.count, it.shareText) }
+            return HomePhrase.TOTAL_ALT.text(range.label, tab.label, total, parts)
         }
     }
 
@@ -154,13 +156,13 @@ object HomeDashboardPolicy {
         val hours: IntRange,
     )
 
-    private val todayPeriods = listOf(
-        TodayPeriodBucket("dawn", "凌晨", "凌晨 (00:00–05:00)", 0..4),
-        TodayPeriodBucket("morning", "上午", "上午 (05:00–11:00)", 5..10),
-        TodayPeriodBucket("noon", "午间", "午间 (11:00–14:00)", 11..13),
-        TodayPeriodBucket("afternoon", "下午", "下午 (14:00–18:00)", 14..17),
-        TodayPeriodBucket("evening", "晚间", "晚间 (18:00–21:00)", 18..20),
-        TodayPeriodBucket("night", "夜间", "夜间 (21:00–24:00)", 21..23),
+    private val todayPeriods get() = listOf(
+        TodayPeriodBucket("dawn", HomePhrase.EARLY_MORNING.text(), HomePhrase.EARLY_MORNING_00_00_05_00.text(), 0..4),
+        TodayPeriodBucket("morning", HomePhrase.MORNING.text(), HomePhrase.MORNING_05_00_11_00.text(), 5..10),
+        TodayPeriodBucket("noon", HomePhrase.MIDDAY.text(), HomePhrase.MIDDAY_11_00_14_00.text(), 11..13),
+        TodayPeriodBucket("afternoon", HomePhrase.AFTERNOON.text(), HomePhrase.AFTERNOON_14_00_18_00.text(), 14..17),
+        TodayPeriodBucket("evening", HomePhrase.EVENING.text(), HomePhrase.EVENING_18_00_21_00.text(), 18..20),
+        TodayPeriodBucket("night", HomePhrase.NIGHT.text(), HomePhrase.NIGHT_21_00_24_00.text(), 21..23),
     )
 
     private val shortDateFormatter = DateTimeFormatter.ofPattern("MM-dd", Locale.ROOT)
@@ -293,10 +295,10 @@ object HomeDashboardPolicy {
             interceptEvents = inRangeInterceptEvents,
         )
         val barTextRows = barColumns.map { col ->
-            "${col.fullLabel}：使用申请 ${col.requestCount} 次，拦截 ${col.interceptCount} 次"
+            HomePhrase.REQUESTS_BLOCKS.text(col.fullLabel, col.requestCount, col.interceptCount)
         }
-        val barSemanticSummary = "${range.label}节律柱状图，共 ${barColumns.size} 个时段，" +
-            "合计使用申请 ${inRangeUsageRows.size} 次、拦截 ${inRangeInterceptEvents.size} 次、劝退 $resistedCount 次、自动执行 $autoActionCount 次。"
+        val barSemanticSummary = HomePhrase.ACTIVITY_ACROSS_PERIODS.text(range.label, barColumns.size) +
+            HomePhrase.REQUESTS_BLOCKS_ABANDONED_AUTOMATIC_ACTIONS.text(inRangeUsageRows.size, inRangeInterceptEvents.size, resistedCount, autoActionCount)
 
         val interceptSourceSlices = buildInterceptSourceSlices(inRangeInterceptEvents)
         val topAppSlices = buildTopAppSlices(inRangeUsageRows, inRangeInterceptEvents, appNameResolver)
@@ -332,7 +334,7 @@ object HomeDashboardPolicy {
         val peakLabel = when {
             usageGuardPolicySummary.riskPeriod.count > 0 -> usageGuardPolicySummary.riskPeriod.label
             peakBucket != null -> peakBucket.label
-            else -> "平稳"
+            else -> HomePhrase.STEADY.text()
         }
         val peakCount = when {
             usageGuardPolicySummary.riskPeriod.count > 0 -> usageGuardPolicySummary.riskPeriod.count
@@ -342,8 +344,8 @@ object HomeDashboardPolicy {
         val peakHint = when {
             inRangeUsageRows.isNotEmpty() -> widgetSummary.hint
             inRangeInterceptEvents.isNotEmpty() && peakBucket != null ->
-                "${peakBucket.label}拦截相对集中，可结合时段检查规则。"
-            else -> "所选范围暂无高频打断记录。"
+                HomePhrase.MOST_BLOCKS_OCCURRED_IN_THE_PERIOD_CONSIDER.text(peakBucket.label)
+            else -> HomePhrase.NO_FREQUENT_INTERRUPTIONS_IN_THE_SELECTED_RANGE.text()
         }
 
         val ratioDelta = usageSummary.comparison.ratioDelta
@@ -434,7 +436,7 @@ object HomeDashboardPolicy {
                     BarColumn(
                         key = date.toString(),
                         label = label,
-                        fullLabel = "$label（${weekdayZh(date)}）",
+                        fullLabel = HomePhrase.DATE_WITH_WEEKDAY.text(label, weekdayLabel(date)),
                         requestCount = reqByDate[date] ?: 0,
                         interceptCount = intByDate[date] ?: 0,
                     )
@@ -482,10 +484,10 @@ object HomeDashboardPolicy {
         val total = events.size.toDouble()
         val counts = events.groupingBy { it.eventKind }.eachCount()
         val definitions = listOf(
-            Triple(SelfControlAttempt.KIND_APP_BLOCKER, "应用拦截", SliceAccent.Primary),
-            Triple(SelfControlAttempt.KIND_SELECTOR_INTERCEPT, "选择器拦截", SliceAccent.Violet),
-            Triple(SelfControlAttempt.KIND_FOCUS_INTERCEPT, "专注拦截", SliceAccent.Tertiary),
-            Triple(SelfControlAttempt.KIND_URL_INTERCEPT, "网址拦截", SliceAccent.Secondary),
+            Triple(SelfControlAttempt.KIND_APP_BLOCKER, HomePhrase.APP_BLOCKING.text(), SliceAccent.Primary),
+            Triple(SelfControlAttempt.KIND_SELECTOR_INTERCEPT, HomePhrase.SELECTOR_BLOCK.text(), SliceAccent.Violet),
+            Triple(SelfControlAttempt.KIND_FOCUS_INTERCEPT, HomePhrase.FOCUS_BLOCK.text(), SliceAccent.Tertiary),
+            Triple(SelfControlAttempt.KIND_URL_INTERCEPT, HomePhrase.WEBSITE_BLOCKING.text(), SliceAccent.Secondary),
         )
         return definitions.mapNotNull { (kind, label, accent) ->
             val count = counts[kind] ?: 0
@@ -519,7 +521,7 @@ object HomeDashboardPolicy {
                 resolved != null -> resolved
                 raw.isNotEmpty() -> raw
                 row.appId.isNotBlank() -> row.appId.trim()
-                else -> "未知应用"
+                else -> HomePhrase.UNKNOWN_APP.text()
             }
             labelCounts[label] = (labelCounts[label] ?: 0) + 1
         }
@@ -535,7 +537,7 @@ object HomeDashboardPolicy {
                 resolved != null -> resolved
                 raw.isNotEmpty() -> raw
                 event.subjectId.isNotBlank() -> event.subjectId.trim()
-                else -> "未知目标"
+                else -> HomePhrase.UNKNOWN_TARGET.text()
             }
             labelCounts[label] = (labelCounts[label] ?: 0) + 1
         }
@@ -587,7 +589,7 @@ object HomeDashboardPolicy {
         val otherShare = (otherCount / total).toFloat().coerceIn(0f, 1f)
         return top + RingSlice(
             key = "${keyPrefix}__other",
-            label = "其他",
+            label = HomePhrase.OTHER.text(),
             count = otherCount,
             share = otherShare,
             shareText = formatPercent(otherShare),
@@ -604,7 +606,7 @@ object HomeDashboardPolicy {
 
     private fun formatRatioDelta(delta: Double?): String = when {
         delta == null || !delta.isFinite() -> "—"
-        delta == 0.0 -> "持平"
+        delta == 0.0 -> HomePhrase.NO_CHANGE.text()
         delta > 0.0 -> "+${formatRatio(delta)}"
         else -> "-${formatRatio(abs(delta))}"
     }
@@ -614,7 +616,7 @@ object HomeDashboardPolicy {
 
     private fun formatDurationDelta(deltaMs: Long?): String = when {
         deltaMs == null -> "—"
-        deltaMs == 0L -> "持平"
+        deltaMs == 0L -> HomePhrase.NO_CHANGE.text()
         deltaMs > 0L -> "+${SelfControlIntervalPolicy.formatDurationCompact(deltaMs)}"
         else -> "-${SelfControlIntervalPolicy.formatDurationCompact(abs(deltaMs))}"
     }
@@ -622,13 +624,13 @@ object HomeDashboardPolicy {
     private fun formatPercent(share: Float): String =
         "${"%.1f".format(Locale.ROOT, (share * 100f).coerceIn(0f, 100f))}%"
 
-    private fun weekdayZh(date: LocalDate): String = when (date.dayOfWeek.value) {
-        1 -> "周一"
-        2 -> "周二"
-        3 -> "周三"
-        4 -> "周四"
-        5 -> "周五"
-        6 -> "周六"
-        else -> "周日"
+    private fun weekdayLabel(date: LocalDate): String = when (date.dayOfWeek.value) {
+        1 -> HomePhrase.MON.text()
+        2 -> HomePhrase.TUE.text()
+        3 -> HomePhrase.WED.text()
+        4 -> HomePhrase.THU.text()
+        5 -> HomePhrase.FRI.text()
+        6 -> HomePhrase.SAT.text()
+        else -> HomePhrase.SUN.text()
     }
 }

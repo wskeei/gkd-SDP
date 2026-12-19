@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui
 
+import io.github.wskeei.swipegap.R
+
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -58,6 +60,7 @@ data object AppOpsAllowRoute : NavKey
 
 @Composable
 fun AppOpsAllowPage() {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val mainVm = LocalMainViewModel.current
     val context = LocalActivity.current as MainActivity
     val vm = viewModel<AppOpsAllowVm>()
@@ -69,7 +72,7 @@ fun AppOpsAllowPage() {
                 mainVm.popPage()
             })
         }, title = {
-            Text(text = "解除限制")
+            Text(text = pageResources.getString(R.string.i18n_pages_remove_restrictions))
         })
     }) { contentPadding ->
         Column(
@@ -85,7 +88,7 @@ fun AppOpsAllowPage() {
                         .fillMaxWidth(),
                 ) {
                     Text(
-                        text = "下列权限应默认授予，但可能因某些操作如系统升级，备份迁移等被限制",
+                        text = pageResources.getString(R.string.i18n_pages_these_permissions_are_normally_granted_but),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Spacer(modifier = Modifier.height(24.dp))
@@ -99,24 +102,24 @@ fun AppOpsAllowPage() {
                     AuthButtonGroup(
                         modifier = Modifier.fillMaxWidth(),
                         buttons = listOf(
-                            "Shizuku 授权" to vm.viewModelScope.launchAsFn(Dispatchers.IO) {
+                            pageResources.getString(R.string.i18n_pages_authorize_with_shizuku) to vm.viewModelScope.launchAsFn(Dispatchers.IO) {
                                 mainVm.guardShizukuContext()
-                                toast("授权成功")
+                                toast(pageResources.getString(R.string.i18n_pages_permission_granted))
                             },
-                            "命令授权" to {
+                            pageResources.getString(R.string.i18n_pages_authorize_with_a_command) to {
                                 vm.showCopyDlgFlow.value = true
                             },
-                            "卸载重装" to {
+                            pageResources.getString(R.string.i18n_pages_reinstall_app) to {
                                 mainVm.dialogFlow.updateDialogOptions(
-                                    title = "卸载重装",
-                                    text = "卸载后重新安装可让应用权限回归初始状态解除限制，先点击下方「导出应用」可将应用提前保存至下载，然后卸载应用，到文件管理中重新安装即可\n\n注意：卸载会删除所有数据，请自行备份数据",
-                                    dismissText = "导出应用",
+                                    title = pageResources.getString(R.string.i18n_pages_reinstall_app),
+                                    text = pageResources.getString(R.string.i18n_pages_reinstalling_resets_permissions_and_can_remove),
+                                    dismissText = pageResources.getString(R.string.i18n_pages_export_app),
                                     dismissAction = {
                                         mainVm.viewModelScope.launchTry(Dispatchers.IO) {
                                             context.saveFileToDownloads(getShareApkFile())
                                         }
                                     },
-                                    confirmText = "关闭",
+                                    confirmText = pageResources.getString(R.string.i18n_pages_close),
                                 )
                             }
                         )
@@ -126,7 +129,7 @@ fun AppOpsAllowPage() {
             Spacer(modifier = Modifier.height(EmptyHeight))
             if (!appOpsRestricted) {
                 Spacer(modifier = Modifier.height(EmptyHeight))
-                EmptyText(text = "状态正常, 无需操作")
+                EmptyText(text = pageResources.getString(R.string.i18n_pages_no_restrictions_no_action_needed))
             }
         }
     }

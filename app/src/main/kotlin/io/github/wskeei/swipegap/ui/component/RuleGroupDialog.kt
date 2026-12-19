@@ -1,5 +1,9 @@
 package io.github.wskeei.swipegap.ui.component
 
+import io.github.wskeei.swipegap.ui.builtInRulePreset
+
+import io.github.wskeei.swipegap.R
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -57,6 +61,7 @@ fun RuleGroupDialog(
     onClickResetSwitch: (() -> Unit)?,
     onClickDelete: () -> Unit = {}
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val mainVm = LocalMainViewModel.current
     val interceptConfig by remember(subs.id, appId, group.key) {
         DbSet.interceptConfigDao.getFlow(subs.id, appId ?: "", group.key)
@@ -65,7 +70,7 @@ fun RuleGroupDialog(
 
     LiquidGlassAlertDialog(
         onDismissRequest = onDismissRequest,
-        title = { Text(text = "规则组详情") },
+        title = { Text(text = pageResources.getString(R.string.i18n_pages_rule_group_details)) },
         text = {
             Box(
                 modifier = Modifier.fillMaxWidth()
@@ -80,7 +85,7 @@ fun RuleGroupDialog(
                         .background(MaterialTheme.colorScheme.secondaryContainer)
                         .verticalScroll(rememberScrollState())
                         .clearAndSetSemantics {
-                            contentDescription = "规则组内容"
+                            contentDescription = pageResources.getString(R.string.i18n_pages_rule_group_content)
                         }
                 ) {
                     SelectionContainer {
@@ -161,7 +166,7 @@ fun RuleGroupDialog(
                         onDismissRequest()
                         mainVm.navigatePage(
                             ImagePreviewRoute(
-                                title = group.name,
+                                title = builtInRulePreset(subs.id, appId, group)?.displayGroupName ?: group.name,
                                 uris = group.allExampleUrls,
                             )
                         )
@@ -172,7 +177,7 @@ fun RuleGroupDialog(
                 }
                 PerfIconButton(
                     imageVector = PerfIcon.Block,
-                    onClickLabel = "编辑规则排除名单",
+                    onClickLabel = pageResources.getString(R.string.i18n_pages_edit_rule_exclusions),
                     onClick = throttle(onClickEditExclude),
                 )
                 AnimatedVisibility(
@@ -180,7 +185,7 @@ fun RuleGroupDialog(
                 ) {
                     PerfIconButton(
                         imageVector = ResetSettings,
-                        onClickLabel = "重置开关状态至默认值",
+                        onClickLabel = pageResources.getString(R.string.i18n_pages_restore_default_switch_state),
                         onClick = throttle(onClickResetSwitch ?: {}),
                     )
                 }

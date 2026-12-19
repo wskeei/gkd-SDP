@@ -43,9 +43,9 @@ class UsageGuardReviewStateContractTest {
         val source = sourceFile("app/src/main/kotlin/io/github/wskeei/swipegap/ui/component/DigitalSelfDisciplineTrendChart.kt").readText()
         val presentation = sourceFile("app/src/main/kotlin/io/github/wskeei/swipegap/ui/component/DigitalSelfDisciplineReviewPresentation.kt").readText()
 
-        assertTrue(source.contains("纵轴："))
-        assertTrue(source.contains("最大"))
-        assertTrue(source.contains("最小"))
+        assertTrue(source.contains("R.string.i18n_pages_axis_summary"))
+        assertTrue(source.contains("R.string.i18n_pages_chart_max"))
+        assertTrue(source.contains("R.string.i18n_pages_chart_min"))
         assertTrue(presentation.contains("fun xAxisLabels"))
         assertTrue(presentation.contains("maxLabels: Int = 6"))
     }

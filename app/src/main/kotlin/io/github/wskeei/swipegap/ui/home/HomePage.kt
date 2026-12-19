@@ -1,5 +1,6 @@
 package io.github.wskeei.swipegap.ui.home
 
+import io.github.wskeei.swipegap.R
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
@@ -76,34 +77,37 @@ import io.github.wskeei.swipegap.ui.style.rememberLiquidGlassBackdropState
 
 sealed class BottomNavItem(
     val key: Int,
-    val label: String,
+    private val labelRes: Int,
     val icon: ImageVector,
     val selectedIcon: ImageVector = icon,
 ) {
+    val label: String
+        @Composable get() = androidx.compose.ui.res.stringResource(labelRes)
+
     object Control : BottomNavItem(
         key = 0,
-        label = "首页",
+        labelRes = R.string.i18n_home_home,
         icon = PerfIcon.Home,
         selectedIcon = PerfIcon.HomeFilled,
     )
 
     object Analytics : BottomNavItem(
         key = 4,
-        label = "分析",
+        labelRes = R.string.i18n_home_analytics,
         icon = PerfIcon.Analytics,
         selectedIcon = PerfIcon.AnalyticsFilled,
     )
 
     object SubsManage : BottomNavItem(
         key = 1,
-        label = "订阅",
+        labelRes = R.string.i18n_home_subscriptions,
         icon = PerfIcon.Subscriptions,
         selectedIcon = PerfIcon.SubscriptionsFilled,
     )
 
     object Settings : BottomNavItem(
         key = 3,
-        label = "设置",
+        labelRes = R.string.i18n_home_settings,
         icon = PerfIcon.Settings,
         selectedIcon = PerfIcon.SettingsFilled,
     )

@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui
 
+import io.github.wskeei.swipegap.R
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -71,6 +73,7 @@ fun UrlGroupCard(
     onEditUrlRule: (UrlBlockRule) -> Unit,
     onDeleteUrlRule: (UrlBlockRule) -> Unit
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
     ElevatedCard(
@@ -98,7 +101,7 @@ fun UrlGroupCard(
                             Spacer(modifier = Modifier.width(8.dp))
                             Icon(
                                 PerfIcon.Lock,
-                                contentDescription = "已锁定",
+                                contentDescription = pageResources.getString(R.string.i18n_pages_locked),
                                 tint = MaterialTheme.colorScheme.error
                             )
                         }
@@ -108,7 +111,7 @@ fun UrlGroupCard(
                             .format(java.util.Date(group.lockEndTime))
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "🔒 锁定至 $lockEndTime",
+                            text = pageResources.getString(R.string.i18n_pages_locked_until, lockEndTime),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error
                         )
@@ -129,7 +132,7 @@ fun UrlGroupCard(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "包含的网址 (${urlRules.size})",
+                    text = pageResources.getString(R.string.i18n_pages_urls, urlRules.size),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
@@ -150,7 +153,7 @@ fun UrlGroupCard(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "时间规则 (${rules.size})",
+                    text = pageResources.getString(R.string.i18n_pages_time_rules, rules.size),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
@@ -178,13 +181,13 @@ fun UrlGroupCard(
                     TextButton(onClick = onAddUrlRule) {
                         Icon(PerfIcon.Add, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("网址")
+                        Text(pageResources.getString(R.string.i18n_pages_url))
                     }
                     
                     TextButton(onClick = onAddTimeRule) {
                         Icon(PerfIcon.Add, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("时间")
+                        Text(pageResources.getString(R.string.i18n_pages_time))
                     }
                 }
                 
@@ -199,14 +202,14 @@ fun UrlGroupCard(
                         }
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(if (group.isCurrentlyLocked) "延长锁定" else "锁定")
+                    Text(if (group.isCurrentlyLocked) pageResources.getString(R.string.i18n_pages_extend_lock) else pageResources.getString(R.string.i18n_pages_lock))
                 }
                 
                 if (!group.isCurrentlyLocked) {
                     TextButton(onClick = { showDeleteConfirm = true }) {
                         Icon(PerfIcon.Delete, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("删除")
+                        Text(pageResources.getString(R.string.i18n_pages_delete))
                     }
                 }
             }
@@ -216,19 +219,19 @@ fun UrlGroupCard(
     if (showDeleteConfirm) {
         LiquidGlassAlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("删除规则组") },
-            text = { Text("确定要删除规则组「${group.name}」吗？组内的所有规则也会被删除。") },
+            title = { Text(pageResources.getString(R.string.i18n_pages_delete_rule_group)) },
+            text = { Text(pageResources.getString(R.string.i18n_pages_delete_the_rule_group_and_all, group.name)) },
             confirmButton = {
                 TextButton(onClick = {
                     onDelete()
                     showDeleteConfirm = false
                 }) {
-                    Text("删除")
+                    Text(pageResources.getString(R.string.i18n_pages_delete))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("取消")
+                    Text(pageResources.getString(R.string.i18n_pages_cancel))
                 }
             }
         )
@@ -250,6 +253,7 @@ fun UrlItemCard(
     onTimeRuleDelete: (UrlTimeRule) -> Unit,
     onTimeRuleLock: (UrlTimeRule) -> Unit
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
     ElevatedCard(
@@ -279,7 +283,7 @@ fun UrlItemCard(
                             Spacer(modifier = Modifier.width(8.dp))
                             Icon(
                                 PerfIcon.Lock,
-                                contentDescription = "已锁定",
+                                contentDescription = pageResources.getString(R.string.i18n_pages_locked),
                                 tint = MaterialTheme.colorScheme.error
                             )
                         }
@@ -295,7 +299,7 @@ fun UrlItemCard(
                         val lockEndTime = java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault())
                             .format(java.util.Date(rule.lockEndTime))
                         Text(
-                            text = "🔒 锁定至 $lockEndTime",
+                            text = pageResources.getString(R.string.i18n_pages_locked_until, lockEndTime),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error
                         )
@@ -315,7 +319,7 @@ fun UrlItemCard(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "时间规则 (${timeRules.size})",
+                    text = pageResources.getString(R.string.i18n_pages_time_rules, timeRules.size),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
@@ -343,7 +347,7 @@ fun UrlItemCard(
                     TextButton(onClick = onAddTimeRule) {
                         Icon(PerfIcon.Add, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("时间规则")
+                        Text(pageResources.getString(R.string.i18n_pages_time_rules_8102e4))
                     }
                 }
                 
@@ -358,14 +362,14 @@ fun UrlItemCard(
                         }
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(if (rule.isCurrentlyLocked) "延长锁定" else "锁定")
+                    Text(if (rule.isCurrentlyLocked) pageResources.getString(R.string.i18n_pages_extend_lock) else pageResources.getString(R.string.i18n_pages_lock))
                 }
                 
                 if (!rule.isCurrentlyLocked) {
                     TextButton(onClick = { showDeleteConfirm = true }) {
                         Icon(PerfIcon.Delete, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("删除")
+                        Text(pageResources.getString(R.string.i18n_pages_delete))
                     }
                 }
             }
@@ -375,19 +379,19 @@ fun UrlItemCard(
     if (showDeleteConfirm) {
         LiquidGlassAlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("删除规则") },
-            text = { Text("确定要删除这条规则吗？") },
+            title = { Text(pageResources.getString(R.string.i18n_pages_delete_rule)) },
+            text = { Text(pageResources.getString(R.string.i18n_pages_delete_this_rule)) },
             confirmButton = {
                 TextButton(onClick = {
                     onDelete()
                     showDeleteConfirm = false
                 }) {
-                    Text("删除")
+                    Text(pageResources.getString(R.string.i18n_pages_delete))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("取消")
+                    Text(pageResources.getString(R.string.i18n_pages_cancel))
                 }
             }
         )
@@ -400,6 +404,7 @@ fun UrlInGroupRow(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
     Row(
@@ -430,7 +435,7 @@ fun UrlInGroupRow(
             IconButton(onClick = { showDeleteConfirm = true }) {
                 Icon(
                     PerfIcon.Delete,
-                    contentDescription = "从组中删除",
+                    contentDescription = pageResources.getString(R.string.i18n_pages_delete_from_group),
                     tint = MaterialTheme.colorScheme.error.copy(alpha = 0.6f)
                 )
             }
@@ -446,19 +451,19 @@ fun UrlInGroupRow(
     if (showDeleteConfirm) {
         LiquidGlassAlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("移除规则") },
-            text = { Text("确定要将此规则「${rule.pattern}」删除吗？") },
+            title = { Text(pageResources.getString(R.string.i18n_pages_remove_rule)) },
+            text = { Text(pageResources.getString(R.string.i18n_pages_delete_the_rule_862920, rule.pattern)) },
             confirmButton = {
                 TextButton(onClick = {
                     onDelete()
                     showDeleteConfirm = false
                 }) {
-                    Text("删除")
+                    Text(pageResources.getString(R.string.i18n_pages_delete))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("取消")
+                    Text(pageResources.getString(R.string.i18n_pages_cancel))
                 }
             }
         )
@@ -473,6 +478,7 @@ fun TimeRuleRow(
     onDelete: () -> Unit,
     onLock: () -> Unit
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
     Row(
@@ -496,7 +502,7 @@ fun TimeRuleRow(
             }
             if (rule.isAllowMode) {
                 Text(
-                    text = "允许时间段",
+                    text = pageResources.getString(R.string.i18n_pages_allowed_time_window),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -505,7 +511,7 @@ fun TimeRuleRow(
                 val lockEndTime = java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault())
                     .format(java.util.Date(rule.lockEndTime))
                 Text(
-                    text = "🔒 锁定至 $lockEndTime",
+                    text = pageResources.getString(R.string.i18n_pages_locked_until, lockEndTime),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -515,7 +521,7 @@ fun TimeRuleRow(
         IconButton(onClick = onLock) {
             Icon(
                 PerfIcon.Lock,
-                contentDescription = if (rule.isCurrentlyLocked) "延长锁定" else "锁定",
+                contentDescription = if (rule.isCurrentlyLocked) pageResources.getString(R.string.i18n_pages_extend_lock) else pageResources.getString(R.string.i18n_pages_lock),
                 tint = if (rule.isCurrentlyLocked) {
                     MaterialTheme.colorScheme.error
                 } else {
@@ -528,7 +534,7 @@ fun TimeRuleRow(
             IconButton(onClick = { showDeleteConfirm = true }) {
                 Icon(
                     PerfIcon.Delete,
-                    contentDescription = "删除",
+                    contentDescription = pageResources.getString(R.string.i18n_pages_delete),
                     tint = MaterialTheme.colorScheme.error
                 )
             }
@@ -544,19 +550,19 @@ fun TimeRuleRow(
     if (showDeleteConfirm) {
         LiquidGlassAlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("删除时间规则") },
-            text = { Text("确定要删除这条时间规则吗？") },
+            title = { Text(pageResources.getString(R.string.i18n_pages_delete_time_rule)) },
+            text = { Text(pageResources.getString(R.string.i18n_pages_delete_this_time_rule)) },
             confirmButton = {
                 TextButton(onClick = {
                     onDelete()
                     showDeleteConfirm = false
                 }) {
-                    Text("删除")
+                    Text(pageResources.getString(R.string.i18n_pages_delete))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("取消")
+                    Text(pageResources.getString(R.string.i18n_pages_cancel))
                 }
             }
         )
@@ -571,6 +577,7 @@ fun UrlGroupEditorSheet(
     onDismiss: () -> Unit,
     onSave: () -> Unit
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     LiquidGlassModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -582,8 +589,8 @@ fun UrlGroupEditorSheet(
         ) {
             Text(
                 text = if (vm.editingGroup != null) {
-                    if (isLocked) "查看规则组 (已锁定)" else "编辑规则组"
-                } else "添加规则组",
+                    if (isLocked) pageResources.getString(R.string.i18n_pages_view_rule_group_locked) else pageResources.getString(R.string.i18n_pages_edit_rule_group)
+                } else pageResources.getString(R.string.i18n_pages_add_rule_group),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
@@ -593,8 +600,8 @@ fun UrlGroupEditorSheet(
             LiquidGlassTextField(
                 value = vm.groupName,
                 onValueChange = { vm.groupName = it },
-                label = { Text("规则组名称") },
-                placeholder = { Text("如：视频网站") },
+                label = { Text(pageResources.getString(R.string.i18n_pages_rule_group_name)) },
+                placeholder = { Text(pageResources.getString(R.string.i18n_pages_for_example_video_sites)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 enabled = !isLocked
@@ -605,8 +612,8 @@ fun UrlGroupEditorSheet(
             LiquidGlassTextField(
                 value = vm.groupQuickUrls,
                 onValueChange = { vm.groupQuickUrls = it },
-                label = { Text("批量添加网址 (可选)") },
-                placeholder = { Text("每行一个，如：\nbilibili.com\nyoutube.com") },
+                label = { Text(pageResources.getString(R.string.i18n_pages_add_urls_in_bulk_optional)) },
+                placeholder = { Text(pageResources.getString(R.string.i18n_pages_one_per_line_for_example_nbilibili)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = false,
                 minLines = 3,
@@ -621,7 +628,7 @@ fun UrlGroupEditorSheet(
                     onClick = onSave,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("保存")
+                    Text(pageResources.getString(R.string.i18n_pages_save))
                 }
             } else {
                 Button(
@@ -632,7 +639,7 @@ fun UrlGroupEditorSheet(
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                     )
                 ) {
-                    Text("确定")
+                    Text(pageResources.getString(R.string.i18n_pages_ok))
                 }
             }
 
@@ -650,6 +657,7 @@ fun UrlRuleEditorSheet(
     onDismiss: () -> Unit,
     onSave: () -> Unit
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     LiquidGlassModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -662,8 +670,8 @@ fun UrlRuleEditorSheet(
             item {
                 Text(
                     text = if (vm.editingUrlRule != null) {
-                        if (isLocked) "查看规则 (已锁定)" else "编辑规则"
-                    } else "添加规则",
+                        if (isLocked) pageResources.getString(R.string.i18n_pages_view_rule_locked) else pageResources.getString(R.string.i18n_pages_edit_rule)
+                    } else pageResources.getString(R.string.i18n_pages_add_rule),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
@@ -673,14 +681,14 @@ fun UrlRuleEditorSheet(
                 LiquidGlassTextField(
                     value = vm.urlPattern,
                     onValueChange = { vm.urlPattern = it },
-                    label = { Text("网址匹配模式") },
-                    placeholder = { Text("如：bilibili.com") },
+                    label = { Text(pageResources.getString(R.string.i18n_pages_url_pattern)) },
+                    placeholder = { Text(pageResources.getString(R.string.i18n_pages_for_example_bilibili_com)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     enabled = !isLocked
                 )
                 Text(
-                    text = "不带 http://，支持域名或前缀",
+                    text = pageResources.getString(R.string.i18n_pages_omit_http_enter_a_domain_or),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                     modifier = Modifier.padding(start = 4.dp, top = 4.dp)
@@ -691,8 +699,8 @@ fun UrlRuleEditorSheet(
                 LiquidGlassTextField(
                     value = vm.urlName,
                     onValueChange = { vm.urlName = it },
-                    label = { Text("规则名称 (可选)") },
-                    placeholder = { Text("如：B站") },
+                    label = { Text(pageResources.getString(R.string.i18n_pages_rule_name_optional)) },
+                    placeholder = { Text(pageResources.getString(R.string.i18n_pages_for_example_bilibili)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     enabled = !isLocked
@@ -701,17 +709,17 @@ fun UrlRuleEditorSheet(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // 匹配模式
-                Text("匹配方式", style = MaterialTheme.typography.bodyMedium)
+                Text(pageResources.getString(R.string.i18n_pages_match_method), style = MaterialTheme.typography.bodyMedium)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     LiquidGlassChip(
-                        label = "域名匹配",
+                        label = pageResources.getString(R.string.i18n_pages_domain),
                         selected = vm.urlMatchType == UrlBlockRule.MATCH_TYPE_DOMAIN,
                         onClick = { vm.urlMatchType = UrlBlockRule.MATCH_TYPE_DOMAIN },
                         enabled = !isLocked,
                     )
                     LiquidGlassChip(
-                        label = "前缀匹配",
+                        label = pageResources.getString(R.string.i18n_pages_prefix),
                         selected = vm.urlMatchType == UrlBlockRule.MATCH_TYPE_PREFIX,
                         onClick = { vm.urlMatchType = UrlBlockRule.MATCH_TYPE_PREFIX },
                         enabled = !isLocked,
@@ -721,14 +729,14 @@ fun UrlRuleEditorSheet(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // 所属组
-                Text("所属规则组", style = MaterialTheme.typography.bodyMedium)
+                Text(pageResources.getString(R.string.i18n_pages_rule_group_8e9d26), style = MaterialTheme.typography.bodyMedium)
                 Spacer(modifier = Modifier.height(8.dp))
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     LiquidGlassChip(
-                        label = "未分组",
+                        label = pageResources.getString(R.string.i18n_pages_no_group),
                         selected = vm.urlGroupId == 0L,
                         onClick = { vm.urlGroupId = 0L },
                         enabled = !isLocked,
@@ -748,22 +756,22 @@ fun UrlRuleEditorSheet(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // ================== 时间规则设置 ==================
-                Text("时间设置 (拦截生效时间)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(pageResources.getString(R.string.i18n_pages_schedule_when_blocking_applies), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // 模式选择
-                Text("规则模式", style = MaterialTheme.typography.bodyMedium)
+                Text(pageResources.getString(R.string.i18n_pages_rule_mode), style = MaterialTheme.typography.bodyMedium)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     LiquidGlassChip(
-                        label = "🚫 禁止时间段",
+                        label = pageResources.getString(R.string.i18n_pages_blocked_time_window),
                         selected = !vm.timeRuleIsAllowMode,
                         onClick = { vm.timeRuleIsAllowMode = false },
                         enabled = !isLocked,
                     )
                     LiquidGlassChip(
-                        label = "✓ 允许时间段",
+                        label = pageResources.getString(R.string.i18n_pages_allowed_time_window_78bb3a),
                         selected = vm.timeRuleIsAllowMode,
                         onClick = { vm.timeRuleIsAllowMode = true },
                         enabled = !isLocked,
@@ -780,7 +788,7 @@ fun UrlRuleEditorSheet(
                     LiquidGlassTextField(
                         value = vm.timeRuleStartTime,
                         onValueChange = { vm.timeRuleStartTime = it },
-                        label = { Text("开始时间") },
+                        label = { Text(pageResources.getString(R.string.i18n_pages_start_time)) },
                         modifier = Modifier.weight(1f),
                         singleLine = true,
                         enabled = !isLocked
@@ -788,7 +796,7 @@ fun UrlRuleEditorSheet(
                     LiquidGlassTextField(
                         value = vm.timeRuleEndTime,
                         onValueChange = { vm.timeRuleEndTime = it },
-                        label = { Text("结束时间") },
+                        label = { Text(pageResources.getString(R.string.i18n_pages_end_time)) },
                         modifier = Modifier.weight(1f),
                         singleLine = true,
                         enabled = !isLocked
@@ -798,17 +806,17 @@ fun UrlRuleEditorSheet(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // 星期选择
-                Text("生效日期", style = MaterialTheme.typography.bodyMedium)
+                Text(pageResources.getString(R.string.i18n_pages_active_days), style = MaterialTheme.typography.bodyMedium)
                 Spacer(modifier = Modifier.height(8.dp))
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    val dayNames = listOf("一", "二", "三", "四", "五", "六", "日")
+                    val dayNames = listOf(pageResources.getString(R.string.i18n_pages_mon), pageResources.getString(R.string.i18n_pages_tue), pageResources.getString(R.string.i18n_pages_wed), pageResources.getString(R.string.i18n_pages_thu), pageResources.getString(R.string.i18n_pages_fri), pageResources.getString(R.string.i18n_pages_sat), pageResources.getString(R.string.i18n_pages_sun))
                     val currentDays = vm.timeRuleDaysOfWeek
                     (1..7).forEach { day ->
                         LiquidGlassChip(
-                            label = "周${dayNames[day - 1]}",
+                            label = pageResources.getString(R.string.i18n_pages_label, dayNames[day - 1]),
                             selected = currentDays.contains(day),
                             onClick = {
                                 val newDays = if (currentDays.contains(day)) {
@@ -827,7 +835,7 @@ fun UrlRuleEditorSheet(
 
                 if (!isLocked) {
                     Button(onClick = onSave, modifier = Modifier.fillMaxWidth()) {
-                        Text("保存")
+                        Text(pageResources.getString(R.string.i18n_pages_save))
                     }
                 } else {
                     Button(
@@ -838,7 +846,7 @@ fun UrlRuleEditorSheet(
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                         )
                     ) {
-                        Text("确定")
+                        Text(pageResources.getString(R.string.i18n_pages_ok))
                     }
                 }
                 
@@ -856,6 +864,7 @@ fun TimeRuleEditorSheet(
     onDismiss: () -> Unit,
     onSave: () -> Unit
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     var showTemplateDialog by remember { mutableStateOf(false) }
 
     LiquidGlassModalBottomSheet(
@@ -870,8 +879,8 @@ fun TimeRuleEditorSheet(
             item {
                 Text(
                     text = if (vm.editingTimeRule != null) {
-                        if (isLocked) "查看时间规则 (已锁定)" else "编辑时间规则"
-                    } else "添加时间规则",
+                        if (isLocked) pageResources.getString(R.string.i18n_pages_view_time_rule_locked) else pageResources.getString(R.string.i18n_pages_edit_time_rule)
+                    } else pageResources.getString(R.string.i18n_pages_add_time_rule),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
@@ -884,7 +893,7 @@ fun TimeRuleEditorSheet(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "时间模板",
+                        text = pageResources.getString(R.string.i18n_pages_time_template),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f)
                     )
@@ -892,24 +901,24 @@ fun TimeRuleEditorSheet(
                         onClick = { showTemplateDialog = true },
                         enabled = !isLocked
                     ) {
-                        Text("选择模板")
+                        Text(pageResources.getString(R.string.i18n_pages_choose_template))
                     }
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // 模式选择
-                Text("规则模式", style = MaterialTheme.typography.bodyMedium)
+                Text(pageResources.getString(R.string.i18n_pages_rule_mode), style = MaterialTheme.typography.bodyMedium)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     LiquidGlassChip(
-                        label = "🚫 禁止时间段",
+                        label = pageResources.getString(R.string.i18n_pages_blocked_time_window),
                         selected = !vm.timeRuleIsAllowMode,
                         onClick = { vm.timeRuleIsAllowMode = false },
                         enabled = !isLocked,
                     )
                     LiquidGlassChip(
-                        label = "✓ 允许时间段",
+                        label = pageResources.getString(R.string.i18n_pages_allowed_time_window_78bb3a),
                         selected = vm.timeRuleIsAllowMode,
                         onClick = { vm.timeRuleIsAllowMode = true },
                         enabled = !isLocked,
@@ -926,7 +935,7 @@ fun TimeRuleEditorSheet(
                     LiquidGlassTextField(
                         value = vm.timeRuleStartTime,
                         onValueChange = { vm.timeRuleStartTime = it },
-                        label = { Text("开始时间") },
+                        label = { Text(pageResources.getString(R.string.i18n_pages_start_time)) },
                         modifier = Modifier.weight(1f),
                         singleLine = true,
                         enabled = !isLocked
@@ -934,7 +943,7 @@ fun TimeRuleEditorSheet(
                     LiquidGlassTextField(
                         value = vm.timeRuleEndTime,
                         onValueChange = { vm.timeRuleEndTime = it },
-                        label = { Text("结束时间") },
+                        label = { Text(pageResources.getString(R.string.i18n_pages_end_time)) },
                         modifier = Modifier.weight(1f),
                         singleLine = true,
                         enabled = !isLocked
@@ -944,17 +953,17 @@ fun TimeRuleEditorSheet(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // 星期选择
-                Text("生效日期", style = MaterialTheme.typography.bodyMedium)
+                Text(pageResources.getString(R.string.i18n_pages_active_days), style = MaterialTheme.typography.bodyMedium)
                 Spacer(modifier = Modifier.height(8.dp))
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    val dayNames = listOf("一", "二", "三", "四", "五", "六", "日")
+                    val dayNames = listOf(pageResources.getString(R.string.i18n_pages_mon), pageResources.getString(R.string.i18n_pages_tue), pageResources.getString(R.string.i18n_pages_wed), pageResources.getString(R.string.i18n_pages_thu), pageResources.getString(R.string.i18n_pages_fri), pageResources.getString(R.string.i18n_pages_sat), pageResources.getString(R.string.i18n_pages_sun))
                     val currentDays = vm.timeRuleDaysOfWeek
                     (1..7).forEach { day ->
                         LiquidGlassChip(
-                            label = "周${dayNames[day - 1]}",
+                            label = pageResources.getString(R.string.i18n_pages_label, dayNames[day - 1]),
                             selected = currentDays.contains(day),
                             onClick = {
                                 val newDays = if (currentDays.contains(day)) {
@@ -973,7 +982,7 @@ fun TimeRuleEditorSheet(
 
                 if (!isLocked) {
                     Button(onClick = onSave, modifier = Modifier.fillMaxWidth()) {
-                        Text("保存")
+                        Text(pageResources.getString(R.string.i18n_pages_save))
                     }
                 } else {
                     Button(
@@ -984,7 +993,7 @@ fun TimeRuleEditorSheet(
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                         )
                     ) {
-                        Text("确定")
+                        Text(pageResources.getString(R.string.i18n_pages_ok))
                     }
                 }
                 
@@ -1014,6 +1023,7 @@ fun BrowserListSheet(
     onDelete: (BrowserConfig) -> Unit,
     onToggle: (BrowserConfig) -> Unit
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     LiquidGlassModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -1030,12 +1040,12 @@ fun BrowserListSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "浏览器适配",
+                    text = pageResources.getString(R.string.i18n_pages_browser_compatibility),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
                 IconButton(onClick = onAdd) {
-                    Icon(PerfIcon.Add, contentDescription = "添加浏览器")
+                    Icon(PerfIcon.Add, contentDescription = pageResources.getString(R.string.i18n_pages_add_browser))
                 }
             }
 
@@ -1060,7 +1070,7 @@ fun BrowserListSheet(
                                 if (browser.isBuiltin) {
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
-                                        text = "(内置)",
+                                        text = pageResources.getString(R.string.i18n_pages_built_in),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.tertiary
                                     )
@@ -1079,7 +1089,7 @@ fun BrowserListSheet(
                             IconButton(onClick = { onDelete(browser) }) {
                                 Icon(
                                     PerfIcon.Delete,
-                                    contentDescription = "删除",
+                                    contentDescription = pageResources.getString(R.string.i18n_pages_delete),
                                     tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f)
                                 )
                             }
@@ -1104,6 +1114,7 @@ fun BrowserEditSheet(
     onDismiss: () -> Unit,
     onSave: () -> Unit
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val isEditing = vm.editingBrowser != null
     val isBuiltin = vm.editingBrowser?.isBuiltin == true
     var showAppPicker by remember { mutableStateOf(false) }
@@ -1118,7 +1129,7 @@ fun BrowserEditSheet(
                 .padding(24.dp)
         ) {
             Text(
-                text = if (isEditing) "编辑浏览器" else "添加浏览器",
+                text = if (isEditing) pageResources.getString(R.string.i18n_pages_edit_browser) else pageResources.getString(R.string.i18n_pages_add_browser),
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.padding(bottom = 16.dp)
             )
@@ -1126,8 +1137,8 @@ fun BrowserEditSheet(
             LiquidGlassTextField(
                 value = vm.browserName,
                 onValueChange = { vm.browserName = it },
-                label = { Text("浏览器名称") },
-                placeholder = { Text("如: Chrome") },
+                label = { Text(pageResources.getString(R.string.i18n_pages_browser_name)) },
+                placeholder = { Text(pageResources.getString(R.string.i18n_pages_for_example_chrome)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
@@ -1138,8 +1149,8 @@ fun BrowserEditSheet(
                 LiquidGlassTextField(
                     value = vm.browserPackageName,
                     onValueChange = { if (!isBuiltin) vm.browserPackageName = it },
-                    label = { Text("包名 *") },
-                    placeholder = { Text("如: com.android.chrome") },
+                    label = { Text(pageResources.getString(R.string.i18n_pages_package_name_a49504)) },
+                    placeholder = { Text(pageResources.getString(R.string.i18n_pages_for_example_com_android_chrome)) },
                     modifier = Modifier.weight(1f),
                     singleLine = true,
                     enabled = !isBuiltin
@@ -1147,7 +1158,7 @@ fun BrowserEditSheet(
                 if (!isBuiltin) {
                     Spacer(modifier = Modifier.width(8.dp))
                     TextButton(onClick = { showAppPicker = true }) {
-                        Text("选择应用")
+                        Text(pageResources.getString(R.string.i18n_pages_choose_app))
                     }
                 }
             }
@@ -1157,8 +1168,8 @@ fun BrowserEditSheet(
             LiquidGlassTextField(
                 value = vm.browserUrlBarId,
                 onValueChange = { vm.browserUrlBarId = it },
-                label = { Text("地址栏节点 ID *") },
-                placeholder = { Text("如: com.android.chrome:id/url_bar") },
+                label = { Text(pageResources.getString(R.string.i18n_pages_address_bar_node_id)) },
+                placeholder = { Text(pageResources.getString(R.string.i18n_pages_for_example_com_android_chrome_id)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
@@ -1166,7 +1177,7 @@ fun BrowserEditSheet(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "提示：使用 SwipeGap 的快照功能查看浏览器地址栏的节点 ID。",
+                text = pageResources.getString(R.string.i18n_pages_use_the_swipegap_snapshot_tool_to),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
             )
@@ -1177,7 +1188,7 @@ fun BrowserEditSheet(
                 onClick = onSave,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(if (isEditing) "保存修改" else "添加浏览器")
+                Text(if (isEditing) pageResources.getString(R.string.i18n_pages_save_changes) else pageResources.getString(R.string.i18n_pages_add_browser))
             }
 
             Spacer(modifier = Modifier.height(16.dp))

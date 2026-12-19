@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui
 
+import io.github.wskeei.swipegap.R
+
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -159,7 +161,7 @@ class FocusLockVm : BaseViewModel() {
 
             SubscriptionState(
                 subsId = subs.id,
-                subsName = subs.name,
+                subsName = subs.displayName,
                 apps = apps,
                 globalRules = gRuleStates,
                 isLocked = subsLocked,
@@ -183,7 +185,7 @@ class FocusLockVm : BaseViewModel() {
     fun lockTarget(targetType: Int, subsId: Long, appId: String? = null, groupKey: Int? = null) = viewModelScope.launchTry(Dispatchers.IO) {
         val durationMillis = lockState.durationMillis()
         if (durationMillis == 0L) {
-            toast("请输入有效的锁定时长")
+            toast(pagesText(R.string.i18n_pages_enter_a_valid_lock_duration))
             return@launchTry
         }
 
@@ -212,12 +214,12 @@ class FocusLockVm : BaseViewModel() {
         )
         
         DbSet.constraintConfigDao.insert(config)
-        toast("锁定设置已更新")
+        toast(pagesText(R.string.i18n_pages_lock_settings_updated))
     }
 
     fun updateInterceptConfig(subsId: Long, appId: String?, groupKey: Int, enabled: Boolean, cooldown: Int, message: String) = viewModelScope.launch(Dispatchers.IO) {
         if (!enabled && FocusLockUtils.isRuleLocked(subsId, appId, groupKey)) {
-            toast("当前规则已锁定，无法关闭自律模式")
+            toast(pagesText(R.string.i18n_pages_this_rule_is_locked_self_discipline))
             return@launch
         }
         val currentEnabled = resolveCurrentInterceptEnabled(subsId, appId, groupKey)
@@ -291,9 +293,9 @@ class FocusLockVm : BaseViewModel() {
             updatedCount++
         }
         if (skippedCount > 0) {
-            toast("更新 $updatedCount 条，跳过 $skippedCount 条(已锁定)")
+            toast(pagesText(R.string.i18n_pages_updated_skipped_locked, updatedCount, skippedCount))
         } else {
-            toast("已批量更新配置")
+            toast(pagesText(R.string.i18n_pages_settings_updated_in_bulk))
         }
     }
 
@@ -316,7 +318,7 @@ class FocusLockVm : BaseViewModel() {
                 autoReenableDailyDisableDayStartAt = currentDayStartAt
             )
         }
-        toast("已更新每日关闭限额：$normalizedLimit 次")
+        toast(pagesText(R.string.i18n_pages_daily_turn_off_limit_updated, normalizedLimit))
     }
 
     private fun resolveCurrentInterceptEnabled(subsId: Long, appId: String?, groupKey: Int): Boolean {
@@ -343,7 +345,7 @@ class FocusLockVm : BaseViewModel() {
         )
 
         if (!result.accepted) {
-            toast("间隔冷却中，还需${formatCooldown(result.remainingCooldownMs)}后可修改")
+            toast(pagesText(R.string.i18n_pages_interval_on_cooldown_change_available_in, formatCooldown(result.remainingCooldownMs)))
             return
         }
 
@@ -353,7 +355,7 @@ class FocusLockVm : BaseViewModel() {
                 autoReenableIntervalChangedAt = result.changedAt
             )
         }
-        toast("已更新自动重开间隔：${AutoReenablePolicy.intervalLabel(result.intervalMinutes)}")
+        toast(pagesText(R.string.i18n_pages_auto_reenable_interval_updated, AutoReenablePolicy.intervalLabel(result.intervalMinutes)))
     }
 
     companion object {
@@ -362,7 +364,7 @@ class FocusLockVm : BaseViewModel() {
         }
 
         fun quotaBlockedToast(limit: Int): String {
-            return "今日关闭次数已用完（$limit 次），将于明日 00:00 重置"
+            return pagesText(R.string.i18n_pages_daily_turn_off_limit_reached_resets, limit)
         }
 
         fun latestInterceptConfigByKey(interceptConfigs: List<InterceptConfig>): Map<Triple<Long, String, Int>, InterceptConfig> {
@@ -440,7 +442,7 @@ class FocusLockVm : BaseViewModel() {
             val minutes = (ms / 60_000L).coerceAtLeast(0L)
             val hours = minutes / 60
             val remainMinutes = minutes % 60
-            return if (hours > 0) "${hours}小时${remainMinutes}分钟" else "${remainMinutes}分钟"
+            return if (hours > 0) pagesText(R.string.i18n_pages_h_min, hours, remainMinutes) else pagesText(R.string.i18n_pages_min, remainMinutes)
         }
     }
 }

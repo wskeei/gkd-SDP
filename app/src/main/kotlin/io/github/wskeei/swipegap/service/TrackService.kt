@@ -1,5 +1,6 @@
 package io.github.wskeei.swipegap.service
 
+import io.github.wskeei.swipegap.R
 import android.animation.ValueAnimator
 import android.content.res.Configuration
 import android.graphics.PixelFormat
@@ -310,7 +311,7 @@ class TrackService : LifecycleService(), SavedStateRegistryOwner,
         onCreated { service = this }
         onDestroyed { service = null }
         useAliveFlow(isRunning)
-        useAliveToast("轨迹提示")
+        useAliveToast(app.getString(R.string.i18n_overlay_activity_trail))
         StopServiceReceiver.autoRegister()
         onCreated { trackNotif.notifyService() }
     }

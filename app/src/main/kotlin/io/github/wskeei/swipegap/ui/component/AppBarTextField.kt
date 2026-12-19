@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui.component
 
+import io.github.wskeei.swipegap.R
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -54,6 +56,7 @@ fun AppBarTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val interactionSource = remember { MutableInteractionSource() }
     val a11y = LocalLiquidGlassAccessibility.current
 
@@ -136,7 +139,7 @@ fun AppBarTextField(
                 ) {
                     PerfIcon(
                         imageVector = PerfIcon.Close,
-                        contentDescription = "清除搜索",
+                        contentDescription = pageResources.getString(R.string.i18n_pages_clear_search),
                         tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(13.dp),
                     )

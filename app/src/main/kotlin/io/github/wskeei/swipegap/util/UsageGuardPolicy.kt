@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.util
 
+import io.github.wskeei.swipegap.R
+
 object UsageGuardPolicy {
     const val SCOPE_SELECTED_ONLY = 0
     const val SCOPE_GLOBAL_EXCEPT_WHITELIST = 1
@@ -43,19 +45,19 @@ object UsageGuardPolicy {
         if (selectedTags.isEmpty()) {
             return RequestValidationResult(
                 accepted = false,
-                tagsError = "至少选择一个标签",
+                tagsError = localizedCoreText(R.string.i18n_core_select_at_least_one_tag),
             )
         }
         if (reason.trim().length < minReasonLength) {
             return RequestValidationResult(
                 accepted = false,
-                reasonError = "理由长度不足",
+                reasonError = localizedCoreText(R.string.i18n_core_reason_is_too_short),
             )
         }
         if (requestedDurationMinutes <= 0) {
             return RequestValidationResult(
                 accepted = false,
-                durationError = "时长必须大于 0",
+                durationError = localizedCoreText(R.string.i18n_core_duration_must_be_greater_than_zero),
             )
         }
         return RequestValidationResult(accepted = true)

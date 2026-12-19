@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.ui
 
+import io.github.wskeei.swipegap.R
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,9 +37,10 @@ internal fun TemplatePickerDialog(
     onDismiss: () -> Unit,
     onSelect: (TimeTemplate) -> Unit
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     LiquidGlassAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("选择时间模板") },
+        title = { Text(pageResources.getString(R.string.i18n_pages_choose_time_template)) },
         text = {
             LazyColumn {
                 items(timeTemplates) { template ->
@@ -66,7 +69,7 @@ internal fun TemplatePickerDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("取消")
+                Text(pageResources.getString(R.string.i18n_pages_cancel))
             }
         }
     )
@@ -82,10 +85,11 @@ internal fun BlockerLockSheet(
     onDismiss: () -> Unit,
     onLock: () -> Unit
 ) {
+    val pageResources = androidx.compose.ui.platform.LocalResources.current
     val durationOptions = listOf(
-        480 to "8小时",
-        1440 to "1天",
-        4320 to "3天"
+        480 to pageResources.getString(R.string.i18n_pages_8_hours),
+        1440 to pageResources.getString(R.string.i18n_pages_1_day),
+        4320 to pageResources.getString(R.string.i18n_pages_3_days)
     )
 
     LiquidGlassModalBottomSheet(
@@ -107,7 +111,7 @@ internal fun BlockerLockSheet(
                 val remaining = currentLockEndTime - System.currentTimeMillis()
                 val remainingMinutes = (remaining / 60000).coerceAtLeast(0)
                 Text(
-                    text = "当前剩余: ${if (remainingMinutes >= 60) "${remainingMinutes / 60}小时${remainingMinutes % 60}分钟" else "${remainingMinutes}分钟"}",
+                    text = pageResources.getString(R.string.i18n_pages_time_remaining, if (remainingMinutes >= 60) pageResources.getString(R.string.i18n_pages_h_min, remainingMinutes / 60, remainingMinutes % 60) else pageResources.getString(R.string.i18n_pages_min, remainingMinutes)),
                     style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(bottom = 16.dp)
@@ -122,7 +126,7 @@ internal fun BlockerLockSheet(
             }
 
             Text(
-                text = "选择时长",
+                text = pageResources.getString(R.string.i18n_pages_choose_duration),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 8.dp)
@@ -156,7 +160,7 @@ internal fun BlockerLockSheet(
                     onCheckedChange = { state.isCustomLockDuration = it }
                 )
                 Spacer(modifier = Modifier.width(12.dp))
-                Text("自定义时长", style = MaterialTheme.typography.bodyMedium)
+                Text(pageResources.getString(R.string.i18n_pages_custom_duration), style = MaterialTheme.typography.bodyMedium)
             }
 
             if (state.isCustomLockDuration) {
@@ -168,7 +172,7 @@ internal fun BlockerLockSheet(
                     LiquidGlassTextField(
                         value = state.customLockDaysText,
                         onValueChange = { state.customLockDaysText = it },
-                        label = { Text("天") },
+                        label = { Text(pageResources.getString(R.string.i18n_pages_days)) },
                         modifier = Modifier.weight(1f),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
@@ -176,7 +180,7 @@ internal fun BlockerLockSheet(
                     LiquidGlassTextField(
                         value = state.customLockHoursText,
                         onValueChange = { state.customLockHoursText = it },
-                        label = { Text("小时") },
+                        label = { Text(pageResources.getString(R.string.i18n_pages_hours)) },
                         modifier = Modifier.weight(1f),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
@@ -190,7 +194,7 @@ internal fun BlockerLockSheet(
                 onClick = onLock,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("确认锁定")
+                Text(pageResources.getString(R.string.i18n_pages_confirm_lock))
             }
 
             Spacer(modifier = Modifier.height(16.dp))

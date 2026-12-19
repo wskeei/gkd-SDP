@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.util
 
+import io.github.wskeei.swipegap.R
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import java.text.SimpleDateFormat
@@ -17,13 +19,13 @@ fun formatTimeAgo(timestamp: Long): String {
     val months = (days / 30)
     val years = (days / 365)
     return when {
-        years > 0 -> "${years}年前"
-        months > 0 -> "${months}月前"
-        weeks > 0 -> "${weeks}周前"
-        days > 0 -> "${days}天前"
-        hours > 0 -> "${hours}小时前"
-        minutes > 0 -> "${minutes}分钟前"
-        else -> "刚刚"
+        years > 0 -> localizedCoreText(R.string.i18n_core_y_ago, years)
+        months > 0 -> localizedCoreText(R.string.i18n_core_mo_ago, months)
+        weeks > 0 -> localizedCoreText(R.string.i18n_core_wk_ago, weeks)
+        days > 0 -> localizedCoreText(R.string.i18n_core_d_ago, days)
+        hours > 0 -> localizedCoreText(R.string.i18n_core_h_ago, hours)
+        minutes > 0 -> localizedCoreText(R.string.i18n_core_min_ago, minutes)
+        else -> localizedCoreText(R.string.i18n_core_just_now)
     }
 }
 

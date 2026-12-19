@@ -1,5 +1,8 @@
 package io.github.wskeei.swipegap.ui.component
 
+import io.github.wskeei.swipegap.R
+import io.github.wskeei.swipegap.ui.pagesText
+
 import android.webkit.URLUtil
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -44,17 +47,17 @@ class InputSubsLinkOption {
     private fun submit() {
         val value = valueFlow.value
         if (!URLUtil.isNetworkUrl(value)) {
-            toast("非法链接")
+            toast(pagesText(R.string.i18n_pages_invalid_link))
             return
         }
         val initValue = initValueFlow.value
         if (initValue.isNotEmpty() && initValue == value) {
-            toast("未修改")
+            toast(pagesText(R.string.i18n_pages_no_changes))
             resume(null)
             return
         }
         if (subsItemsFlow.value.any { it.updateUrl == value }) {
-            toast("已有相同链接订阅")
+            toast(pagesText(R.string.i18n_pages_a_subscription_already_uses_this_link))
             return
         }
         resume(value)
@@ -73,6 +76,7 @@ class InputSubsLinkOption {
 
     @Composable
     fun ContentDialog() {
+        val pageResources = androidx.compose.ui.platform.LocalResources.current
         val show by showFlow.collectAsState()
         if (show) {
             val mainVm = LocalMainViewModel.current
@@ -86,10 +90,10 @@ class InputSubsLinkOption {
                         horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text(text = if (initValue.isNotEmpty()) "修改订阅" else "添加订阅")
+                        Text(text = if (initValue.isNotEmpty()) pageResources.getString(R.string.i18n_pages_edit_subscription) else pageResources.getString(R.string.i18n_pages_add_subscription))
                         PerfIconButton(
                             imageVector = PerfIcon.HelpOutline,
-                            contentDescription = "订阅帮助",
+                            contentDescription = pageResources.getString(R.string.i18n_pages_subscription_help),
                             onClick = throttle {
                                 cancel()
                                 mainVm.openUrl(ProjectLinks.SUBSCRIPTIONS)
@@ -108,7 +112,7 @@ class InputSubsLinkOption {
                             .fillMaxWidth()
                             .autoFocus(),
                         placeholder = {
-                            Text(text = "请输入订阅链接")
+                            Text(text = pageResources.getString(R.string.i18n_pages_enter_subscription_link))
                         },
                         isError = value.isNotEmpty() && !URLUtil.isNetworkUrl(value),
                     )
@@ -123,12 +127,12 @@ class InputSubsLinkOption {
                             submit()
                         }),
                     ) {
-                        Text(text = "确定")
+                        Text(text = pageResources.getString(R.string.i18n_pages_ok))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = ::cancel) {
-                        Text(text = "取消")
+                        Text(text = pageResources.getString(R.string.i18n_pages_cancel))
                     }
                 },
             )

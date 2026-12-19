@@ -1,5 +1,7 @@
 package io.github.wskeei.swipegap.util
 
+import io.github.wskeei.swipegap.R
+
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.Instant
@@ -12,14 +14,16 @@ object SelfControlInsightWindowPolicy {
     const val MAX_CHART_POINTS = 30
 
     enum class Window(
-        val label: String,
+        private val labelText: () -> String,
         val durationMs: Long,
         val bucketMs: Long,
         val maxChartPoints: Int,
     ) {
-        LAST_24_HOURS("近 24 小时", 24L * 60L * 60L * 1_000L, 60L * 60L * 1_000L, 24),
-        LAST_7_DAYS("近 7 天", 7L * 24L * 60L * 60L * 1_000L, 6L * 60L * 60L * 1_000L, 28),
-        LAST_30_DAYS("近 30 天", 30L * 24L * 60L * 60L * 1_000L, 24L * 60L * 60L * 1_000L, 30),
+        LAST_24_HOURS({ localizedCoreText(R.string.i18n_core_last_24_hours) }, 24L * 60L * 60L * 1_000L, 60L * 60L * 1_000L, 24),
+        LAST_7_DAYS({ localizedCoreText(R.string.i18n_core_last_7_days) }, 7L * 24L * 60L * 60L * 1_000L, 6L * 60L * 60L * 1_000L, 28),
+        LAST_30_DAYS({ localizedCoreText(R.string.i18n_core_last_30_days) }, 30L * 24L * 60L * 60L * 1_000L, 24L * 60L * 60L * 1_000L, 30);
+
+        val label: String get() = labelText()
     }
 
     enum class Metric {
@@ -213,8 +217,8 @@ object SelfControlInsightWindowPolicy {
     }
 
     private fun Window.aggregationLabel(): String = when (this) {
-        Window.LAST_24_HOURS -> "按 1 小时聚合"
-        Window.LAST_7_DAYS -> "按 6 小时聚合"
-        Window.LAST_30_DAYS -> "按 1 天聚合"
+        Window.LAST_24_HOURS -> localizedCoreText(R.string.i18n_core_1_hour_buckets)
+        Window.LAST_7_DAYS -> localizedCoreText(R.string.i18n_core_6_hour_buckets)
+        Window.LAST_30_DAYS -> localizedCoreText(R.string.i18n_core_daily_buckets)
     }
 }
