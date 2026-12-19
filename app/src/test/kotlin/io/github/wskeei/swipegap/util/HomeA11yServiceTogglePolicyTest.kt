@@ -1,6 +1,9 @@
 package io.github.wskeei.swipegap.util
 
+import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HomeA11yServiceTogglePolicyTest {
@@ -46,10 +49,28 @@ class HomeA11yServiceTogglePolicyTest {
 
     @Test
     fun offDialogOnlyAcknowledgesTheExplanation() {
-        val page = java.io.File("src/main/kotlin/io/github/wskeei/swipegap/ui/home/ControlPage.kt").readText()
-        val dialog = page.substringAfter("if (showA11yDisableInfoDialog)").substringBefore("@Composable")
-        assertEquals(false, dialog.contains("openA11ySettings"))
-        assertEquals(false, dialog.contains("前往设置"))
-        assertEquals(true, dialog.contains("知道了"))
+        val page = File("src/main/kotlin/io/github/wskeei/swipegap/ui/home/ControlPage.kt").readText()
+        val dialog = page.substringAfter("if (showA11yDisableInfoDialog) {", "")
+            .substringBefore("@Composable")
+        val oneDismissOnlyButton = Regex(
+            """TextButton\(onClick = \{ showA11yDisableInfoDialog = false \}\) \{\s*""" +
+                """Text\(homeResources.getString\(R.string.i18n_home_got_it\)\)\s*}""",
+        )
+
+        assertTrue("Confirmation only dismisses the dialog", oneDismissOnlyButton.containsMatchIn(dialog))
+        assertEquals("One action button is shown", 1, Regex("""\bTextButton\(""").findAll(dialog).count())
+        assertFalse("No shortcut to Android settings", dialog.contains("openA11ySettings"))
+        assertFalse("No secondary action", dialog.contains("dismissButton"))
+        assertFalse("No hardcoded settings button", dialog.contains("前往设置"))
+
+        fun acknowledgment(qualifier: String): String =
+            File("src/main/res/values$qualifier/strings_i18n_home.xml").readText()
+                .substringAfter("<string name=\"i18n_home_got_it\">", "")
+                .substringBefore("</string>")
+                .trim()
+                .removeSurrounding("\"")
+
+        assertEquals("Got it", acknowledgment(""))
+        assertEquals("知道了", acknowledgment("-zh"))
     }
 }

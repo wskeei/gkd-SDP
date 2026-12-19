@@ -438,7 +438,7 @@ private fun ActionLogCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.secondary,
                 )
-                val outcomePresentation = ActionLogPresentation.from(actionLog)
+                val outcomePresentation = ActionLogPresentation.from(actionLog, pageResources::getString)
                 Text(
                     text = "${outcomePresentation.outcomeTitle} · ${outcomePresentation.outcomeDescription}",
                     style = MaterialTheme.typography.labelMedium,
@@ -626,7 +626,7 @@ private fun ActionLogDialog(
             )
             HorizontalDivider()
 
-            val presentation = ActionLogPresentation.from(actionLog)
+            val presentation = ActionLogPresentation.from(actionLog, pageResources::getString)
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Text(
                     text = presentation.outcomeTitle,

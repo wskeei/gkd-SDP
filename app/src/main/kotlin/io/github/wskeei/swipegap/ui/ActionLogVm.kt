@@ -34,17 +34,19 @@ data class ActionLogPresentation(
     val ruleName: String?,
 ) {
     companion object {
-        fun from(actionLog: ActionLog): ActionLogPresentation = ActionLogPresentation(
-            outcomeTitle = if (actionLog.outcome == ActionLog.OUTCOME_INTERCEPTED) pagesText(R.string.i18n_pages_blocked) else pagesText(R.string.i18n_pages_executed),
-            outcomeDescription = if (actionLog.outcome == ActionLog.OUTCOME_INTERCEPTED) {
-                pagesText(R.string.i18n_pages_action_not_executed_the_blocking_screen)
-            } else {
-                pagesText(R.string.i18n_pages_action_executed)
-            },
-            subscriptionName = actionLog.subsNameSnapshot,
-            groupName = actionLog.groupNameSnapshot,
-            ruleName = actionLog.ruleNameSnapshot,
-        )
+        fun from(actionLog: ActionLog, text: (Int) -> String): ActionLogPresentation {
+            val intercepted = actionLog.outcome == ActionLog.OUTCOME_INTERCEPTED
+            return ActionLogPresentation(
+                outcomeTitle = text(if (intercepted) R.string.i18n_pages_blocked else R.string.i18n_pages_executed),
+                outcomeDescription = text(
+                    if (intercepted) R.string.i18n_pages_action_not_executed_the_blocking_screen
+                    else R.string.i18n_pages_action_executed
+                ),
+                subscriptionName = actionLog.subsNameSnapshot,
+                groupName = actionLog.groupNameSnapshot,
+                ruleName = actionLog.ruleNameSnapshot,
+            )
+        }
     }
 }
 

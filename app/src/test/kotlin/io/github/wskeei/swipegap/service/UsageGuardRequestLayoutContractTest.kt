@@ -14,12 +14,12 @@ class UsageGuardRequestLayoutContractTest {
         val form = source.substringAfter("private fun UsageGuardRequestContent(")
 
         val elapsed = form.indexOf("SelfControlElapsedCard(")
-        val tags = form.indexOf("Text(\"选择标签\"")
-        val reason = form.indexOf("label = { Text(\"申请理由\") }")
-        val duration = form.indexOf("Text(\"申请时长\"")
+        val tags = form.indexOf("Text(app.getString(R.string.i18n_overlay_choose_tags)")
+        val reason = form.indexOf("label = { Text(app.getString(R.string.i18n_overlay_request_reason)) }")
+        val duration = form.indexOf("Text(app.getString(R.string.i18n_overlay_requested_time)")
         val ratio = form.indexOf("UsageDurationRatioFeedback(")
-        val submit = form.indexOf("Text(\"开始使用\")")
-        val cancel = form.indexOf("Text(\"取消\")")
+        val submit = form.indexOf("Text(app.getString(R.string.i18n_overlay_start_using_app))")
+        val cancel = form.indexOf("Text(app.getString(R.string.i18n_overlay_cancel))")
 
         assertTrue(elapsed >= 0)
         assertTrue(elapsed < tags)
