@@ -25,6 +25,7 @@ internal class AppBlockerExit(
     fun prepare(currentApp: String): Boolean {
         if (currentApp != blockedApp || dismissed) return false
         if (!homeAccepted) homeAccepted = performHome()
+        if (!homeAccepted) observeManualHome()
         return homeAccepted
     }
 
@@ -35,6 +36,11 @@ internal class AppBlockerExit(
             finish()
             return true
         }
+        observeManualHome()
+        return false
+    }
+
+    private fun observeManualHome() {
         // The user can still press system Home. Ignore the replayed foreground
         // snapshot: only a new launcher event after rejection may close the overlay.
         if (pendingHome == null) {
@@ -45,7 +51,6 @@ internal class AppBlockerExit(
                 finish()
             }
         }
-        return false
     }
 
     private fun finish() {

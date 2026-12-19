@@ -28,6 +28,23 @@ class AppBlockerExitTest {
     )
 
     @Test
+    fun manualHomeAfterRejectedPreparationDismissesBeforeTimerWithoutRetry() = runBlocking {
+        val exit = exit(this)
+        assertFalse(exit.prepare("blocked"))
+        for (appId in listOf("ime", "system.ui", "blocked")) {
+            foreground.value = appId
+            yield()
+            assertEquals(0, dismissals)
+        }
+        foreground.value = "launcher"
+        yield()
+        assertEquals(1, dismissals)
+        assertEquals(0, foreground.subscriptionCount.value)
+        assertTrue(exit.request())
+        assertEquals(1, attempts)
+    }
+
+    @Test
     fun acceptedExitDismissesOnceEvenIfTheTimerAlsoFires() = runBlocking {
         val exit = exit(this)
         accepted = true
