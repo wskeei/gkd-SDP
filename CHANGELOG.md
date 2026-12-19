@@ -6,45 +6,25 @@ All notable SwipeGap changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [3.4.0] - 2026-12-19
+
 ### 中文
 
-- 使用申请在离开应用后到期，返回时直接重新申请；在前台到期仍显示超时提醒。
-- 命中应用拦截时先请求返回桌面；系统拒绝时可重试或手动返回。拦截、申请和超时页使用不透明背景。
-- 自动重开设置明确显示 15 秒巡检选项，修改间隔后重新排期。无障碍守护进入最后阶段后，仅在亮屏解锁时每分钟复查；首页关闭提示不再直接跳转系统设置。
-- 应用内更新说明随语言显示中文或英文；GitHub 发布页保留两种语言。
-- 应用拦截、规则拦截、使用申请、超时、专注模式和无障碍提醒采用统一的液态玻璃面板，支持查看图表、切换时间范围和展开详情。
-- 全屏浮层为刘海、系统栏及大字体留出空间；查看图表或规则详情时暂停自动退出，规则拦截返回桌面失败时可重试。
-- 使用控制显示完整申请理由，关闭后保留倒计时浮窗的位置；超时提醒保护画面隐私，申请表单防重复取消并校验标签、时长；专注拦截可直接返回桌面。
+- 重做应用与规则拦截、使用申请、超时、专注和无障碍守护浮层。统一液态玻璃面板，完善安全区域、大字体布局、图表切换及辅助操作。
+- 减少倒计时动画的重复布局、光晕与图表的重复绘制准备工作，以及申请表的重复数据库订阅。查看图表或规则详情时暂停自动退出。
+- 离开应用后授权到期，重新进入直接申请；在前台用完时间仍显示超时提醒。使用控制显示完整申请理由并保留倒计时浮窗位置。
+- 应用拦截时先尝试回桌面，失败可重试或手动返回；专注拦截也可直接回桌面。拦截、申请和超时页使用不透明背景。
+- 自动重开提供明确的 15 秒选项，修改后按新间隔计时。无障碍守护在最后阶段仅亮屏解锁时按分钟复查；部分设备后台限制仍可能造成延迟。
+- 更新说明同时提供中英文；支持语言选择的应用按界面语言显示。
 
 ### English
 
-- Prompt for a fresh request if a resumable grant expired while away. Foreground expiry still shows the timeout notice.
-- Request Home before showing the app blocker; allow retry or manual Home when rejected. Keep blocking, request, and timeout screens opaque.
-- Show the 15-second auto-reenable option and reschedule interval changes. Recheck the final accessibility guard stage each minute only while awake and unlocked; remove the settings shortcut from the home off dialog.
-- Show update notes in Chinese or English according to the app locale. GitHub releases include both languages.
-- Overhaul all digital self-discipline overlays (App Blocker, Rule/URL Intercept,
-  Usage Request, Usage Timeout, Floating Countdown Pill & Control Dialog, Focus
-  Mode & Whitelist Picker, and Accessibility Guard) under the Liquid Glass
-  design system with concentric inset panels, app identity headers, scannable
-  tabular KPI metrics, segmented 24h/7d/30d controls, interactive rounded-bar
-  charts with average baselines and current-event highlights, collapsible rule
-  details, and progressive request form sections.
-
-- Respect system safe-drawing, display-cutout, and navigation bar insets across
-  all full-screen overlays and add vertical scroll support to prevent clipping
-  on small/landscape screens or large font scales.
-- Pause automatic exit countdowns on App Blocker and Rule/URL Intercept
-  overlays while the user interacts with charts, time windows, or rule details,
-  and keep Rule/URL Intercept mounted with a retry state if Home injection
-  fails.
-- Preserve dragged floating countdown pill coordinates when opening and
-  dismissing the Usage Control dialog, display the full untruncated request
-  reason inside Usage Control, and allow tapping the backdrop scrim to dismiss.
-- Add `FLAG_SECURE` to the Usage Timeout overlay, persist its Home-exit record
-  update on `appScope` with double-tap protection, guard against duplicate
-  Usage Request cancellations, canonicalize case-insensitive custom tags, cap
-  custom duration digits to prevent integer overflow, and add a Home exit
-  action to the Focus Mode overlay.
+- Redesign the app and rule blocker, usage request, timeout, focus, and accessibility guard overlays with a consistent Liquid Glass panel style, better insets and large-text layouts, chart range controls, and accessibility actions.
+- Avoid repeated countdown layouts, unnecessary glow and chart drawing setup, and repeated database subscriptions in the request form. Pause automatic exit while users inspect charts or rule details.
+- Ask for a fresh request if a grant expires while the user is away. Foreground expiry still shows the timeout notice. Usage controls show the full request reason and retain the floating countdown position.
+- Try Home before showing the app blocker, with retry or manual Home if rejected. Focus blocking also offers Home. Blocking, request, and timeout screens use opaque backgrounds.
+- Make the 15-second auto-reenable interval explicit and reschedule after changes. The final accessibility guard stage rechecks each minute only while awake and unlocked; device background restrictions may delay rechecks.
+- Provide release notes in both Chinese and English; clients with locale support show the language that matches the app.
 
 ## [3.3.0] - 2026-12-19
 
