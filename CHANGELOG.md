@@ -6,21 +6,7 @@ All notable SwipeGap changes are documented here. The format follows
 
 ## [Unreleased]
 
-### 中文
-
-- 新增可选的「淘宝视频-打开即退出」预设，从底栏进入视频页后自动切回淘宝首页。
-- 新增可选的「京东逛-打开即退出」预设，从底栏进入「逛」后自动返回。
-- 修复持续停留在前台时应用、应用组、定时专注和网址规则可能错过时段切换的问题。非生效的网址规则不再遮挡后续匹配。使用申请和专注倒计时在亮屏或系统时间调整后重新核对到期时间。
-- 新增本地 ADB 页面分析工具，可对比普通页和目标页，列出候选选择器。可在 Codex 中用 `$analyze-app-page` 调用。
-
-### English
-
-- Added an optional Exit Taobao Video preset that switches from the Video tab back to Taobao Home.
-- Added an optional preset to leave the JD.com Discover tab automatically.
-- Recheck app, group, focus and URL schedules without requiring an app switch. Skip inactive URL matches and recheck usage and focus deadlines after wake or clock changes.
-- Added a local ADB tool to compare Android pages and suggest candidate selectors. In Codex, invoke it with `$analyze-app-page`.
-
-## [3.5.0] - 2026-12-19
+## [3.5.1] - 2026-12-19
 
 ### 中文
 
@@ -30,6 +16,10 @@ All notable SwipeGap changes are documented here. The format follows
 - 新增拼多多「多多视频-打开即退出」预设，识别视频页后点击页内返回按钮。
 - 应用界面、拦截浮层、权限提示、通知、小组件和使用文档提供中文与英文；从系统选择语言，非中文环境默认英文。
 - 新增中英文资源一致性检查与双语启动验证。
+- 新增可选的「淘宝视频-打开即退出」预设，从底栏进入视频页后自动切回淘宝首页。
+- 新增可选的「京东逛-打开即退出」预设，从底栏进入「逛」后自动返回。
+- 修复持续停留在前台时应用、应用组、定时专注和网址规则可能错过时段切换的问题。非生效的网址规则不再遮挡后续匹配。使用申请和专注倒计时在亮屏或系统时间调整后重新核对到期时间。
+- 新增本地 ADB 页面分析工具，可对比普通页和目标页，列出候选选择器。可在 Codex 中用 `$analyze-app-page` 调用。
 
 ### English
 
@@ -39,6 +29,10 @@ All notable SwipeGap changes are documented here. The format follows
 - Added an optional Pinduoduo preset that exits Duoduo Video using its in-page back button.
 - Localize the app, overlays, permission guidance, notifications, widgets, and user documentation. Follow Android language settings and default to English for other languages.
 - Require translation parity checks and bilingual Android startup smoke tests.
+- Added an optional Exit Taobao Video preset that switches from the Video tab back to Taobao Home.
+- Added an optional preset to leave the JD.com Discover tab automatically.
+- Recheck app, group, focus and URL schedules without requiring an app switch. Skip inactive URL matches and recheck usage and focus deadlines after wake or clock changes.
+- Added a local ADB tool to compare Android pages and suggest candidate selectors. In Codex, invoke it with `$analyze-app-page`.
 
 ## [3.4.0] - 2026-12-19
 
@@ -434,7 +428,8 @@ since that base rather than repeating upstream release notes.
   when the required service permission is disabled.
 - Added screenshot protection for the usage reason overlay.
 
-[Unreleased]: https://github.com/wskeei/SwipeGap/compare/v3.0.0...HEAD
+[Unreleased]: https://github.com/wskeei/SwipeGap/compare/v3.5.1...HEAD
+[3.5.1]: https://github.com/wskeei/SwipeGap/compare/v3.4.0...v3.5.1
 [3.0.0]: https://github.com/wskeei/SwipeGap/compare/v2.3.0...v3.0.0
 [2.3.0]: https://github.com/wskeei/SwipeGap/compare/v2.1.0...v2.3.0
 [2.1.0]: https://github.com/wskeei/SwipeGap/compare/v2.0.0-beta.6...v2.1.0
