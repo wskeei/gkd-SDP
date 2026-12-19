@@ -352,4 +352,8 @@
     <string name="preset_taobao_video_subtitle">加入本地订阅，从底栏进入「视频」后自动切回淘宝首页</string>
     <string name="preset_taobao_video_home">点击淘宝底栏首页</string>
     <string name="preset_taobao_video_back">恢复淘宝视频底栏</string>
+    <string name="preset_jd">京东</string>
+    <string name="preset_jd_discovery">京东逛-打开即退出</string>
+    <string name="preset_jd_discovery_subtitle">加入本地订阅，从底栏进入「逛」后自动返回</string>
+    <string name="preset_jd_discovery_rule">退出京东逛频道</string>
 </resources>

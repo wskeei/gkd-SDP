@@ -1,0 +1,19 @@
+{
+  "key": 88090,
+  "name": "京东逛-打开即退出",
+  "matchRoot": true,
+  "fastQuery": false,
+  "actionCd": 800,
+  "rules": [
+    {
+      "key": 1,
+      "name": "退出京东逛频道",
+      "activityIds": [".MainFrameActivity"],
+      "matches": [
+        "ViewPager[id^=\"com.jd.lib.Discovery.feature:id/\"][visibleToUser=true]",
+        "HorizontalScrollView[id^=\"com.jd.lib.Discovery.feature:id/\"][visibleToUser=true]"
+      ],
+      "action": "back"
+    }
+  ]
+}

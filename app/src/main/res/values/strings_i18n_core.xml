@@ -352,4 +352,8 @@
     <string name="preset_taobao_video_subtitle">Switch back to Taobao Home automatically when you open the Video tab.</string>
     <string name="preset_taobao_video_home">Tap Home in the Taobao bottom bar</string>
     <string name="preset_taobao_video_back">Restore the bottom bar in Taobao Video</string>
+    <string name="preset_jd">JD.com</string>
+    <string name="preset_jd_discovery">Exit JD Discover</string>
+    <string name="preset_jd_discovery_subtitle">Go back automatically when you open the Discover tab in JD.com.</string>
+    <string name="preset_jd_discovery_rule">Leave JD Discover</string>
 </resources>

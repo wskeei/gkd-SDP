@@ -9,10 +9,12 @@ All notable SwipeGap changes are documented here. The format follows
 ### 中文
 
 - 新增可选的「淘宝视频-打开即退出」预设，从底栏进入视频页后自动切回淘宝首页。
+- 新增可选的「京东逛-打开即退出」预设，从底栏进入「逛」后自动返回。
 
 ### English
 
 - Added an optional Exit Taobao Video preset that switches from the Video tab back to Taobao Home.
+- Added an optional preset to leave the JD.com Discover tab automatically.
 
 ## [3.5.0] - 2026-12-19
 

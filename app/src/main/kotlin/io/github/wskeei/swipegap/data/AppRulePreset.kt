@@ -12,6 +12,7 @@ const val WECHAT_APP_ID = "com.tencent.mm"
 private const val ALIPAY_APP_ID = "com.eg.android.AlipayGphone"
 private const val PDD_APP_ID = "com.xunmeng.pinduoduo"
 private const val TAOBAO_APP_ID = "com.taobao.taobao"
+private const val JD_APP_ID = "com.jingdong.app.mall"
 
 enum class AppRulePreset(
     val appId: String,
@@ -60,6 +61,10 @@ enum class AppRulePreset(
     TaobaoVideo(
         TAOBAO_APP_ID, "淘宝", 88089, "淘宝视频-打开即退出", "taobao-video.json",
         { localizedCoreText(R.string.preset_taobao_video_subtitle) },
+    ),
+    JdDiscovery(
+        JD_APP_ID, "京东", 88090, "京东逛-打开即退出", "jd-discovery.json",
+        { localizedCoreText(R.string.preset_jd_discovery_subtitle) },
     );
 
     val subtitle: String get() = subtitleText()
@@ -69,6 +74,7 @@ enum class AppRulePreset(
         ALIPAY_APP_ID -> localizedCoreText(R.string.preset_alipay)
         PDD_APP_ID -> localizedCoreText(R.string.preset_pdd)
         TAOBAO_APP_ID -> localizedCoreText(R.string.preset_taobao)
+        JD_APP_ID -> localizedCoreText(R.string.preset_jd)
         else -> appName
     }
 
@@ -83,6 +89,7 @@ enum class AppRulePreset(
         AlipayQuoteDetail -> localizedCoreText(R.string.preset_alipay_quote_detail)
         PddVideo -> localizedCoreText(R.string.preset_pdd_video)
         TaobaoVideo -> localizedCoreText(R.string.preset_taobao_video)
+        JdDiscovery -> localizedCoreText(R.string.preset_jd_discovery)
     }
 
     /** Preserve custom rules, even when their numeric key happens to match a bundled rule. */
@@ -108,6 +115,8 @@ enum class AppRulePreset(
             localizedCoreText(R.string.preset_taobao_video_home)
         this == TaobaoVideo && rule.key == 2 && rule.name == "恢复淘宝视频底栏" ->
             localizedCoreText(R.string.preset_taobao_video_back)
+        this == JdDiscovery && rule.key == 1 && rule.name == "退出京东逛频道" ->
+            localizedCoreText(R.string.preset_jd_discovery_rule)
         else -> rule.name
     }
 
