@@ -1,0 +1,563 @@
+:global(body):has(.site) {
+  margin: 0;
+  background: #0c0c0d;
+}
+.site {
+  --accent: #ff703d;
+  --line: #ffffff21;
+  color: #f6f3ef;
+  font:
+    16px/1.6 Arial,
+    "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
+  width: min(88%, 1260px);
+  margin: auto;
+  padding-top: 20px;
+}
+.site * {
+  box-sizing: border-box;
+}
+.site a {
+  color: inherit;
+  text-decoration: none;
+}
+.site button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 0;
+  background: none;
+}
+.site header,
+.site footer,
+.site nav,
+.brand,
+.actions,
+.actions a,
+.site small {
+  display: flex;
+  align-items: center;
+}
+.site header,
+.site footer {
+  justify-content: space-between;
+}
+.site header {
+  border: 1px solid #ffffff0e;
+  background: #181819;
+  padding: 12px 18px 12px 22px;
+  border-radius: 14px;
+}
+.brand {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  gap: 10px;
+}
+.site nav,
+.site footer {
+  gap: 36px;
+  font-size: 14px;
+  color: #c3c1be;
+}
+.site .github {
+  background: #eeeae4;
+  color: #131313;
+  padding: 8px 17px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: bold;
+}
+.site a:hover {
+  color: var(--accent);
+}
+.hero,
+.faq {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+.hero {
+  min-height: clamp(640px, calc(100svh - 130px), 900px);
+  padding: 32px 0;
+}
+.copy {
+  padding-left: 5%;
+}
+.site small {
+  gap: 10px;
+  color: #ccc8c1;
+  letter-spacing: 1px;
+  font-size: 14px;
+}
+.site i {
+  width: 7px;
+  height: 7px;
+  border-radius: 100%;
+  background: var(--accent);
+  box-shadow: 0 0 12px #ff673da1;
+}
+.site h1 {
+  font-size: clamp(54px, 6.38vw, 94px);
+  line-height: 1.14;
+  letter-spacing: -0.055em;
+  margin: 30px 0;
+  font-weight: 600;
+}
+.site span,
+.faq p a {
+  color: var(--accent);
+}
+.site p {
+  color: #aaa8a5;
+  line-height: 1.85;
+  margin: 0;
+}
+.copy p {
+  max-width: 25em;
+  font-size: clamp(16px, 1.32vw, 20px);
+}
+.actions {
+  gap: 14px;
+  margin-top: 40px;
+}
+.actions a {
+  gap: 10px;
+  padding: 13px 24px;
+  border-radius: 10px;
+  border: 1px solid #ffffff33;
+  font-weight: 500;
+}
+.actions a:first-child {
+  background: var(--accent);
+  color: #110c09;
+  border-color: transparent;
+  font-weight: 600;
+}
+.actions a:first-child:hover {
+  background: #ff9166;
+}
+.art {
+  position: relative;
+  background: radial-gradient(ellipse closest-side, #ff5d1114, transparent);
+}
+.art canvas {
+  width: 100%;
+  aspect-ratio: 1;
+  display: block;
+}
+.art button {
+  position: absolute;
+  bottom: 3%;
+  right: 4%;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid #ffffff38;
+  font-size: 14px;
+}
+.art button:hover {
+  border-color: var(--accent);
+}
+.faq {
+  padding: 110px 3%;
+  gap: 8%;
+}
+.site h2 {
+  font-size: clamp(34px, 3.5vw, 54px);
+  letter-spacing: -0.04em;
+  margin: 0 0 30px;
+}
+.faq {
+  align-items: start;
+}
+.faq details {
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line);
+}
+.faq summary {
+  cursor: pointer;
+  font-size: 19px;
+}
+.faq p {
+  margin-top: 12px;
+}
+.site footer {
+  padding: 44px 0;
+}
+.site footer .brand {
+  margin-right: auto;
+  color: white;
+}
+@media (max-width: 850px) {
+  .site nav {
+    display: none;
+  }
+  .hero,
+  .faq {
+    grid-template-columns: 100%;
+    gap: 24px;
+  }
+  .copy {
+    padding: 0;
+  }
+  .hero {
+    padding: 62px 0 20px;
+  }
+  .site h1 {
+    font-size: min(12.5vw, 78px);
+    margin: 20px 0;
+  }
+  .actions {
+    margin-top: 26px;
+  }
+  .actions a {
+    padding: 12px 16px;
+    font-size: 15px;
+  }
+  .art {
+    width: min(100%, 480px);
+    margin: auto;
+  }
+  .faq {
+    padding: 60px 0;
+  }
+  .site h2 {
+    margin-bottom: 12px;
+  }
+  .site header {
+    padding: 10px 12px;
+  }
+  .brand {
+    font-size: 20px;
+  }
+  .site footer {
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+}
+/* The story is a normal document. Only the instrument panel sticks; no scroll
+   capture, synthetic wheel events or layout measurements inside animation. */
+.headerLinks {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  font-size: 14px;
+}
+.story {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 4%;
+  isolation: isolate;
+}
+.chapters {
+  grid-area: 1/1;
+  min-width: 0;
+}
+.stageRail {
+  grid-area: 1/2;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  align-self: start;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+}
+.chapters .hero,
+.chapter {
+  display: flex;
+  align-items: center;
+  min-height: 88vh;
+  min-height: 88svh;
+  padding: clamp(42px, 7vh, 92px) 3%;
+  border: 0;
+}
+.chapters .hero {
+  min-height: calc(100svh - 86px);
+}
+.chapter {
+  border-top: 1px solid var(--line);
+}
+.copy,
+.chapterBody {
+  width: 100%;
+  padding: 0 0 0 2%;
+}
+.chapterBody > small b {
+  color: #a3a09b;
+  font: 11px monospace;
+  margin-left: auto;
+}
+.chapterBody > h2 {
+  font-size: clamp(40px, 4.5vw, 66px);
+  line-height: 1.08;
+  margin: 22px 0 16px;
+}
+.chapterBody > p {
+  max-width: 34em;
+}
+.site :is(a, button, summary):focus-visible {
+  outline: 2px solid #ffa782;
+  outline-offset: 4px;
+}
+.sample {
+  margin: 30px 0 0;
+  background: linear-gradient(118deg, #1e1c1b, #171719 75%);
+  border: 1px solid #ffffff20;
+  border-radius: 15px;
+  padding: 20px 22px 17px;
+  max-width: 27em;
+}
+.sample small {
+  font: 11px/1.4 monospace;
+  color: #a9a6a0;
+  letter-spacing: 0.1em;
+}
+.sample h3 {
+  margin: 9px 0 10px;
+  font-size: 19px;
+  line-height: 1.35;
+}
+.sampleMain,
+.sampleFoot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 14px;
+}
+.sampleMain strong {
+  background: #ff733c1c;
+  color: #ffac8c;
+  padding: 2px 9px;
+  border-radius: 5px;
+}
+.sampleMain span {
+  color: #babab7;
+}
+.sampleFoot {
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  margin-top: 15px;
+  color: #aaa8a5;
+}
+.sampleFoot b {
+  color: #ebe7df;
+}
+.art {
+  width: min(100%, 69svh, 590px);
+  margin: 0;
+  background: none;
+}
+.sceneFrame {
+  position: relative;
+  aspect-ratio: 1;
+  border: 1px solid #ffffff16;
+  border-radius: 20px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 45%, #3b221c66, transparent 67%), #111111;
+}
+.sceneFrame::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.4;
+  background: radial-gradient(circle, #ffffff2d 0.65px, transparent 0.8px) 50%
+    50%/19px 19px;
+}
+.art canvas,
+.poster {
+  position: absolute;
+  left: 9%;
+  top: 8%;
+  width: 82%;
+  height: 82%;
+  pointer-events: none;
+}
+.artMeta,
+.caption {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.artMeta {
+  top: 4.5%;
+  justify-content: space-between;
+  font: 10px monospace;
+  letter-spacing: 0.12em;
+}
+.artMeta span {
+  color: #a7a19c;
+}
+.caption {
+  bottom: 3.5%;
+  min-height: 32px;
+  font-size: 13px;
+}
+.caption > span {
+  color: var(--accent);
+  font: 11px monospace;
+}
+.caption b {
+  color: #d9d6d0;
+}
+.art .caption button {
+  position: static;
+  margin-left: auto;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  line-height: 1;
+}
+.track {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+.track a {
+  width: clamp(27px, 3vw, 40px);
+  height: 30px;
+  display: grid;
+  align-items: center;
+}
+.track span {
+  background: #ffffff35;
+  border-radius: 2px;
+  height: 2px;
+}
+.track [aria-current] span,
+.track a:hover span {
+  background: var(--accent);
+}
+@media (max-width: 850px) {
+  .story {
+    display: grid;
+    grid-template-columns: 100%;
+    gap: 0;
+  }
+  .stageRail,
+  .chapters {
+    grid-area: 1/1;
+  }
+  .stageRail {
+    --stage-h: clamp(143px, 32svh, 322px);
+    top: 0;
+    z-index: 1;
+    height: var(--stage-h);
+    align-items: stretch;
+    background: #0c0c0d;
+    padding: 7px 0 4px;
+  }
+  .art {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  .sceneFrame {
+    flex: 1;
+    min-height: 0;
+    aspect-ratio: auto;
+    border-radius: 13px;
+  }
+  .art canvas,
+  .poster {
+    height: 95%;
+    width: auto;
+    aspect-ratio: 1;
+    left: 50%;
+    top: 0;
+    transform: translateX(-50%);
+  }
+  .artMeta {
+    top: 9px;
+    left: 12px;
+    right: 12px;
+    font-size: 8px;
+  }
+  .caption {
+    bottom: 5px;
+    left: 12px;
+    right: 7px;
+    font-size: 11px;
+  }
+  .art .caption button {
+    width: 35px;
+    height: 35px;
+  }
+  .track a {
+    height: 20px;
+    width: 28px;
+  }
+  .chapters {
+    padding-top: clamp(143px, 32svh, 322px);
+  }
+  .chapters .hero,
+  .chapter {
+    min-height: 68svh;
+    padding: 30px 0 36px;
+    scroll-margin-top: clamp(143px, 32svh, 322px);
+  }
+  .chapters .hero {
+    min-height: calc(68svh - 64px);
+  }
+  .chapterBody,
+  .copy {
+    padding: 0;
+  }
+  .chapterBody > h2 {
+    font-size: clamp(34px, 8.5vw, 55px);
+  }
+  .sample {
+    margin-top: 18px;
+    padding: 15px;
+  }
+  .headerLinks {
+    gap: 12px;
+  }
+}
+@media (max-height: 480px) and (max-width: 850px) {
+  .story {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.78fr);
+    gap: 3%;
+  }
+  .stageRail {
+    grid-area: 1/2;
+    height: 100svh;
+    align-items: center;
+    background: none;
+  }
+  .chapters {
+    grid-area: 1/1;
+    padding-top: 0;
+  }
+  .art {
+    width: min(100%, 72svh);
+  }
+  .sceneFrame {
+    flex: none;
+    aspect-ratio: 1;
+  }
+  .chapters .hero,
+  .chapter {
+    min-height: 100svh;
+    scroll-margin-top: 0;
+  }
+  .site h1 {
+    font-size: 48px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site * {
+    scroll-behavior: auto;
+  }
+}
