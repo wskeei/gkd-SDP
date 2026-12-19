@@ -29,3 +29,13 @@ bash preview-test.sh
 - Choose **GitHub Actions** as the Pages source once. Website changes merged to main publish only their tested export. PRs cannot publish, and Android-only pushes don't redeploy. To republish manually, run **SwipeGap website** on **main** (no inputs).
 
 [GitHub Pages custom workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages) · [Required status checks and skipped workflows](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
+
+## 搜索与分享 / Search and sharing
+
+站点地图：[`/SwipeGap/sitemap.xml`](https://wskeei.github.io/SwipeGap/sitemap.xml)。中英文静态页各有规范地址、互链的语言标注和本地化分享信息。首页正文、使用指南、隐私说明和 GitHub 正式发布页是用户与爬虫共同读取的官方来源。软件结构化数据只陈述公开事实，不标注未提供的评分或评价。
+
+The two static pages expose canonical URLs, reciprocal language links and localized share metadata. The app summary and authoritative links are real HTML, not painted into the particle animation. SoftwareApplication markup describes the app; it does not guarantee rich results, ranking or AI citations.
+
+Regenerate the local 1200×630 share card with Inkscape and Liberation Sans: `inkscape art/share.svg --export-filename=public/share.png`. GitHub project Pages cannot define an origin-level robots.txt at a project subpath. After publication the sitemap can be submitted from a verified Search Console property, if desired.
+
+[Google: localized URLs](https://developers.google.com/search/docs/specialty/international/localized-versions) · [Google: AI search guidance](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide)

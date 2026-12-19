@@ -1,9 +1,7 @@
 import Hourglass from "./hourglass";
 import { scenes, sweep } from "./mark";
 import s from "./page.module.css";
-
-const repo = "https://github.com/wskeei/SwipeGap";
-const download = `${repo}/releases/latest`;
+import { download, license, repo, softwareApplication } from "./site-metadata";
 function Brand() {
   return (
     <a className={s.brand} href="#top">
@@ -36,8 +34,15 @@ function Download({ children }) {
 }
 export default function StoryHome({ copy: c }) {
   const privacy = `${repo}/blob/main/${c.privacyFile}`;
+  const guide = `${repo}/blob/main/${c.guideFile}`;
   return (
     <main id="top" className={s.site}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(softwareApplication(c)).replace(/</g, "\\u003c"),
+        }}
+      />
       <header>
         <Brand />
         <nav>
@@ -144,6 +149,12 @@ export default function StoryHome({ copy: c }) {
                     <a href={download}>GitHub Releases ↗</a>
                   </>
                 )}
+                {i === 1 && (
+                  <>
+                    {" "}
+                    <a href={guide}>{c.guideLabel} ↗</a>
+                  </>
+                )}
                 {i === 2 && (
                   <>
                     {" "}
@@ -158,7 +169,7 @@ export default function StoryHome({ copy: c }) {
       <footer>
         <Brand />
         <a href={`${repo}/issues`}>{c.issues} ↗</a>
-        <a href={`${repo}/blob/main/LICENSE`}>GPL-3.0 ↗</a>
+        <a href={license}>GPL-3.0 ↗</a>
       </footer>
     </main>
   );
