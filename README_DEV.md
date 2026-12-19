@@ -440,6 +440,32 @@ Other useful tasks:
 
 Signing is optional for local debug work. Release/play signing configs are loaded only when matching Gradle properties are present in the local environment.
 
+## Compare Android pages for a local preset
+
+Connect one authorized Android device with USB debugging and run the following from the
+repository root. Python 3 and ADB are sufficient. For multiple devices, select one with
+`ANDROID_SERIAL` in your local shell.
+
+```bash
+python3 scripts/analyze_app_page.py --package com.jingdong.app.mall --label 首页 --label 逛
+```
+
+Press Enter on a normal page, then twice on the target page (vary the content or let
+the bottom bar disappear), then once after returning. Use `--targets N` to change the
+number of target samples or `--inspect` for a single snapshot. The script reports
+the foreground activity and the centers and selection states of clickable controls
+matching the supplied public labels. It never taps, presses Back or installs a rule.
+
+The JSON lists up to eight candidate selectors shared by all target samples and absent
+from both controls. Pick a small stable subset and test it on unrelated screens and
+repeat visits. An empty list means the tool found no distinguishing resource IDs.
+A hidden address bar, custom drawing or a changing activity can prevent capture.
+Check selectors with the actual matcher and verify the action on a device.
+
+The UI hierarchy stays in memory. Only use public navigation names as labels.
+Treat activity names, resource IDs and coordinates as local debugging data.
+Use synthetic fixtures in tests and do not publish device output.
+
 ## Suggested Reading Order
 
 If you are new to the codebase, read in this order:
