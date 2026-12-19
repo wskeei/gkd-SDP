@@ -1,0 +1,4 @@
+interface:
+  display_name: "SwipeGap 页面分析"
+  short_description: "用 ADB 对比 Android 页面，筛选可用于 SwipeGap 的控件选择器"
+  default_prompt: "用 $analyze-app-page 对比已连接手机上的普通页与目标页，找出稳定的选择器并说明误触发风险。"

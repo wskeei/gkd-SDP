@@ -442,6 +442,9 @@ Signing is optional for local debug work. Release/play signing configs are loade
 
 ## Compare Android pages for a local preset
 
+In Codex, use [`$analyze-app-page`](.agents/skills/analyze-app-page/SKILL.md)
+to inspect the current page or compare it with nearby screens before choosing selectors.
+
 Connect one authorized Android device with USB debugging and run the following from the
 repository root. Python 3 and ADB are sufficient. For multiple devices, select one with
 `ANDROID_SERIAL` in your local shell.

@@ -11,14 +11,14 @@ All notable SwipeGap changes are documented here. The format follows
 - 新增可选的「淘宝视频-打开即退出」预设，从底栏进入视频页后自动切回淘宝首页。
 - 新增可选的「京东逛-打开即退出」预设，从底栏进入「逛」后自动返回。
 - 修复持续停留在前台时应用、应用组、定时专注和网址规则可能错过时段切换的问题。非生效的网址规则不再遮挡后续匹配。使用申请和专注倒计时在亮屏或系统时间调整后重新核对到期时间。
-- 新增本地 ADB 页面分析工具，可对比普通页和目标页，列出候选选择器。
+- 新增本地 ADB 页面分析工具，可对比普通页和目标页，列出候选选择器。可在 Codex 中用 `$analyze-app-page` 调用。
 
 ### English
 
 - Added an optional Exit Taobao Video preset that switches from the Video tab back to Taobao Home.
 - Added an optional preset to leave the JD.com Discover tab automatically.
 - Recheck app, group, focus and URL schedules without requiring an app switch. Skip inactive URL matches and recheck usage and focus deadlines after wake or clock changes.
-- Added a local ADB tool to compare Android pages and suggest candidate selectors.
+- Added a local ADB tool to compare Android pages and suggest candidate selectors. In Codex, invoke it with `$analyze-app-page`.
 
 ## [3.5.0] - 2026-12-19
 
