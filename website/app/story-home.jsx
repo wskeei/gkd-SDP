@@ -2,6 +2,9 @@ import Hourglass from "./hourglass";
 import { scenes, sweep } from "./mark";
 import s from "./page.module.css";
 import { download, license, repo, softwareApplication } from "./site-metadata";
+import { RequestDemo, Schedule, Barrier, Review, FieldGuide } from "./story-atlas";
+import { edition } from "./story-edition";
+
 function Brand() {
   return (
     <a className={s.brand} href="#top">
@@ -33,6 +36,8 @@ function Download({ children }) {
   );
 }
 export default function StoryHome({ copy: c }) {
+  const e = edition[c.lang];
+  const specimens = [<RequestDemo key="request" copy={e.demo} />, <Schedule key="focus" copy={e.focus} />, <Barrier key="block" copy={e.block} />, <Review key="review" copy={e.review} />];
   const privacy = `${repo}/blob/main/${c.privacyFile}`;
   const guide = `${repo}/blob/main/${c.guideFile}`;
   return (
@@ -43,12 +48,13 @@ export default function StoryHome({ copy: c }) {
           __html: JSON.stringify(softwareApplication(c)).replace(/</g, "\\u003c"),
         }}
       />
+      <a className={s.skip} href="#introduction">{e.skip}</a>
       <header>
         <Brand />
-        <nav>
+        <nav aria-label={c.lang === "en" ? "Main navigation" : "主导航"}>
           <a href="#features">{c.nav[0]}</a>
           <a href="#faq">{c.nav[1]}</a>
-          <a href={privacy}>{c.nav[2]} ↗</a>
+          <a href="./start/">{e.guide}</a>
         </nav>
         <div className={s.headerLinks}>
           <a href={c.switchHref} hrefLang={c.switchLang} lang={c.switchLang}>
@@ -69,7 +75,7 @@ export default function StoryHome({ copy: c }) {
           />
         </div>
         <div className={s.chapters}>
-          <section data-story-step="hourglass" className={s.hero}>
+          <section id="introduction" data-story-step="hourglass" className={s.hero}>
             <div className={s.copy}>
               <small>
                 <i />
@@ -81,15 +87,17 @@ export default function StoryHome({ copy: c }) {
                 {c.headline[1]}
                 <span>{c.punctuation}</span>
               </h1>
-              <p>{c.intro}</p>
+              <p className={s.promise}>{e.subline}</p>
+              <p className={s.intro}>{c.intro}</p>
               <div className={s.actions}>
                 <Download>{c.download}</Download>
-                <a href="#features">{c.explore} ↓</a>
+                <a href="#features">{e.tryDemo} ↓</a>
               </div>
+              <div className={s.trust}><span>Android 8.0+</span><a href={license}>GPL-3.0</a><a href={privacy}>{e.signal} ↗</a></div>
             </div>
           </section>
           {c.examples.map(
-            ([name, description, title, tag, reason, label, value], i) => (
+            ([name, description], i) => (
               <section
                 id={i === 0 ? "features" : scenes[i + 1]}
                 data-story-step={scenes[i + 1]}
@@ -99,23 +107,12 @@ export default function StoryHome({ copy: c }) {
                 <div className={s.chapterBody}>
                   <small>
                     <i />
-                    {c.featureHeading}
+                    {e.chapters[i]}
                     <b>0{i + 1} / 04</b>
                   </small>
                   <h2>{name}</h2>
                   <p>{description}</p>
-                  <article className={s.sample}>
-                    <small>{c.sample}</small>
-                    <h3>{title}</h3>
-                    <div className={s.sampleMain}>
-                      <strong>{tag}</strong>
-                      <span>{reason}</span>
-                    </div>
-                    <div className={s.sampleFoot}>
-                      {label}
-                      <b>{value}</b>
-                    </div>
-                  </article>
+                  {specimens[i]}
                 </div>
               </section>
             ),
@@ -130,11 +127,13 @@ export default function StoryHome({ copy: c }) {
               <p>{c.downloadText}</p>
               <div className={s.actions}>
                 <Download>{c.download}</Download>
+                <a href="./start/">{e.guide} →</a>
               </div>
             </div>
           </section>
         </div>
       </div>
+      <FieldGuide copy={e.resources} />
       <section id="faq" className={s.faq}>
         <h2>{c.faqHeading}</h2>
         <div>
@@ -168,7 +167,10 @@ export default function StoryHome({ copy: c }) {
       </section>
       <footer>
         <Brand />
-        <a href={`${repo}/issues`}>{c.issues} ↗</a>
+        <a href={repo}>{e.source} ↗</a>
+        <a href={repo + "/releases"}>{e.releases} ↗</a>
+        <a href={repo + "/issues"}>{e.report} ↗</a>
+        <a href={privacy}>{c.privacyLabel} ↗</a>
         <a href={license}>GPL-3.0 ↗</a>
       </footer>
     </main>

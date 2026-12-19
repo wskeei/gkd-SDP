@@ -1,0 +1,63 @@
+/* Native controls keep the demonstration usable before hydration and without JS. */
+.sheet, .schedule, .barrier, .review {margin:24px 0 0; padding:clamp(18px,2.4vw,30px); border-radius:16px; overflow-wrap:anywhere}
+.sheet {background:#f0ede4; color:#212725; box-shadow:0 6px 0 -2px #79786f}
+.sheet p, .sheet .figureLabel {color:#46504c}
+.sheet h3, .schedule h3, .barrier h3, .review h3, .resources h3 {margin:10px 0; line-height:1.28; font-size:clamp(18px,2.1vw,25px); letter-spacing:-.028em}
+.sheet .figureLabel, .schedule .figureLabel, .barrier .figureLabel, .review .figureLabel, .resources .figureLabel {
+  margin:0; display:flex; align-items:center; gap:8px; font:600 .73rem/1.5 ui-monospace,monospace; letter-spacing:.065em;
+}
+.sheet .figureLabel i {background:#287660; box-shadow:none}
+.selector {border:0; margin:18px 0 0; padding:0; min-inline-size:0}
+.selector legend {margin-bottom:8px; font-size:.9rem; font-weight:650}
+.option {cursor:pointer; display:inline-flex; position:relative; margin:0 6px 6px 0}
+.option input {position:absolute; opacity:0; inline-size:1px; block-size:1px}
+.option span {display:block; background:transparent; color:#27312e; border:1px solid #7d8b82; padding:7px 12px; border-radius:999px; font-weight:650; font-size:.89rem}
+.option input:checked + span {background:#224d40; border-color:#224d40; color:#fff}
+.option input:focus-visible + span {outline:3px solid #085ec9; outline-offset:2px}
+.receipt {display:flex; align-items:baseline; flex-wrap:wrap; gap:12px; justify-content:space-between; border-top:1px dashed #828c86; margin:13px 0 5px; padding-top:12px}
+.receipt b, .reviewTotal {font-size:.88rem}
+.receipt strong {font:650 clamp(26px,3vw,42px)/1 ui-monospace,monospace; letter-spacing:-.075em; display:none; color:#224d40}
+.selector:has(input[value="5"]:checked) [data-demo-result="5"],
+.selector:has(input[value="10"]:checked) [data-demo-result="10"],
+.selector:has(input[value="15"]:checked) [data-demo-result="15"] {display:inline}
+.sheet .footnote {margin:9px 0 0; font-size:.79rem; line-height:1.5}
+.schedule, .review {background:linear-gradient(135deg,#1e302a,#19241f 80%); border:1px solid #bfedda3a}
+.schedule .figureLabel, .review .figureLabel {color:#abd6c5}
+.schedule p, .review p {color:#ccdad3}
+.timebar {display:flex; align-items:center; gap:12px; margin:22px 0 18px; color:#c2efde; font:600 clamp(18px,2vw,24px)/1.1 ui-monospace,monospace; letter-spacing:-.065em}
+.timebar i {flex:1; height:13px; border-radius:0; background:repeating-linear-gradient(90deg,#a4e7ce 0 2px,transparent 2px 7px); box-shadow:none}
+.rows {margin:14px 0 4px}
+.rows div {padding:9px 0; display:flex; gap:16px; flex-wrap:wrap; justify-content:space-between; align-items:baseline; border-top:1px solid #ffffff2b}
+.rows dt {font-size:.85rem; color:#c8cfc8}
+.rows dd {margin:0; font-size:.95rem; font-weight:650}
+.rows dd small {display:inline; font-size:.72rem; letter-spacing:0}
+.schedule p {font-size:.86rem; margin:0}
+.barrier {border:1px solid #f6ac8844; background:linear-gradient(112deg,#31251f,#211c19); position:relative; padding-top:32px}
+.barrier::before {content:""; position:absolute; inset:0 0 auto; border-radius:16px 16px 0 0; height:7px; background:repeating-linear-gradient(123deg, #cd8a65 0 2px,transparent 2px 6px)}
+.barrier .figureLabel {color:#f8be96}
+.slips {list-style:none; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; margin:18px 0 10px; padding:0}
+.slips li {display:grid; gap:4px; padding:9px 0; border-top:2px solid #88c5ad; font-size:.9rem}
+.slips time {font-family:ui-monospace,monospace; color:#d6e7dc}
+.slips strong {font-size:.77rem; color:#b4c2bb}
+.reviewTotal {display:flex; justify-content:space-between; gap:8px; border-top:1px solid #ffffff2b; padding-top:8px}
+.resources {padding:clamp(32px,5vw,70px); margin-top:clamp(30px,7vw,100px); border-radius:22px; background:#e9e6da; color:#222820}
+.resources .figureLabel {color:#535f55}
+.resourceHead {display:grid; grid-template-columns:1.45fr 1fr; gap:30px; align-items:end}
+.resources h2 {margin:12px 0 0; line-height:1.08; max-width:15ch}
+.resources p {color:#4b564d; line-height:1.6}
+.resourceGrid {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(12px,3vw,48px); margin-top:34px}
+.resourceGrid a {display:block; padding:12px 0; border-top:1px solid #899388; color:#212b24}
+.resourceGrid a:hover h3 {text-decoration:underline; text-underline-offset:.2em}
+.resourceGrid a:focus-visible {outline:3px solid #085ec9; outline-offset:3px}
+.resourceGrid small {display:flex; justify-content:space-between; color:#48544b; font:12px ui-monospace,monospace}
+.resourceGrid p {font-size:.94rem}
+@media(max-width:680px) {
+ .resourceHead, .resourceGrid {grid-template-columns:1fr; gap:15px}
+ .resourceGrid {margin-top:24px}
+ .resourceGrid a {padding:10px 0 3px}
+ .resources {padding:25px 19px}
+}
+@media(forced-colors:active) {
+ .option input:checked + span {outline:2px solid Highlight}
+ .option input:focus-visible + span {outline:3px double Highlight}
+}
