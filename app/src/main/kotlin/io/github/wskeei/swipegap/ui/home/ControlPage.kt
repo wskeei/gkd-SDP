@@ -82,7 +82,6 @@ import io.github.wskeei.swipegap.ui.AppConfigRoute
 import io.github.wskeei.swipegap.ui.AppInstallMonitorRoute
 import io.github.wskeei.swipegap.ui.AppOpsAllowRoute
 import io.github.wskeei.swipegap.ui.AuthA11yRoute
-import io.github.wskeei.swipegap.ui.FocusLockRoute
 import io.github.wskeei.swipegap.ui.FocusModeRoute
 import io.github.wskeei.swipegap.ui.UrlBlockRoute
 import io.github.wskeei.swipegap.ui.UsageGuardRoute
@@ -348,7 +347,7 @@ fun useControlPage(): ScaffoldExt {
                         title = homeResources.getString(R.string.i18n_home_locks_and_protection),
                         subtitle = homeResources.getString(R.string.i18n_home_rule_locking_accessibility_protection_and_automatic_recovery),
                         onClickLabel = homeResources.getString(R.string.i18n_home_open_self_control_settings),
-                        onClick = { mainVm.navigatePage(FocusLockRoute) },
+                        onClick = { mainVm.openPauseTab() },
                     )
                     RowDivider()
                     GroupedNavRow(

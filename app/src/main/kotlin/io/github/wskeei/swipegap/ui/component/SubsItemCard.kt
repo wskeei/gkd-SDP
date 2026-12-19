@@ -64,6 +64,7 @@ fun SubsItemCard(
     isLocked: Boolean = false,
     onCheckedChange: ((Boolean) -> Unit),
     onSelectedChange: (() -> Unit)? = null,
+    ruleProtection: @Composable () -> Unit = {},
 ) {
     val pageResources = androidx.compose.ui.platform.LocalResources.current
     val mainVm = LocalMainViewModel.current
@@ -231,6 +232,7 @@ fun SubsItemCard(
                 }) else null,
             )
         }
+        if (!isSelectedMode) ruleProtection()
     }
 }
 

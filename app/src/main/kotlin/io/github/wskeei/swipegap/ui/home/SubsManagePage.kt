@@ -54,11 +54,13 @@ import io.github.wskeei.swipegap.data.Value
 import io.github.wskeei.swipegap.db.DbSet
 import io.github.wskeei.swipegap.store.storeFlow
 import io.github.wskeei.swipegap.store.switchStoreEnableMatch
+import io.github.wskeei.swipegap.ui.rememberPauseControls
 import io.github.wskeei.swipegap.ui.SlowGroupRoute
 import io.github.wskeei.swipegap.ui.UpsertRuleGroupRoute
 import io.github.wskeei.swipegap.ui.component.AnimationFloatingActionButton
 import io.github.wskeei.swipegap.ui.component.LiquidGlassActionCluster
 import io.github.wskeei.swipegap.ui.component.LiquidGlassDropdownMenu
+import io.github.wskeei.swipegap.ui.component.LiquidGlassSectionHeader
 import io.github.wskeei.swipegap.ui.component.LiquidGlassLargeTitle
 import io.github.wskeei.swipegap.ui.component.LiquidGlassPullToRefreshBox
 import io.github.wskeei.swipegap.ui.component.PerfIcon
@@ -240,14 +242,12 @@ fun useSubsManagePage(): ScaffoldExt {
                 ) {
                     Row {
                         if (it) {
-                            val canDeleteIds = if (selectedIds.contains(LOCAL_SUBS_ID)) {
-                                selectedIds - LOCAL_SUBS_ID
-                            } else {
-                                selectedIds
-                            }
+                            val protectedIds = constraints.filter { it.isLocked }.mapTo(mutableSetOf(LOCAL_SUBS_ID)) { it.subsId }
+                            val canDeleteIds = selectedIds - protectedIds
                             if (canDeleteIds.isNotEmpty()) {
                                 val text = homeResources.getString(R.string.i18n_home_delete_the_selected_subscriptions, canDeleteIds.size.toString()).let { s ->
-                                    if (selectedIds.contains(LOCAL_SUBS_ID)) homeResources.getString(R.string.i18n_home_n_nnote_local_subscriptions_are_excluded, s) else s
+                                    if (canDeleteIds.size < selectedIds.size) s + "\n\n" +
+                                        homeResources.getString(R.string.pause_protected_subscriptions_kept) else s
                                 }
                                 PerfIconButton(
                                     imageVector = PerfIcon.Delete,
@@ -260,7 +260,7 @@ fun useSubsManagePage(): ScaffoldExt {
                                         )
                                         deleteSubscription(*canDeleteIds.toLongArray())
                                         selectedIds = selectedIds - canDeleteIds
-                                        if (selectedIds.size == canDeleteIds.size) {
+                                        if (selectedIds.isEmpty()) {
                                             isSelectedMode = false
                                         }
                                     },
@@ -406,11 +406,14 @@ fun useSubsManagePage(): ScaffoldExt {
             )
         },
     ) { contentPadding ->
-        val headerOffset = 1 // index 0 is the non-reorderable LiquidGlassLargeTitle item
+        val pauseControls = rememberPauseControls()
         val reorderableLazyColumnState =
             rememberReorderableLazyListState(lazyListState) { from, to ->
-                val fromIdx = from.index - headerOffset
-                val toIdx = to.index - headerOffset
+                // Only subscription rows carry Long keys. Ignore section headers and feature cards.
+                val fromId = from.key as? Long ?: return@rememberReorderableLazyListState
+                val toId = to.key as? Long ?: return@rememberReorderableLazyListState
+                val fromIdx = orderSubItems.indexOfFirst { it.id == fromId }
+                val toIdx = orderSubItems.indexOfFirst { it.id == toId }
                 if (fromIdx !in orderSubItems.indices || toIdx !in orderSubItems.indices) {
                     return@rememberReorderableLazyListState
                 }
@@ -448,97 +451,114 @@ fun useSubsManagePage(): ScaffoldExt {
                             modifier = Modifier.padding(horizontal = itemHorizontalPadding),
                         )
                     }
-                    itemsIndexed(orderSubItems, { _, subItem -> subItem.id }) { index, subItem ->
-                    val canDrag = !refreshing && orderSubItems.size > 1
-                    val isLocked = remember(subItem.id, constraints) {
-                        FocusLockUtils.isSubscriptionLocked(subItem.id)
-                    }
-                    ReorderableItem(
-                        state = reorderableLazyColumnState,
-                        key = subItem.id,
-                        enabled = canDrag,
-                    ) {
-                        val interactionSource = remember { MutableInteractionSource() }
-                        SubsItemCard(
-                            modifier = Modifier.longPressDraggableHandle(
-                                enabled = canDrag,
-                                interactionSource = interactionSource,
-                                onDragStarted = {
-                                    if (orderSubItems.size > 1 && !isSelectedMode) {
-                                        isSelectedMode = true
-                                        selectedIds = setOf(subItem.id)
-                                    }
-                                },
-                                onDragStopped = {
-                                    if (draggedFlag.value) {
-                                        draggedFlag.value = false
-                                        isSelectedMode = false
-                                        selectedIds = emptySet()
-                                    }
-                                    val changeItems = orderSubItems.filter { newItem ->
-                                        subItems.find { oldItem -> oldItem.id == newItem.id }?.order != newItem.order
-                                    }
-                                    if (changeItems.isNotEmpty()) {
-                                        vm.viewModelScope.launchTry {
-                                            DbSet.subsItemDao.batchUpdateOrder(changeItems)
-                                        }
-                                    }
-                                },
-                            ),
-                            interactionSource = interactionSource,
-                            subsItem = subItem,
-                            subscription = subsIdToRaw[subItem.id],
-                            index = index + 1,
-                            isSelectedMode = isSelectedMode,
-                            isSelected = selectedIds.contains(subItem.id),
-                            isLocked = isLocked,
-                            onCheckedChange = mainVm.viewModelScope.launchAsFn { checked ->
-                                if (checked && storeFlow.value.subsPowerWarn && !subItem.isLocal && usedSubsEntriesFlow.value.any { !it.subsItem.isLocal }) {
-                                    mainVm.dialogFlow.waitResult(
-                                        title = homeResources.getString(R.string.i18n_home_battery_warning),
-                                        textContent = {
-                                            Column {
-                                                Text(text = homeResources.getString(R.string.i18n_home_multiple_remote_subscriptions_may_run_duplicate_rules))
-                                                Text(
-                                                    text = homeResources.getString(R.string.i18n_home_read_about_battery_use),
-                                                    modifier = Modifier.clickable(onClick = throttle {
-                                                        mainVm.dialogFlow.value = null
-                                                        mainVm.openUrl(ProjectLinks.PERFORMANCE)
-                                                    }),
-                                                    textDecoration = TextDecoration.Underline,
-                                                    color = MaterialTheme.colorScheme.primary,
-                                                )
-                                            }
-                                        },
-                                        confirmText = homeResources.getString(R.string.i18n_home_enable_anyway),
-                                        error = true
-                                    )
-                                }
-                                if (subItem.enable && !checked) {
-                                    val attempt = AutoReenableDisableGuard.tryConsumeForDisable()
-                                    if (!attempt.allowed) {
-                                        toast(homeResources.getString(R.string.i18n_home_daily_disable_limit_reached_it_resets_at, attempt.limit.toString()))
-                                        return@launchAsFn
-                                    }
-                                }
-                                DbSet.subsItemDao.updateEnable(subItem.id, checked)
-                            },
-                            onSelectedChange = {
-                                val newSelectedIds = if (selectedIds.contains(subItem.id)) {
-                                    selectedIds.toMutableSet().apply {
-                                        remove(subItem.id)
-                                    }
-                                } else {
-                                    selectedIds + subItem.id
-                                }
-                                selectedIds = newSelectedIds
-                                if (newSelectedIds.isEmpty()) {
-                                    isSelectedMode = false
-                                }
-                            },
+                    item(key = "pause_intro") {
+                        Text(
+                            text = homeResources.getString(R.string.pause_hub_description),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = itemHorizontalPadding, vertical = 8.dp),
                         )
                     }
-                }
+                    pauseControls.primary(this)
+                    item(key = "subscriptions_heading") {
+                        LiquidGlassSectionHeader(title = homeResources.getString(R.string.i18n_home_subscriptions))
+                    }
+                    itemsIndexed(orderSubItems, { _, subItem -> subItem.id }) { index, subItem ->
+                        val canDrag = !refreshing && orderSubItems.size > 1
+                        val isLocked = remember(subItem.id, constraints) {
+                            FocusLockUtils.isSubscriptionLocked(subItem.id)
+                        }
+                        ReorderableItem(
+                            state = reorderableLazyColumnState,
+                            key = subItem.id,
+                            enabled = canDrag,
+                        ) {
+                            val interactionSource = remember { MutableInteractionSource() }
+                            SubsItemCard(
+                                modifier = Modifier.longPressDraggableHandle(
+                                    enabled = canDrag,
+                                    interactionSource = interactionSource,
+                                    onDragStarted = {
+                                        if (orderSubItems.size > 1 && !isSelectedMode) {
+                                            isSelectedMode = true
+                                            selectedIds = setOf(subItem.id)
+                                        }
+                                    },
+                                    onDragStopped = {
+                                        if (draggedFlag.value) {
+                                            draggedFlag.value = false
+                                            isSelectedMode = false
+                                            selectedIds = emptySet()
+                                        }
+                                        val changeItems = orderSubItems.filter { newItem ->
+                                            subItems.find { oldItem -> oldItem.id == newItem.id }?.order != newItem.order
+                                        }
+                                        if (changeItems.isNotEmpty()) {
+                                            vm.viewModelScope.launchTry {
+                                                DbSet.subsItemDao.batchUpdateOrder(changeItems)
+                                            }
+                                        }
+                                    },
+                                ),
+                                interactionSource = interactionSource,
+                                subsItem = subItem,
+                                subscription = subsIdToRaw[subItem.id],
+                                index = index + 1,
+                                isSelectedMode = isSelectedMode,
+                                isSelected = selectedIds.contains(subItem.id),
+                                isLocked = isLocked,
+                                onCheckedChange = mainVm.viewModelScope.launchAsFn { checked ->
+                                    if (checked && storeFlow.value.subsPowerWarn && !subItem.isLocal && usedSubsEntriesFlow.value.any { !it.subsItem.isLocal }) {
+                                        mainVm.dialogFlow.waitResult(
+                                            title = homeResources.getString(R.string.i18n_home_battery_warning),
+                                            textContent = {
+                                                Column {
+                                                    Text(text = homeResources.getString(R.string.i18n_home_multiple_remote_subscriptions_may_run_duplicate_rules))
+                                                    Text(
+                                                        text = homeResources.getString(R.string.i18n_home_read_about_battery_use),
+                                                        modifier = Modifier.clickable(onClick = throttle {
+                                                            mainVm.dialogFlow.value = null
+                                                            mainVm.openUrl(ProjectLinks.PERFORMANCE)
+                                                        }),
+                                                        textDecoration = TextDecoration.Underline,
+                                                        color = MaterialTheme.colorScheme.primary,
+                                                    )
+                                                }
+                                            },
+                                            confirmText = homeResources.getString(R.string.i18n_home_enable_anyway),
+                                            error = true
+                                        )
+                                    }
+                                    if (subItem.enable && !checked) {
+                                        val attempt = AutoReenableDisableGuard.tryConsumeForDisable()
+                                        if (!attempt.allowed) {
+                                            toast(homeResources.getString(R.string.i18n_home_daily_disable_limit_reached_it_resets_at, attempt.limit.toString()))
+                                            return@launchAsFn
+                                        }
+                                    }
+                                    DbSet.subsItemDao.updateEnable(subItem.id, checked)
+                                },
+                                ruleProtection = { pauseControls.ruleProtection(subItem.id) },
+                                onSelectedChange = {
+                                    val newSelectedIds = if (selectedIds.contains(subItem.id)) {
+                                        selectedIds.toMutableSet().apply {
+                                            remove(subItem.id)
+                                        }
+                                    } else {
+                                        selectedIds + subItem.id
+                                    }
+                                    selectedIds = newSelectedIds
+                                    if (newSelectedIds.isEmpty()) {
+                                        isSelectedMode = false
+                                    }
+                                },
+                            )
+                        }
+                    }
+                    item(key = "protection_heading") {
+                        LiquidGlassSectionHeader(title = homeResources.getString(R.string.i18n_home_locks_and_protection))
+                    }
+                    pauseControls.other(this)
                     item(ListPlaceholder.KEY, ListPlaceholder.TYPE) {
                         Spacer(modifier = Modifier.height(EmptyHeight))
                     }

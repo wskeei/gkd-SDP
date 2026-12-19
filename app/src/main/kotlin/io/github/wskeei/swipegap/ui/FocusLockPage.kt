@@ -19,8 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -65,15 +64,10 @@ import io.github.wskeei.swipegap.service.AccessibilityGuardController
 import io.github.wskeei.swipegap.permission.canDrawOverlaysState
 import io.github.wskeei.swipegap.ui.component.LiquidGlassAlertDialog
 import io.github.wskeei.swipegap.ui.component.LiquidGlassModalBottomSheet
-import io.github.wskeei.swipegap.ui.component.LiquidGlassScaffold
 import io.github.wskeei.swipegap.ui.component.LiquidGlassTextField
 import io.github.wskeei.swipegap.ui.component.PerfIcon
-import io.github.wskeei.swipegap.ui.component.PerfIconButton
-import io.github.wskeei.swipegap.ui.component.PerfTopAppBar
 import io.github.wskeei.swipegap.ui.share.LocalMainViewModel
 import io.github.wskeei.swipegap.store.storeFlow
-import io.github.wskeei.swipegap.ui.style.itemPadding
-import io.github.wskeei.swipegap.ui.style.scaffoldPadding
 import io.github.wskeei.swipegap.ui.style.surfaceCardColors
 import io.github.wskeei.swipegap.util.AutoReenablePolicy
 import io.github.wskeei.swipegap.util.format
@@ -84,8 +78,15 @@ import kotlin.math.roundToInt
 @Serializable
 data object FocusLockRoute : NavKey
 
+/** Content for the single Pause list. Created only while the tab is visible. */
+internal class PauseControls(
+    val primary: LazyListScope.() -> Unit,
+    val other: LazyListScope.() -> Unit,
+    val ruleProtection: @Composable (Long) -> Unit,
+)
+
 @Composable
-fun FocusLockPage() {
+internal fun rememberPauseControls(): PauseControls {
     val pageResources = androidx.compose.ui.platform.LocalResources.current
     val mainVm = LocalMainViewModel.current
     val vm = viewModel<FocusLockVm>()
@@ -111,49 +112,303 @@ fun FocusLockPage() {
     
     val scope = rememberCoroutineScope()
 
-    LiquidGlassScaffold(
-        topBar = {
-            PerfTopAppBar(
-                navigationIcon = {
-                    PerfIconButton(
-                        imageVector = PerfIcon.ArrowBack,
-                        onClick = { mainVm.popPage() },
+    val protectionById = remember(subStates) { subStates.associateBy { it.subsId } }
+
+    // Lock Duration Sheet
+    if (showLockSheet && currentLockTarget != null) {
+        LiquidGlassModalBottomSheet(
+            onDismissRequest = { showLockSheet = false },
+            sheetState = lockSheetState
+        ) {
+            LockDurationSheet(
+                targetName = currentLockTarget!!.name,
+                currentEndTime = currentLockTarget!!.currentEndTime,
+                vm = vm,
+                onConfirm = {
+                    vm.lockTarget(
+                        currentLockTarget!!.type,
+                        currentLockTarget!!.subsId,
+                        currentLockTarget!!.appId,
+                        currentLockTarget!!.groupKey
                     )
-                },
-                title = { Text(text = pageResources.getString(R.string.i18n_pages_digital_self_discipline)) }
+                    scope.launch { lockSheetState.hide() }.invokeOnCompletion {
+                        if (!lockSheetState.isVisible) showLockSheet = false
+                    }
+                }
             )
         }
-    ) { padding ->
-        val urlBlockerEnabled by UrlBlockerEngine.enabledFlow.collectAsState()
-        val focusModeActive by FocusModeEngine.isActiveFlow.collectAsState()
-        val appBlockerRules by AppBlockerEngine.enabledRulesFlow.collectAsState()
-        val appBlockerGroups by AppBlockerEngine.enabledGroupsFlow.collectAsState()
+    }
 
-        LazyColumn(modifier = Modifier.scaffoldPadding(padding)) {
-            item(key = "self_control_runtime_status") {
-                SelfControlRuntimeStatusCard()
-                Spacer(modifier = Modifier.height(12.dp))
+    // Mindful Pause Config Sheet
+    if (showPauseSheet && currentPauseTarget != null) {
+        LiquidGlassModalBottomSheet(
+            onDismissRequest = { showPauseSheet = false },
+            sheetState = pauseSheetState
+        ) {
+            MindfulPauseSheet(
+                target = currentPauseTarget!!,
+                onConfirm = { enabled, cooldown, msg ->
+                    if (currentPauseTarget!!.groupKey != null) {
+                        vm.updateInterceptConfig(
+                            currentPauseTarget!!.subsId,
+                            currentPauseTarget!!.appId,
+                            currentPauseTarget!!.groupKey!!,
+                            enabled,
+                            cooldown,
+                            msg
+                        )
+                    } else {
+                        vm.batchUpdateInterceptConfig(
+                            currentPauseTarget!!.subsId,
+                            currentPauseTarget!!.appId,
+                            enabled,
+                            cooldown,
+                            msg
+                        )
+                    }
+                    scope.launch { pauseSheetState.hide() }.invokeOnCompletion {
+                        if (!pauseSheetState.isVisible) showPauseSheet = false
+                    }
+                }
+            )
+        }
+    }
+
+    if (showPermissionDialog) {
+        LiquidGlassAlertDialog(
+            onDismissRequest = { showPermissionDialog = false },
+            title = { Text(pageResources.getString(R.string.i18n_pages_display_over_other_apps_required)) },
+            text = { Text(pageResources.getString(R.string.i18n_pages_full_screen_blocking_needs_permission_to)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showPermissionDialog = false
+                        val intent = android.content.Intent(
+                            android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            android.net.Uri.parse("package:${context.packageName}")
+                        )
+                        context.startActivity(intent)
+                    }
+                ) {
+                    Text(pageResources.getString(R.string.i18n_pages_open_settings))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPermissionDialog = false }) {
+                    Text(pageResources.getString(R.string.i18n_pages_cancel))
+                }
             }
-            // 专注模式卡片
-            item(key = "focus_mode") {
-                FocusModeCard(
-                    isActive = focusModeActive,
-                    onClick = { mainVm.navigatePage(FocusModeRoute) }
+        )
+    }
+
+    if (showAccessibilityGuardDialog) {
+        LiquidGlassAlertDialog(
+            onDismissRequest = { showAccessibilityGuardDialog = false },
+            title = { Text(pageResources.getString(R.string.i18n_pages_enable_accessibility_guard)) },
+            text = {
+                Text(
+                    pageResources.getString(R.string.i18n_pages_you_can_enable_the_guard_even) +
+                        pageResources.getString(R.string.i18n_pages_reminders_appear_at_15_25_30) +
+                        pageResources.getString(R.string.i18n_pages_if_access_is_still_off_at) +
+                        pageResources.getString(R.string.i18n_pages_turning_the_guard_off_is_subject),
                 )
-                Spacer(modifier = Modifier.height(12.dp))
-            }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showAccessibilityGuardDialog = false
+                        scope.launch {
+                            when (AccessibilityGuardController.enable(activity)) {
+                                AccessibilityGuardController.EnableResult.RequiresA11yMode -> {
+                                    toast(pageResources.getString(R.string.i18n_pages_switch_to_accessibility_mode_first))
+                                    mainVm.navigatePage(AuthA11yRoute)
+                                }
 
-            // URL 拦截卡片 - 作为内置订阅
-            item(key = "url_blocker") {
-                UrlBlockerCard(
-                    enabled = urlBlockerEnabled,
-                    onClick = { mainVm.navigatePage(UrlBlockRoute) }
+                                AccessibilityGuardController.EnableResult.UnavailableChannel,
+                                AccessibilityGuardController.EnableResult.Enabled,
+                                AccessibilityGuardController.EnableResult.AlreadyEnabled,
+                                AccessibilityGuardController.EnableResult.Superseded -> Unit
+                            }
+                        }
+                    },
+                ) {
+                    Text(pageResources.getString(R.string.i18n_pages_agree_and_enable))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAccessibilityGuardDialog = false }) {
+                    Text(pageResources.getString(R.string.i18n_pages_cancel))
+                }
+            },
+        )
+    }
+
+    if (showAccessibilityGuardDisableDialog) {
+        LiquidGlassAlertDialog(
+            onDismissRequest = { showAccessibilityGuardDisableDialog = false },
+            title = { Text(pageResources.getString(R.string.i18n_pages_turn_off_accessibility_guard)) },
+            text = {
+                Text(
+                    pageResources.getString(R.string.i18n_pages_this_stops_accessibility_reminders_the_countdown) +
+                        pageResources.getString(R.string.i18n_pages_if_automatic_re_enabling_protects_the),
                 )
-                Spacer(modifier = Modifier.height(12.dp))
-            }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showAccessibilityGuardDisableDialog = false
+                        scope.launch {
+                            when (val result = AccessibilityGuardController.disable()) {
+                                AccessibilityGuardController.DisableResult.BlockedByLock ->
+                                    toast(pageResources.getString(R.string.i18n_pages_cannot_turn_off_the_guard_while))
 
+                                is AccessibilityGuardController.DisableResult.BlockedByQuota ->
+                                    toast(pageResources.getString(R.string.i18n_pages_daily_turn_off_limit_reached_resets, result.limit.toString()))
+
+                                AccessibilityGuardController.DisableResult.Disabled,
+                                AccessibilityGuardController.DisableResult.NoChange -> Unit
+                            }
+                        }
+                    },
+                ) {
+                    Text(pageResources.getString(R.string.i18n_pages_turn_guard_off))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAccessibilityGuardDisableDialog = false }) {
+                    Text(pageResources.getString(R.string.i18n_pages_cancel))
+                }
+            },
+        )
+    }
+
+    if (showAutoReenableDialog) {
+        var frequent by remember { mutableStateOf(settings.autoReenableIntervalMinutes == 0) }
+        var inputText by remember {
+            mutableStateOf(settings.autoReenableIntervalMinutes.takeIf { it > 0 }?.toString().orEmpty())
+        }
+        var dailyLimitText by remember { mutableStateOf(settings.autoReenableDailyDisableLimit.toString()) }
+        val autoReenableUiState = FocusLockVm.evaluateAutoReenableUiState(
+            intervalMinutes = settings.autoReenableIntervalMinutes,
+            lastChangedAt = settings.autoReenableIntervalChangedAt,
+            scheduledNextEnforceAt = settings.autoReenableNextEnforceAt,
+            dailyDisableLimit = settings.autoReenableDailyDisableLimit,
+            dailyDisableUsed = settings.autoReenableDailyDisableUsed,
+            dailyDisableDayStartAt = settings.autoReenableDailyDisableDayStartAt,
+            now = System.currentTimeMillis()
+        )
+        val nextEditableText = if (autoReenableUiState.canEditInterval) {
+            pageResources.getString(R.string.i18n_pages_available_now)
+        } else {
+            autoReenableUiState.nextEditableAt.format("MM-dd HH:mm")
+        }
+        val nextEnforceText = autoReenableUiState.nextEnforceAt.format("MM-dd HH:mm:ss")
+        val nextDailyResetText = autoReenableUiState.nextDailyResetAt.format("MM-dd HH:mm")
+        val parsed = if (frequent) 0 else inputText.toIntOrNull()
+        val intervalInputValid = frequent || (parsed != null && parsed in 1..AutoReenablePolicy.MAX_INTERVAL_MINUTES)
+        val parsedDailyLimit = dailyLimitText.toIntOrNull()
+        val dailyLimitInputValid =
+            parsedDailyLimit != null && parsedDailyLimit in AutoReenablePolicy.MIN_DAILY_DISABLE_LIMIT..AutoReenablePolicy.MAX_DAILY_DISABLE_LIMIT
+        val intervalChanged = parsed != null && parsed != settings.autoReenableIntervalMinutes
+        val dailyLimitChanged = parsedDailyLimit != null &&
+            AutoReenablePolicy.normalizeDailyDisableLimit(parsedDailyLimit) != autoReenableUiState.dailyDisableLimit
+        val canSaveInterval = intervalInputValid && (!intervalChanged || autoReenableUiState.canEditInterval)
+        val canSave = canSaveInterval && dailyLimitInputValid && (intervalChanged || dailyLimitChanged)
+
+        LiquidGlassAlertDialog(
+            onDismissRequest = { showAutoReenableDialog = false },
+            title = { Text(pageResources.getString(R.string.i18n_pages_auto_reenable_interval)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(pageResources.getString(R.string.i18n_pages_automatic_re_enabling_is_always_on_99858c))
+                    Text(pageResources.getString(R.string.i18n_pages_next_automatic_check, nextEnforceText))
+                    Text(pageResources.getString(R.string.i18n_pages_used_today, autoReenableUiState.dailyDisableUsed.toString(), autoReenableUiState.dailyDisableLimit.toString()))
+                    Text(pageResources.getString(R.string.i18n_pages_remaining_e0e69a, autoReenableUiState.dailyDisableRemaining.toString()))
+                    Text(pageResources.getString(R.string.i18n_pages_next_reset, nextDailyResetText))
+                    if (!autoReenableUiState.canEditInterval) {
+                        Text(pageResources.getString(R.string.i18n_pages_on_cooldown_next_change, nextEditableText))
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(pageResources.getString(R.string.i18n_pages_check_every, AutoReenablePolicy.intervalLabel(0)), Modifier.weight(1f))
+                        Switch(
+                            checked = frequent,
+                            onCheckedChange = { frequent = it },
+                            enabled = autoReenableUiState.canEditInterval,
+                        )
+                    }
+                    if (!frequent) LiquidGlassTextField(
+                        value = inputText,
+                        onValueChange = { value ->
+                            if (value.all { it.isDigit() }) {
+                                inputText = value
+                            }
+                        },
+                        label = { Text(pageResources.getString(R.string.i18n_pages_interval_minutes)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        enabled = autoReenableUiState.canEditInterval,
+                        isError = !intervalInputValid
+                    )
+                    if (!intervalInputValid) {
+                        Text(
+                            text = pageResources.getString(R.string.i18n_pages_enter_a_whole_number_from_1),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    LiquidGlassTextField(
+                        value = dailyLimitText,
+                        onValueChange = { value ->
+                            if (value.all { it.isDigit() }) {
+                                dailyLimitText = value
+                            }
+                        },
+                        label = { Text(pageResources.getString(R.string.i18n_pages_daily_turn_off_limit)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        isError = !dailyLimitInputValid
+                    )
+                    if (!dailyLimitInputValid) {
+                        Text(
+                            text = pageResources.getString(R.string.i18n_pages_enter_a_whole_number_from_1_1d80e4),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = canSave,
+                    onClick = {
+                        if (intervalChanged) {
+                            vm.updateAutoReenableInterval(parsed)
+                        }
+                        if (dailyLimitChanged) {
+                            vm.updateAutoReenableDailyDisableLimit(
+                                parsedDailyLimit
+                            )
+                        }
+                        showAutoReenableDialog = false
+                    }
+                ) {
+                    Text(pageResources.getString(R.string.i18n_pages_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAutoReenableDialog = false }) {
+                    Text(pageResources.getString(R.string.i18n_pages_cancel))
+                }
+            }
+        )
+    }
+
+    return PauseControls(
+        primary = {
             // 应用拦截卡片
             item(key = "app_blocker") {
+                val appBlockerRules by AppBlockerEngine.enabledRulesFlow.collectAsState()
+                val appBlockerGroups by AppBlockerEngine.enabledGroupsFlow.collectAsState()
                 AppBlockerCard(
                     enabledRuleCount = appBlockerRules.size,
                     enabledGroupCount = appBlockerGroups.size,
@@ -167,6 +422,31 @@ fun FocusLockPage() {
                     enabled = settings.usageGuardEnabled,
                     scopeMode = settings.usageGuardScopeMode,
                     onClick = { mainVm.navigatePage(UsageGuardRoute) }
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+        },
+        other = {
+            item(key = "self_control_runtime_status") {
+                SelfControlRuntimeStatusCard()
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+            // 专注模式卡片
+            item(key = "focus_mode") {
+                val focusModeActive by FocusModeEngine.isActiveFlow.collectAsState()
+                FocusModeCard(
+                    isActive = focusModeActive,
+                    onClick = { mainVm.navigatePage(FocusModeRoute) }
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+
+            // URL 拦截卡片 - 作为内置订阅
+            item(key = "url_blocker") {
+                val urlBlockerEnabled by UrlBlockerEngine.enabledFlow.collectAsState()
+                UrlBlockerCard(
+                    enabled = urlBlockerEnabled,
+                    onClick = { mainVm.navigatePage(UrlBlockRoute) }
                 )
                 Spacer(modifier = Modifier.height(12.dp))
             }
@@ -209,332 +489,31 @@ fun FocusLockPage() {
                 )
                 Spacer(modifier = Modifier.height(12.dp))
             }
-
-            if (subStates.isEmpty()) {
-                item {
-                    Text(
-                        text = pageResources.getString(R.string.i18n_pages_no_rule_groups_are_enabled_enable),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.itemPadding()
-                    )
-                }
-            }
-
-            subStates.forEach { subState ->
-                item(key = "sub_${subState.subsId}") {
-                    SubscriptionCard(
-                        subState = subState,
-                        isExpanded = expandedSubs.contains(subState.subsId),
-                        expandedApps = expandedApps,
-                        onExpandSubs = { vm.toggleExpandSubs(subState.subsId) },
-                        onExpandApp = { appId -> vm.toggleExpandApp("${subState.subsId}_$appId") },
-                        onLockClick = { target ->
-                            currentLockTarget = target
-                            showLockSheet = true
-                        },
-                        onPauseClick = { target ->
-                            if (!android.provider.Settings.canDrawOverlays(context)) {
-                                showPermissionDialog = true
-                            } else {
-                                currentPauseTarget = target
-                                showPauseSheet = true
-                            }
-                        }
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                }
-            }
-        }
-
-        // Lock Duration Sheet
-        if (showLockSheet && currentLockTarget != null) {
-            LiquidGlassModalBottomSheet(
-                onDismissRequest = { showLockSheet = false },
-                sheetState = lockSheetState
-            ) {
-                LockDurationSheet(
-                    targetName = currentLockTarget!!.name,
-                    currentEndTime = currentLockTarget!!.currentEndTime,
-                    vm = vm,
-                    onConfirm = {
-                        vm.lockTarget(
-                            currentLockTarget!!.type,
-                            currentLockTarget!!.subsId,
-                            currentLockTarget!!.appId,
-                            currentLockTarget!!.groupKey
-                        )
-                        scope.launch { lockSheetState.hide() }.invokeOnCompletion {
-                            if (!lockSheetState.isVisible) showLockSheet = false
-                        }
-                    }
-                )
-            }
-        }
-
-        // Mindful Pause Config Sheet
-        if (showPauseSheet && currentPauseTarget != null) {
-            LiquidGlassModalBottomSheet(
-                onDismissRequest = { showPauseSheet = false },
-                sheetState = pauseSheetState
-            ) {
-                MindfulPauseSheet(
-                    target = currentPauseTarget!!,
-                    onConfirm = { enabled, cooldown, msg ->
-                        if (currentPauseTarget!!.groupKey != null) {
-                            vm.updateInterceptConfig(
-                                currentPauseTarget!!.subsId,
-                                currentPauseTarget!!.appId,
-                                currentPauseTarget!!.groupKey!!,
-                                enabled,
-                                cooldown,
-                                msg
-                            )
+        },
+        ruleProtection = { subsId ->
+            protectionById[subsId]?.let { subState ->
+                SubscriptionProtection(
+                    subState = subState,
+                    isExpanded = expandedSubs.contains(subState.subsId),
+                    expandedApps = expandedApps,
+                    onExpandSubs = { vm.toggleExpandSubs(subState.subsId) },
+                    onExpandApp = { appId -> vm.toggleExpandApp("${subState.subsId}_$appId") },
+                    onLockClick = { target ->
+                        currentLockTarget = target
+                        showLockSheet = true
+                    },
+                    onPauseClick = { target ->
+                        if (!android.provider.Settings.canDrawOverlays(context)) {
+                            showPermissionDialog = true
                         } else {
-                            vm.batchUpdateInterceptConfig(
-                                currentPauseTarget!!.subsId,
-                                currentPauseTarget!!.appId,
-                                enabled,
-                                cooldown,
-                                msg
-                            )
-                        }
-                        scope.launch { pauseSheetState.hide() }.invokeOnCompletion {
-                            if (!pauseSheetState.isVisible) showPauseSheet = false
+                            currentPauseTarget = target
+                            showPauseSheet = true
                         }
                     }
                 )
             }
-        }
-
-        if (showPermissionDialog) {
-            LiquidGlassAlertDialog(
-                onDismissRequest = { showPermissionDialog = false },
-                title = { Text(pageResources.getString(R.string.i18n_pages_display_over_other_apps_required)) },
-                text = { Text(pageResources.getString(R.string.i18n_pages_full_screen_blocking_needs_permission_to)) },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            showPermissionDialog = false
-                            val intent = android.content.Intent(
-                                android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                android.net.Uri.parse("package:${context.packageName}")
-                            )
-                            context.startActivity(intent)
-                        }
-                    ) {
-                        Text(pageResources.getString(R.string.i18n_pages_open_settings))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showPermissionDialog = false }) {
-                        Text(pageResources.getString(R.string.i18n_pages_cancel))
-                    }
-                }
-            )
-        }
-
-        if (showAccessibilityGuardDialog) {
-            LiquidGlassAlertDialog(
-                onDismissRequest = { showAccessibilityGuardDialog = false },
-                title = { Text(pageResources.getString(R.string.i18n_pages_enable_accessibility_guard)) },
-                text = {
-                    Text(
-                        pageResources.getString(R.string.i18n_pages_you_can_enable_the_guard_even) +
-                            pageResources.getString(R.string.i18n_pages_reminders_appear_at_15_25_30) +
-                            pageResources.getString(R.string.i18n_pages_if_access_is_still_off_at) +
-                            pageResources.getString(R.string.i18n_pages_turning_the_guard_off_is_subject),
-                    )
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            showAccessibilityGuardDialog = false
-                            scope.launch {
-                                when (AccessibilityGuardController.enable(activity)) {
-                                    AccessibilityGuardController.EnableResult.RequiresA11yMode -> {
-                                        toast(pageResources.getString(R.string.i18n_pages_switch_to_accessibility_mode_first))
-                                        mainVm.navigatePage(AuthA11yRoute)
-                                    }
-
-                                    AccessibilityGuardController.EnableResult.UnavailableChannel,
-                                    AccessibilityGuardController.EnableResult.Enabled,
-                                    AccessibilityGuardController.EnableResult.AlreadyEnabled,
-                                    AccessibilityGuardController.EnableResult.Superseded -> Unit
-                                }
-                            }
-                        },
-                    ) {
-                        Text(pageResources.getString(R.string.i18n_pages_agree_and_enable))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showAccessibilityGuardDialog = false }) {
-                        Text(pageResources.getString(R.string.i18n_pages_cancel))
-                    }
-                },
-            )
-        }
-
-        if (showAccessibilityGuardDisableDialog) {
-            LiquidGlassAlertDialog(
-                onDismissRequest = { showAccessibilityGuardDisableDialog = false },
-                title = { Text(pageResources.getString(R.string.i18n_pages_turn_off_accessibility_guard)) },
-                text = {
-                    Text(
-                        pageResources.getString(R.string.i18n_pages_this_stops_accessibility_reminders_the_countdown) +
-                            pageResources.getString(R.string.i18n_pages_if_automatic_re_enabling_protects_the),
-                    )
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            showAccessibilityGuardDisableDialog = false
-                            scope.launch {
-                                when (val result = AccessibilityGuardController.disable()) {
-                                    AccessibilityGuardController.DisableResult.BlockedByLock ->
-                                        toast(pageResources.getString(R.string.i18n_pages_cannot_turn_off_the_guard_while))
-
-                                    is AccessibilityGuardController.DisableResult.BlockedByQuota ->
-                                        toast(pageResources.getString(R.string.i18n_pages_daily_turn_off_limit_reached_resets, result.limit.toString()))
-
-                                    AccessibilityGuardController.DisableResult.Disabled,
-                                    AccessibilityGuardController.DisableResult.NoChange -> Unit
-                                }
-                            }
-                        },
-                    ) {
-                        Text(pageResources.getString(R.string.i18n_pages_turn_guard_off))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showAccessibilityGuardDisableDialog = false }) {
-                        Text(pageResources.getString(R.string.i18n_pages_cancel))
-                    }
-                },
-            )
-        }
-
-        if (showAutoReenableDialog) {
-            var frequent by remember { mutableStateOf(settings.autoReenableIntervalMinutes == 0) }
-            var inputText by remember {
-                mutableStateOf(settings.autoReenableIntervalMinutes.takeIf { it > 0 }?.toString().orEmpty())
-            }
-            var dailyLimitText by remember { mutableStateOf(settings.autoReenableDailyDisableLimit.toString()) }
-            val autoReenableUiState = FocusLockVm.evaluateAutoReenableUiState(
-                intervalMinutes = settings.autoReenableIntervalMinutes,
-                lastChangedAt = settings.autoReenableIntervalChangedAt,
-                scheduledNextEnforceAt = settings.autoReenableNextEnforceAt,
-                dailyDisableLimit = settings.autoReenableDailyDisableLimit,
-                dailyDisableUsed = settings.autoReenableDailyDisableUsed,
-                dailyDisableDayStartAt = settings.autoReenableDailyDisableDayStartAt,
-                now = System.currentTimeMillis()
-            )
-            val nextEditableText = if (autoReenableUiState.canEditInterval) {
-                pageResources.getString(R.string.i18n_pages_available_now)
-            } else {
-                autoReenableUiState.nextEditableAt.format("MM-dd HH:mm")
-            }
-            val nextEnforceText = autoReenableUiState.nextEnforceAt.format("MM-dd HH:mm:ss")
-            val nextDailyResetText = autoReenableUiState.nextDailyResetAt.format("MM-dd HH:mm")
-            val parsed = if (frequent) 0 else inputText.toIntOrNull()
-            val intervalInputValid = frequent || (parsed != null && parsed in 1..AutoReenablePolicy.MAX_INTERVAL_MINUTES)
-            val parsedDailyLimit = dailyLimitText.toIntOrNull()
-            val dailyLimitInputValid =
-                parsedDailyLimit != null && parsedDailyLimit in AutoReenablePolicy.MIN_DAILY_DISABLE_LIMIT..AutoReenablePolicy.MAX_DAILY_DISABLE_LIMIT
-            val intervalChanged = parsed != null && parsed != settings.autoReenableIntervalMinutes
-            val dailyLimitChanged = parsedDailyLimit != null &&
-                AutoReenablePolicy.normalizeDailyDisableLimit(parsedDailyLimit) != autoReenableUiState.dailyDisableLimit
-            val canSaveInterval = intervalInputValid && (!intervalChanged || autoReenableUiState.canEditInterval)
-            val canSave = canSaveInterval && dailyLimitInputValid && (intervalChanged || dailyLimitChanged)
-
-            LiquidGlassAlertDialog(
-                onDismissRequest = { showAutoReenableDialog = false },
-                title = { Text(pageResources.getString(R.string.i18n_pages_auto_reenable_interval)) },
-                text = {
-                    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(pageResources.getString(R.string.i18n_pages_automatic_re_enabling_is_always_on_99858c))
-                        Text(pageResources.getString(R.string.i18n_pages_next_automatic_check, nextEnforceText))
-                        Text(pageResources.getString(R.string.i18n_pages_used_today, autoReenableUiState.dailyDisableUsed.toString(), autoReenableUiState.dailyDisableLimit.toString()))
-                        Text(pageResources.getString(R.string.i18n_pages_remaining_e0e69a, autoReenableUiState.dailyDisableRemaining.toString()))
-                        Text(pageResources.getString(R.string.i18n_pages_next_reset, nextDailyResetText))
-                        if (!autoReenableUiState.canEditInterval) {
-                            Text(pageResources.getString(R.string.i18n_pages_on_cooldown_next_change, nextEditableText))
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(pageResources.getString(R.string.i18n_pages_check_every, AutoReenablePolicy.intervalLabel(0)), Modifier.weight(1f))
-                            Switch(
-                                checked = frequent,
-                                onCheckedChange = { frequent = it },
-                                enabled = autoReenableUiState.canEditInterval,
-                            )
-                        }
-                        if (!frequent) LiquidGlassTextField(
-                            value = inputText,
-                            onValueChange = { value ->
-                                if (value.all { it.isDigit() }) {
-                                    inputText = value
-                                }
-                            },
-                            label = { Text(pageResources.getString(R.string.i18n_pages_interval_minutes)) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true,
-                            enabled = autoReenableUiState.canEditInterval,
-                            isError = !intervalInputValid
-                        )
-                        if (!intervalInputValid) {
-                            Text(
-                                text = pageResources.getString(R.string.i18n_pages_enter_a_whole_number_from_1),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        }
-                        LiquidGlassTextField(
-                            value = dailyLimitText,
-                            onValueChange = { value ->
-                                if (value.all { it.isDigit() }) {
-                                    dailyLimitText = value
-                                }
-                            },
-                            label = { Text(pageResources.getString(R.string.i18n_pages_daily_turn_off_limit)) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true,
-                            isError = !dailyLimitInputValid
-                        )
-                        if (!dailyLimitInputValid) {
-                            Text(
-                                text = pageResources.getString(R.string.i18n_pages_enter_a_whole_number_from_1_1d80e4),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        }
-                    }
-                },
-                confirmButton = {
-                    TextButton(
-                        enabled = canSave,
-                        onClick = {
-                            if (intervalChanged) {
-                                vm.updateAutoReenableInterval(parsed)
-                            }
-                            if (dailyLimitChanged) {
-                                vm.updateAutoReenableDailyDisableLimit(
-                                    parsedDailyLimit
-                                )
-                            }
-                            showAutoReenableDialog = false
-                        }
-                    ) {
-                        Text(pageResources.getString(R.string.i18n_pages_save))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showAutoReenableDialog = false }) {
-                        Text(pageResources.getString(R.string.i18n_pages_cancel))
-                    }
-                }
-            )
-        }
-    }
+        },
+    )
 }
 
 @Composable
@@ -631,7 +610,7 @@ data class PauseTarget(
 // --- Composable Components ---
 
 @Composable
-fun SubscriptionCard(
+private fun SubscriptionProtection(
     subState: SubscriptionState,
     isExpanded: Boolean,
     expandedApps: Set<String>,
@@ -641,12 +620,8 @@ fun SubscriptionCard(
     onPauseClick: (PauseTarget) -> Unit
 ) {
     val pageResources = androidx.compose.ui.platform.LocalResources.current
-    ElevatedCard(
-        colors = surfaceCardColors,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-    ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f))
         // Subscription Header
         Row(
             modifier = Modifier
@@ -662,7 +637,7 @@ fun SubscriptionCard(
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = subState.subsName,
+                    text = pageResources.getString(R.string.pause_rule_protection),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -683,6 +658,7 @@ fun SubscriptionCard(
             ) {
                 PerfIcon(
                     imageVector = PerfIcon.Mindful,
+                    contentDescription = pageResources.getString(R.string.pause_configure_blocking_for, subState.subsName),
                     tint = if (subState.allInterceptEnabled) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                 )
             }
@@ -695,6 +671,7 @@ fun SubscriptionCard(
             ) {
                 PerfIcon(
                     imageVector = if (subState.isLocked) PerfIcon.Lock else PerfIcon.History,
+                    contentDescription = pageResources.getString(R.string.pause_configure_lock_for, subState.subsName),
                     tint = if (subState.isLocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                 )
             }
@@ -770,6 +747,7 @@ fun SubscriptionCard(
                         ) {
                             PerfIcon(
                                 imageVector = PerfIcon.Mindful,
+                                contentDescription = pageResources.getString(R.string.pause_configure_blocking_for, appState.appName),
                                 tint = if (appState.allInterceptEnabled) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                                 modifier = Modifier.size(18.dp)
                             )
@@ -783,6 +761,7 @@ fun SubscriptionCard(
                         ) {
                             PerfIcon(
                                 imageVector = if (appState.isLocked) PerfIcon.Lock else PerfIcon.History,
+                                contentDescription = pageResources.getString(R.string.pause_configure_lock_for, appState.appName),
                                 tint = if (appState.isLocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                                 modifier = Modifier.size(18.dp)
                             )
@@ -866,6 +845,7 @@ fun RuleItem(
             ) {
                 PerfIcon(
                     imageVector = PerfIcon.Mindful,
+                    contentDescription = pageResources.getString(R.string.pause_configure_blocking_for, state.group.localizedName),
                     tint = if (state.interceptConfig?.enabled == true) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
                     modifier = Modifier.size(20.dp)
                 )
@@ -878,6 +858,7 @@ fun RuleItem(
             ) {
                 PerfIcon(
                     imageVector = if (state.isLocked) PerfIcon.Lock else PerfIcon.History,
+                    contentDescription = pageResources.getString(R.string.pause_configure_lock_for, state.group.localizedName),
                     tint = if (state.isLocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
                     modifier = Modifier.size(20.dp)
                 )
