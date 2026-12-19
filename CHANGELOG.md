@@ -8,11 +8,13 @@ All notable SwipeGap changes are documented here. The format follows
 
 ### 中文
 
+- 新增独立的中文宣传网站，支持部署到 GitHub Pages。
 - 应用界面、拦截浮层、权限提示、通知、小组件和使用文档提供中文与英文；从系统选择语言，非中文环境默认英文。
 - 新增中英文资源一致性检查与双语启动验证。
 
 ### English
 
+- Add a Chinese product website with a manual GitHub Pages deployment workflow.
 - Localize the app, overlays, permission guidance, notifications, widgets, and user documentation. Follow Android language settings and default to English for other languages.
 - Require translation parity checks and bilingual Android startup smoke tests.
 

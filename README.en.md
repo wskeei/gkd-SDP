@@ -4,6 +4,8 @@
 
 **Keep the apps. Break the scroll.** SwipeGap is an open-source Android focus tool. Keep the apps you need and add a pause before a distracting feed. Instead of giving you a score, it helps you see when you reach for your phone, why and for how long.
 
+[Website source and preview instructions (Chinese)](website/README.md)
+
 ## Start small
 
 Install the stable APK, open Home and follow the [accessibility setup](docs/guide.en.md#accessibility). Pick one distracting app or feed. Set a block schedule if you do not need it then, or require a usage request if you still need occasional access. Test a normal page that should stay available. You can revoke permissions at any time in Android Settings.

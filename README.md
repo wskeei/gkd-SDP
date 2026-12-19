@@ -13,6 +13,8 @@
 
 [下载正式版 APK](https://github.com/wskeei/SwipeGap/releases/latest) · [反馈问题](https://github.com/wskeei/SwipeGap/issues)
 
+[宣传网站源码与本地预览说明](website/README.md)
+
 ## 设计理念
 
 - **限制分心入口，不替你决定删掉哪个应用。** 用应用、应用组或网页规则，按需要管理访问范围。
