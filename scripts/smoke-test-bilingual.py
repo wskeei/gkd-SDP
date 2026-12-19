@@ -20,7 +20,10 @@ def strings(folder):
     out = {}
     for file in sorted(folder.glob("*.xml")):
         for node in ET.parse(file).getroot().findall("string"):
-            out[node.get("name")] = "".join(node.itertext()).strip()
+            value = "".join(node.itertext()).strip()
+            if len(value) >= 2 and value.startswith('"') and value.endswith('"'):
+                value = value[1:-1]
+            out[node.get("name")] = value
     return out
 
 
@@ -44,7 +47,9 @@ def device(args):
             [args.adb, "-s", args.serial, *parts], text=True, timeout=timeout
         ).strip()
 
-    if not re.fullmatch(r"emulator-\d+", args.serial) or adb("shell", "getprop", "ro.kernel.qemu") != "1":
+    if not re.fullmatch(r"emulator-\d+", args.serial) or not any(
+        adb("shell", "getprop", key) == "1" for key in ("ro.boot.qemu", "ro.kernel.qemu")
+    ):
         raise RuntimeError("Refusing to modify locales or accept terms on anything except the disposable smoke AVD")
     if int(adb("shell", "getprop", "ro.build.version.sdk")) < 33:
         raise RuntimeError("API 33+ required")

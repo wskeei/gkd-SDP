@@ -3,7 +3,7 @@ package io.github.wskeei.swipegap.service
 import io.github.wskeei.swipegap.util.ProjectLinks
 
 /** A passive connection check. Never execute downloaded code in the local service's origin. */
-internal const val LOCAL_SERVICE_PAGE = """<!doctype html>
+internal val LOCAL_SERVICE_PAGE: String get() = """<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
