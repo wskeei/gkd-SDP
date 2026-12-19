@@ -6,8 +6,12 @@ All notable SwipeGap changes are documented here. The format follows
 
 ## [Unreleased]
 
+## [3.5.0] - 2026-12-19
+
 ### 中文
 
+- 底栏「知止」统一拦截、使用申请、专注与订阅。原订阅和快捷方式继续可用；本地订阅只显示一次，原有锁定与暂停操作保留。
+- 对受保护的订阅，关闭或删除前重新核验锁定状态；已经停用的订阅仍可重新开启。
 - 新增支付宝指数+、黄金、股票、基金四项可单独启用的本地订阅预设，进入对应频道首页时自动返回。另可单独开启股票与指数行情详情自动返回，保留搜索和结果列表。
 - 新增拼多多「多多视频-打开即退出」预设，识别视频页后点击页内返回按钮。
 - 应用界面、拦截浮层、权限提示、通知、小组件和使用文档提供中文与英文；从系统选择语言，非中文环境默认英文。
@@ -15,6 +19,8 @@ All notable SwipeGap changes are documented here. The format follows
 
 ### English
 
+- The Pause tab brings blocking, usage requests, focus, and subscriptions together. Existing subscriptions and shortcuts still work, the local subscription is listed once, and lock and pause controls remain available.
+- Recheck active protections before disabling or deleting a subscription. Previously disabled subscriptions can still be turned back on.
 - Added independent Alipay presets that go back automatically when opening the Index+, Gold, Stocks or Funds landing page. A separate preset exits stock and index quote details while keeping search results accessible.
 - Added an optional Pinduoduo preset that exits Duoduo Video using its in-page back button.
 - Localize the app, overlays, permission guidance, notifications, widgets, and user documentation. Follow Android language settings and default to English for other languages.
