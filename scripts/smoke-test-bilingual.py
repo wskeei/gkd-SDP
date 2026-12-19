@@ -11,8 +11,10 @@ PKG = "io.github.wskeei.swipegap"
 TITLE = "使用声明"
 ACCEPT = "同意"
 A11Y = "关于无障碍"
-TABS = ["首页", "分析", "订阅", "设置"]
-GROUP = "自律管理"
+PAUSE = "知止"
+HUB = "管理应用拦截、使用申请和规则订阅。"
+APP_LIST = "应用列表"
+TABS = ["首页", "分析", PAUSE, "设置"]
 RES = Path(__file__).resolve().parents[1] / "app/src/main/res"
 
 
@@ -101,8 +103,22 @@ def device(args):
     def zh(*labels):
         return {label: {label} for label in labels}
 
-    # Only the synthetic app's ordinary two consent buttons are tapped. Never
-    # approve system permissions, enable accessibility, or contact a real device.
+    def verify_hub(labels, legacy_uri):
+        nav = locate(labels(*TABS))
+        adb("shell", "input", "tap", *nav[PAUSE])
+        # A bottom-tab label alone doesn't prove that the displayed page changed.
+        hub = locate(labels(HUB, "设置"))
+        adb("shell", "input", "tap", *hub["设置"])
+        locate(labels(APP_LIST))
+        # Start away from the new hub: a link that silently does nothing must fail.
+        result = adb("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW",
+                     "-d", legacy_uri, "-p", PKG)
+        if "Status: ok" not in result:
+            raise RuntimeError(f"Shortcut failed: {result}")
+        locate(labels(HUB, *TABS))
+
+    # Navigation only on the disposable AVD; never grant permissions, enable
+    # accessibility, add subscriptions, or modify enforcement settings.
     try:
         switch("zh-CN")
         locate(zh(TITLE, ACCEPT))
@@ -110,12 +126,10 @@ def device(args):
         for title in (TITLE, A11Y):
             hit = locate(terms((title, ACCEPT)), english=True)
             adb("shell", "input", "tap", *hit[ACCEPT])
-        locate(terms(TABS))
+        verify_hub(lambda *labels: terms(labels), "swipegap://page?tab=1")
         switch("zh-CN")
-        nav = locate(zh(*TABS))
-        adb("shell", "input", "tap", *nav["设置"])
-        locate(zh(GROUP))
-        print("Verified zh/en first-run dialog, both languages' tabs and Chinese Settings on " + args.serial)
+        verify_hub(zh, "gkd://page/4")
+        print("Verified zh/en consent, Pause hub, Settings app list and legacy links on " + args.serial)
     finally:
         # No locales argument = empty, returning to the system language.
         adb("shell", "cmd", "locale", "set-app-locales", PKG, "--user", "0")

@@ -33,8 +33,17 @@ class SwipeGapPublicRoutesTest(unittest.TestCase):
 
     def test_applications_move_to_settings_without_changing_tab_keys(self):
         home = (CODE / "ui/home/HomePage.kt").read_text(encoding="utf-8")
-        keys = re.findall(r'object (\w+) : BottomNavItem\(\s*key = (\d+),', home)
-        self.assertEqual(keys, [("Control", "0"), ("Analytics", "4"), ("SubsManage", "1"), ("Settings", "3")])
+        # Public IDs and localized labels are the API, not the internal Kotlin symbol.
+        nav = re.findall(r'object \w+ : BottomNavItem\(\s*key = (\d+),\s*'
+                         r'labelRes = R\.string\.(\w+),', home)
+        self.assertEqual([key for key, _ in nav], ["0", "4", "1", "3"])
+        for folder, expected in (("values-zh", "知止"), ("values", "Pause")):
+            strings = {
+                node.get("name"): "".join(node.itertext()).strip('"')
+                for resource in (SOURCE / "res" / folder).glob("*.xml")
+                for node in ET.parse(resource).getroot().findall("string")
+            }
+            self.assertEqual(strings[dict(nav)["1"]], expected)
         self.assertNotIn("useAppListPage()", home)
         settings = (CODE / "ui/home/SettingsPage.kt").read_text(encoding="utf-8")
         self.assertRegex(settings, r'title = APP_LIST_TITLE,[\s\S]*?navigatePage\(AppListRoute\)')
